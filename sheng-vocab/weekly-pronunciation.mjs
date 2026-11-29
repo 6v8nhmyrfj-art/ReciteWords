@@ -1,6 +1,6 @@
 import {pronunciationPanel} from './pronunciation-panel.mjs?v=weekly-speech-20261128';
 export async function weeklyPronunciation(api,item,onComplete){
- let session=await api('/rest/v1/rpc/rw_pronunciation_open','POST',{p_item:item});
+ let session=typeof item==='object'?await api('/rest/v1/rpc/rw_class_pronunciation_open','POST',{p_session:item.session}):await api('/rest/v1/rpc/rw_pronunciation_open','POST',{p_item:item});
  if(!session.required)return onComplete();
  if(!document.getElementById('pronunciation-css')){const l=document.createElement('link');l.id='pronunciation-css';l.rel='stylesheet';l.href='./pronunciation.css';document.head.append(l)}
  const dialog=document.createElement('dialog');dialog.style.cssText='width:min(96vw,680px);max-height:96dvh;padding:0;border:0;border-radius:20px';document.body.append(dialog);let panel;

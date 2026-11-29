@@ -31,8 +31,9 @@ def validate(doc):
             if name=='rw_class_goals' and row['library'] not in libraries:raise ValueError('Missing classroom library')
             if name in ('rw_class_events','rw_oral_answers') and row.get('session') and row['session'] not in sessions:raise ValueError('Missing classroom session')
             if name=='rw_weekly_items' and row['target'] not in targets:raise ValueError('Missing weekly target')
-            if name in ('rw_weekly_checks','rw_pronunciation_sessions') and row['item'] not in items:raise ValueError('Missing weekly item')
+            if name in ('rw_weekly_checks','rw_pronunciation_sessions') and row.get('item') and row['item'] not in items:raise ValueError('Missing weekly item')
             if name=='rw_class_sessions' and row.get('weekly_item') and row['weekly_item'] not in items:raise ValueError('Missing session weekly item')
+            if name=='rw_pronunciation_sessions' and row.get('class_session') and row['class_session'] not in sessions:raise ValueError('Missing pronunciation classroom session')
             if name=='rw_bookshelf' and row['library'] not in libraries:raise ValueError('Missing library')
     return doc
 parser=argparse.ArgumentParser();parser.add_argument('--output');parser.add_argument('--validate');args=parser.parse_args()

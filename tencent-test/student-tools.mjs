@@ -1,4 +1,4 @@
-import {classProgress} from './class-progress.mjs?v=class-progress-20261122';
+import {classProgress} from './class-progress.mjs?v=class-modes-20261129';
 
 import {audible,quiet,speak} from './reading-audio.mjs';
 import {contexts,example,choices,norm,partOfSpeech} from './word-context.mjs?v=books-periods-20261106';
