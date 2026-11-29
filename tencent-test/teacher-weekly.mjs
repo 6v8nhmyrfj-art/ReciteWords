@@ -8,13 +8,13 @@ export function studentWeek(s,today){
 }
 export async function teacherWeekly(api,host,{cohort='',onStudent}={}){
  const panel=el('section',null,'tw-panel');host.append(panel);
- let data,loading=false;
+ let data,pinned,loading=false;
  const button=(text,fn)=>{const b=el('button',text);b.type='button';b.onclick=fn;return b};
  async function load(force=false){
   if(loading)return;loading=true;
   if(force)api.invalidate?.();
   panel.replaceChildren(el('h2','本周打卡总览'),el('p','正在读取本周进度…'));
-  try{data=await api('/rest/v1/rpc/rw_teacher_weekly','POST',{});if(panel.isConnected)draw()}
+  try{[data,pinned]=await Promise.all([api('/rest/v1/rpc/rw_teacher_weekly','POST',{}),api('/rest/v1/rpc/rw_teacher_pinned','POST',{})]);if(panel.isConnected)draw()}
   catch(e){if(panel.isConnected)panel.replaceChildren(el('h2','本周打卡总览'),el('p','进度暂时无法读取：'+e.message),button('重试',()=>load(true)))}
   finally{loading=false}
  }
@@ -26,6 +26,27 @@ export async function teacherWeekly(api,host,{cohort='',onStudent}={}){
   if(onStudent)d.append(button('查看班级学习记录',()=>{d.close();document.querySelector('.to-shot')?.close();onStudent(s.id,s.cohort)}));
   d.addEventListener('close',()=>d.remove());document.body.append(d);d.showModal();
  }
+ const pinLabel=t=>({screening:'筛词',weekly:'周任务',library:'词书学习',classroom:'课堂过关',note:'文字任务'})[t.kind]||'置顶任务';
+ const pinStatus=t=>t.complete?'✓ 已完成':t.total>0?(t.done?Math.floor(t.done*100/t.total)+'%':'未开始'):t.kind==='note'?'仅提醒':'待核验';
+ function pinDetail(s,tasks){
+  const d=el('dialog',null,'tw-dialog'),head=el('div',null,'tw-head');head.append(el('h2',s.name+' · 重要任务 '+tasks.length+' 项'),button('关闭',()=>d.close()));d.append(head);
+  for(const t of tasks){const item=el('div',null,'tw-detail-row');item.append(el('strong',t.title),el('b',pinStatus(t),t.complete?'to-complete':''));if(t.library_title)item.append(el('small',t.library_title));
+   if(t.total>0)item.append(el('small',`${t.done}/${t.total} ${t.kind==='screening'?'词已筛选':'项已完成'}`));
+   if(t.instructions)item.append(el('small',t.instructions));
+   if(t.kind==='screening')item.append(el('small','筛完表示已判断认识或不认识，不等于测试过关。'));
+   if(t.total===null||t.total===undefined)item.append(el('small',t.kind==='note'?'文字提醒未设置完成记录，不自动标记完成。':'此入口未绑定可核验的完成范围，不自动标记完成。'));
+   d.append(item);
+  }
+  d.addEventListener('close',()=>d.remove());document.body.append(d);d.showModal();
+ }
+ function pinCell(s){
+  const tasks=pinned?.students?.find(x=>x.id===s.id)?.tasks||[];
+  if(!tasks.length)return el('span','未布置','to-pin-empty');
+  const b=button('',()=>pinDetail(s,tasks));b.className='to-pin';b.setAttribute('aria-label',s.name+' 重要任务详情');
+  if(tasks.length<=2){for(const t of tasks)b.append(el('span',pinLabel(t)+' '+pinStatus(t),t.complete?'to-complete':''));}
+  else{const done=tasks.filter(t=>t.complete).length;b.append(el('span',done===tasks.length?'✓ 全部完成':`${done}/${tasks.length} 项完成`,done===tasks.length?'to-complete':''),el('small',done===tasks.length?`共 ${tasks.length} 项 ›`:`剩余 ${tasks.length-done} 项 ›`));}
+  return b;
+ }
  function overview(container){
   const students=data.students.map(s=>studentWeek(s,data.today));
   const metrics=el('div',null,'to-metrics');
@@ -33,10 +54,10 @@ export async function teacherWeekly(api,host,{cohort='',onStudent}={}){
   container.append(metrics);
   const grid=el('div',null,'to-groups'),order=['七年级青云班','七年级强化班','八年级青云班','八年级强化班','九年级强化班'];
   const groups=[...new Set(students.map(s=>s.cohort))].sort((a,b)=>(order.indexOf(a)<0?99:order.indexOf(a))-(order.indexOf(b)<0?99:order.indexOf(b))||a.localeCompare(b,'zh-CN'));
-  for(const group of groups){const members=students.filter(s=>s.cohort===group).sort((a,b)=>a.name.localeCompare(b.name,'zh-CN')),card=el('section',null,'to-group'),title=el('h3',group);title.append(el('small',members.length+'人'));card.append(title);
-   for(const s of members){const row=button('',()=>detail(s));row.className='to-student';row.setAttribute('aria-label',s.name+' 周任务详情');const right=el('span',null,'to-result');right.append(el('b',s.percent===null?'未布置':s.percent===100?'✓ 100%':s.percent+'%',s.percent===100?'to-complete':''),el('small',s.percent===null?'—':`${s.completed}/${s.tasks.length} 项`));if(s.overdue)right.append(el('em','逾期'+s.overdue));const bar=el('progress');bar.max=100;bar.value=s.percent??0;bar.setAttribute('aria-label',s.name+'完成比例');right.append(bar);row.append(el('strong',s.name),right);card.append(row)}grid.append(card)
+  for(const group of groups){const members=students.filter(s=>s.cohort===group).sort((a,b)=>a.name.localeCompare(b.name,'zh-CN')),card=el('section',null,'to-group'),title=el('h3',group);title.append(el('small',members.length+'人'));card.append(title);const labels=el('div',null,'to-columns');labels.append(el('span','学生'),el('span','重要任务'),el('span','本周任务'));card.append(labels);
+   for(const s of members){const row=el('div',null,'to-student'),name=button(s.name,()=>detail(s));name.className='to-name';name.setAttribute('aria-label',s.name+' 周任务详情');const right=el('span',null,'to-result');right.append(el('b',s.percent===null?'未布置':s.percent===100?'✓ 100%':s.percent+'%',s.percent===100?'to-complete':''),el('small',s.percent===null?'—':`${s.completed}/${s.tasks.length} 项`));if(s.overdue)right.append(el('em','逾期'+s.overdue));const bar=el('progress');bar.max=100;bar.value=s.percent??0;bar.setAttribute('aria-label',s.name+'完成比例');right.append(bar);row.append(name,pinCell(s),right);card.append(row)}grid.append(card)
   }
-  container.append(grid,el('p','按已布置任务统计完成进度 · 点击姓名查看明细','to-note'));
+  container.append(grid,el('p','重要任务仅统计当前置顶任务 · 点击中间状态看明细 · 周任务独立统计','to-note'));
  }
  function screenshot(){
   const d=el('dialog',null,'to-shot'),bar=el('div',null,'to-shot-tools'),sheet=el('div',null,'to-sheet');bar.append(el('small','截图视图 · 全部学生'),button('关闭截图',()=>d.close()));d.append(bar,sheet);

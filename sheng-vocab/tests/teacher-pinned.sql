@@ -1,0 +1,38 @@
+begin;
+do $$
+declare teacher uuid;pupil uuid;grp text;lib uuid:=gen_random_uuid();pin uuid:=gen_random_uuid();future uuid:=gen_random_uuid();r jsonb;v jsonb;n int;t0 timestamptz;w jsonb:='{"en":"qa_word","zh":"测试词"}';denied boolean;
+begin
+ select user_id into teacher from rw_members where role='teacher' limit 1;
+ select user_id,cohort into pupil,grp from rw_members where role='student' and not is_test limit 1;
+ perform set_config('request.jwt.claim.sub',teacher::text,true);
+ t0:=clock_timestamp();r:=rw_teacher_pinned();
+ raise notice 'Live batch: % students, % ms',jsonb_array_length(r->'students'),round(extract(epoch from clock_timestamp()-t0)*1000);
+ if jsonb_array_length(r->'students')<>(select count(*) from rw_members where role='student' and not is_test) then raise exception 'Roster includes tests or misses students';end if;
+ insert into rw_libraries(id,title,words) values(lib,'Rollback fixture',jsonb_build_array(w,w));
+ insert into rw_pinned_tasks(id,title,cohort,kind,library,created_by) values(pin,'Rollback screening',grp,'screening',lib,teacher);
+ insert into rw_pinned_tasks(id,title,kind,starts_on,created_by) values(future,'Future reminder','note',(now() at time zone 'Asia/Shanghai')::date+1,teacher);
+ insert into rw_book_screening(student,library,signature,word_index,familiar,decided) values(pupil,lib,rw_private.screen_signature(w),0,false,false);
+ r:=rw_teacher_pinned();
+ select p into v from jsonb_array_elements(r->'students') s cross join lateral jsonb_array_elements(s->'tasks') p where s->>'id'=pupil::text and p->>'id'=pin::text;
+ if (v->>'total')::int<>2 or (v->>'done')::int<>0 or (v->>'complete')::boolean then raise exception 'Reveal incorrectly completed';end if;
+ if exists(select 1 from jsonb_array_elements(r->'students') s cross join lateral jsonb_array_elements(s->'tasks') p where p->>'id'=future::text) then raise exception 'Future task included';end if;
+ update rw_book_screening set decided=true where student=pupil and library=lib;
+ r:=rw_teacher_pinned();
+ select p into v from jsonb_array_elements(r->'students') s cross join lateral jsonb_array_elements(s->'tasks') p where s->>'id'=pupil::text and p->>'id'=pin::text;
+ if (v->>'done')::int<>2 or not (v->>'complete')::boolean then raise exception 'Unknown words must count as screened; duplicate entries must match student screen';end if;
+ update rw_libraries set words=jsonb_build_array('{"en":"qa_word","zh":"新释义"}'::jsonb) where id=lib;
+ r:=rw_teacher_pinned();
+ select p into v from jsonb_array_elements(r->'students') s cross join lateral jsonb_array_elements(s->'tasks') p where s->>'id'=pupil::text and p->>'id'=pin::text;
+ if (v->>'done')::int<>0 then raise exception 'Stale content counted';end if;
+ update rw_pinned_tasks set active=false where id=pin;
+ r:=rw_teacher_pinned();
+ if exists(select 1 from jsonb_array_elements(r->'students') s cross join lateral jsonb_array_elements(s->'tasks') p where p->>'id'=pin::text) then raise exception 'Cancelled task included';end if;
+ perform set_config('request.jwt.claim.sub',pupil::text,true);
+ denied:=false;begin perform rw_teacher_pinned();exception when insufficient_privilege then denied:=true;end;
+ if not denied then raise exception 'Student can view roster';end if;
+ perform set_config('request.jwt.claim.sub','',true);
+ denied:=false;begin perform rw_teacher_pinned();exception when insufficient_privilege then denied:=true;end;
+ if not denied then raise exception 'Anonymous access accepted';end if;
+ raise notice 'PASS teacher-only, real roster, reveal/decision, duplicates, content change, inactive/future filtering; rollback fixtures';
+end $$;
+rollback;
