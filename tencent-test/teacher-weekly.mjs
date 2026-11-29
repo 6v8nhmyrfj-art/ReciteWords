@@ -1,6 +1,6 @@
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n};
 export function studentWeek(s,today){
- const tasks=[...s.items.map(i=>({...i,label:({vocabulary:'学习',review:'复习',transform:'词形转换'})[i.kind]+' · '+i.title,unit:'条'})),...s.oral.map(i=>({...i,label:'每日口头抽查',unit:'轮'}))];
+ const tasks=[...s.items.map(i=>({...i,label:({vocabulary:'学习',review:'复习',transform:'词形转换',test:'单词测试'})[i.kind]+' · '+i.title,unit:'条'})),...s.oral.map(i=>({...i,label:'每日口头抽查',unit:'轮'}))];
  const fraction=i=>i.total>0?Math.min(1,Math.max(0,i.done/i.total)):i.skipped?1:0;
  const completed=tasks.filter(i=>(i.total>0||i.skipped)&&i.done>=i.total).length;
  const percent=tasks.length?Math.floor(tasks.reduce((sum,i)=>sum+fraction(i),0)*100/tasks.length):null;
