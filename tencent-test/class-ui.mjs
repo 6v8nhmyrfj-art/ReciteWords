@@ -3,14 +3,16 @@ import {createDataClient} from './data-client.mjs?v=pinned-20261129';
 import {backendConfig} from './backend-config.mjs?v=oral-text-20261122';
 import {createClassClient,loginIdentity} from './class-api.mjs?v=oral-fix-20261127';
 const el=id=>document.getElementById(id);
-const storageKey='rw-cloud-session-v2:'+backendConfig.environment;
-if(backendConfig.environment==='nnooeadfgsvbddrjwyan'&&!localStorage.getItem(storageKey)&&localStorage.getItem('rw-cloud-session-v1')){localStorage.setItem(storageKey,localStorage.getItem('rw-cloud-session-v1'));localStorage.removeItem('rw-cloud-session-v1')}
+const previewMode=new URLSearchParams(location.search).get('preview')==='1';
+const sessionStore=previewMode?sessionStorage:localStorage;
+const storageKey=(previewMode?'rw-test-preview:':'rw-cloud-session-v2:')+backendConfig.environment;
+if(backendConfig.environment==='nnooeadfgsvbddrjwyan'&&!sessionStore.getItem(storageKey)&&localStorage.getItem('rw-cloud-session-v1')){sessionStore.setItem(storageKey,localStorage.getItem('rw-cloud-session-v1'));localStorage.removeItem('rw-cloud-session-v1')}
 let dataClient, loginPassword='', accountEmail='';
-function readSession(){try{return JSON.parse(localStorage.getItem(storageKey))||{}}catch{return {}}}
+function readSession(){try{return JSON.parse(sessionStore.getItem(storageKey))||{}}catch{return {}}}
 let saved=readSession(),token=saved.access_token||'',member,memberId,refreshing;
-function remember(s){saved={access_token:s.access_token,refresh_token:s.refresh_token,expires_at:s.expires_at||Math.floor(Date.now()/1000)+s.expires_in};token=saved.access_token;localStorage.setItem(storageKey,JSON.stringify(saved))}
-function clearSession(){dataClient?.clear();localStorage.removeItem(storageKey);if(backendConfig.environment==='nnooeadfgsvbddrjwyan')localStorage.removeItem('rw-cloud-session-v1');sessionStorage.removeItem('rw-session');token='';saved={}}
-function loginScreen(){clearSession();location.reload()}
+function remember(s){saved={access_token:s.access_token,refresh_token:s.refresh_token,expires_at:s.expires_at||Math.floor(Date.now()/1000)+s.expires_in};token=saved.access_token;sessionStore.setItem(storageKey,JSON.stringify(saved))}
+function clearSession(){dataClient?.clear();sessionStore.removeItem(storageKey);if(backendConfig.environment==='nnooeadfgsvbddrjwyan')localStorage.removeItem('rw-cloud-session-v1');sessionStorage.removeItem('rw-session');token='';saved={}}
+function loginScreen(){clearSession();if(previewMode){const url=new URL(location.href);url.search='?v=test-students-20261129';location.replace(url.href)}else location.reload()}
 const raw=createClassClient(async (url,{method,headers,body})=>{
  let r;try{r=await fetch(url,{method,headers,body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(url.includes('/functions/v1/')?45000:15000)})}catch{throw Error('网络连接超时或中断，请重试。未确认保存的作答会保留。')}
  const t=await r.text();return {status:r.status,data:t?JSON.parse(t):null};
@@ -29,13 +31,15 @@ async function api(path,method,body){
 function guard(fn){return async e=>{e?.preventDefault();try{await fn(e)}catch(err){el('msg').textContent=err.message}}}
 async function loadRoom(){
  const me=await api('/auth/v1/user');memberId=me.id;accountEmail=me.email;
- [member]=await api('/rest/v1/rw_members?user_id=eq.'+encodeURIComponent(me.id)+'&select=display_name,role,password_changed');
+ [member]=await api('/rest/v1/rw_members?user_id=eq.'+encodeURIComponent(me.id)+'&select=display_name,role,password_changed,cohort,is_test,test_active');
  if(!member)throw Error('此账号尚未加入班级，请联系老师。');
- if(member.role==='student'){const security=await api('/rest/v1/rpc/rw_student_security','POST',{p_action:'status'});if(!member.password_changed||!security.configured){accountSecurity.showSetup(loginPassword);loginPassword='';return}}
+ if(previewMode&&(!member.is_test||!member.test_active))throw Error('测试入口只允许有效测试学生，请返回教师端重新打开。');
+ if(member.role==='student'&&!member.is_test){const security=await api('/rest/v1/rpc/rw_student_security','POST',{p_action:'status'});if(!member.password_changed||!security.configured){accountSecurity.showSetup(loginPassword);loginPassword='';return}}
  loginPassword='';
  dataClient=createDataClient(api,me.id);
- if(member.role==='teacher'){const {teacher}=await import('./teacher.mjs?v=compact-labels-20261129');const signout=el('logout');await teacher(dataClient,()=>signout.click(),el('enroll'));return}
- const {student}=await import('./student.mjs?v=compact-labels-20261129');const signout=el('logout');await student(dataClient,me,member,basic,()=>signout.click());
+ if(member.role==='teacher'){const {teacher}=await import('./teacher.mjs?v=test-students-20261129');const signout=el('logout');await teacher(dataClient,()=>signout.click(),el('enroll'));return}
+ const {student}=await import('./student.mjs?v=test-students-20261129');const signout=el('logout');await student(dataClient,me,member,basic,()=>signout.click());
+ if(previewMode){const banner=document.createElement('div');banner.style.cssText='position:sticky;top:0;z-index:50;padding:8px 12px;background:#dceeff;color:#174e83;font-size:13px;display:flex;align-items:center;justify-content:space-between;gap:8px';const text=document.createElement('span');text.textContent='测试预览 · '+member.cohort+' · '+member.display_name;const back=document.createElement('button');back.textContent='返回教师端';back.onclick=()=>signout.click();banner.append(text,back);document.body.prepend(banner)}
 }
 el('login').onsubmit=guard(async e=>{token='';const data=Object.fromEntries(new FormData(e.target));data.email=loginIdentity(data.email);const session=await api('/auth/v1/token?grant_type=password','POST',data);remember(session);loginPassword=data.password;e.target.reset();await loadRoom()});
 el('publish').onsubmit=guard(async e=>{const f=new FormData(e.target),words=f.get('words').trim().split(/\r?\n/).map(line=>{const [en,zh]=line.trim().split(/\t+/);if(!en||!zh)throw Error('请从表格复制英文和释义两列。');return {en,zh}});await api('/rest/v1/rw_tasks','POST',{title:f.get('title').trim(),words});e.target.reset();await loadRoom();el('msg').textContent='任务已发布'});
@@ -48,4 +52,4 @@ const accountSecurity=mountAccountSecurity({
  onBack:loginScreen,
  onSetup:async password=>{clearSession();try{const s=await api('/auth/v1/token?grant_type=password','POST',{email:accountEmail,password});remember(s);await loadRoom()}catch(e){el('change').hidden=true;el('login').hidden=false;el('welcome').hidden=false;el('msg').textContent='信息已保存，请用新密码登录。'}}
 });
-if(token)guard(loadRoom)();
+if(token)guard(loadRoom)();else if(previewMode){el('msg').textContent='测试会话已结束，请从教师端重新打开。';el('login').hidden=true;const back=document.createElement('button');back.textContent='返回教师端';back.onclick=loginScreen;el('msg').after(back)}

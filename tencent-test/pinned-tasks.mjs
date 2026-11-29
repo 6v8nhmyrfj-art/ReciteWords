@@ -2,7 +2,7 @@ import {shortBookTitle,bookDescription,shortInstructions} from './book-label.mjs
 const E=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n};
 const kinds={screening:'筛选陌生单词',library:'词书学习',weekly:'已布置的周任务',classroom:'课堂过关',note:'自定义文字任务'};
 const rpc=(api,action,p={})=>api('/rest/v1/rpc/rw_pinned','POST',{p_action:action,p_payload:p});
-function css(){if(document.getElementById('pinned-css'))return;const l=E('link');l.id='pinned-css';l.rel='stylesheet';l.href='./pinned-tasks.css?v=pinned-20261129';document.head.append(l)}
+function css(){if(document.getElementById('pinned-css'))return;const l=E('link');l.id='pinned-css';l.rel='stylesheet';l.href='./pinned-tasks.css?v=test-students-20261129';document.head.append(l)}
 function button(text,fn,status){const b=E('button',text);b.type='button';b.onclick=async()=>{b.disabled=true;status.textContent='';try{await fn()}catch(e){status.textContent=e.message||'操作失败，请重试'}finally{b.disabled=false}};return b}
 export async function pinnedStudent({api,host,active,start,drawTask}){
  css();const status=E('p',null,'pin-status');status.setAttribute('role','status');
