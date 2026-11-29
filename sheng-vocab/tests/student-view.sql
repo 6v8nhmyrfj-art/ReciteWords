@@ -1,0 +1,21 @@
+begin;
+do $$declare teacher uuid;pupil uuid;r jsonb;before_flag boolean;rejected boolean;begin
+ select user_id into teacher from rw_members where role='teacher' limit 1;
+ select user_id,password_changed into pupil,before_flag from rw_members where role='student' and not is_test order by password_changed,user_id limit 1;
+ perform set_config('request.jwt.claim.sub',teacher::text,true);
+ r:=rw_student_view(pupil,'/rest/v1/rpc/rw_weekly','POST','{}','{"p_action":"list"}');if not(r ? 'items') then raise exception 'Weekly view failed';end if;
+ if auth.uid()<>teacher or rw_private.in_student_view() then raise exception 'Request context leaked';end if;
+ r:=rw_student_view(pupil,'/rest/v1/rpc/rw_pinned','POST','{}','{"p_action":"list"}');if jsonb_array_length(r->'tasks')<>1 then raise exception 'Missing pinned task';end if;
+ r:=rw_student_view(pupil,'/rest/v1/rpc/rw_student_summary','POST');if not(r ? 'cohort') then raise exception 'Missing profile';end if;
+ r:=rw_student_view(pupil,'/rest/v1/rpc/rw_library_catalog','POST');if jsonb_typeof(r)<>'array' then raise exception 'Library catalog must be array';end if;
+ r:=rw_student_view(pupil,'/rest/v1/rpc/rw_task_catalog','POST');if jsonb_typeof(r)<>'array' then raise exception 'Task catalog must be array';end if;
+ r:=rw_student_view(pupil,'/rest/v1/rpc/rw_completed_tasks','POST');if jsonb_typeof(r)<>'array' then raise exception 'Completed tasks must be array';end if;
+ if (select password_changed from rw_members where user_id=pupil) is distinct from before_flag then raise exception 'Modified setup state';end if;
+ rejected:=false;begin perform rw_student_view(pupil,'/rest/v1/rpc/rw_weekly','POST','{}','{"p_action":"begin"}');exception when others then rejected:=true;end;if not rejected then raise exception 'Write accepted';end if;
+ rejected:=false;begin perform rw_student_view(pupil,'/rest/v1/rw_members','PATCH');exception when others then rejected:=true;end;if not rejected then raise exception 'Table write accepted';end if;
+ rejected:=false;begin perform rw_student_view(pupil,'/rest/v1/rpc/rw_reset_student_password','POST');exception when others then rejected:=true;end;if not rejected then raise exception 'Password write accepted';end if;
+ perform set_config('request.jwt.claim.sub',pupil::text,true);
+ rejected:=false;begin perform rw_student_view(pupil,'/auth/v1/user');exception when others then rejected:=true;end;if not rejected then raise exception 'Student gained teacher view';end if;
+ raise notice 'PASS real student read-only view, setup flag retained, context restored, writes and non-teachers denied';
+end $$;
+rollback;
