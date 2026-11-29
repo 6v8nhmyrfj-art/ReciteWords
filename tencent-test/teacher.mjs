@@ -1,4 +1,4 @@
-import {teacherWeekly} from './teacher-weekly.mjs?v=oral-withdraw-20261128';
+import {teacherWeekly} from './teacher-weekly.mjs?v=screening-20261129';
 import {classProgress,classRosterProgress} from './class-progress.mjs?v=class-modes-20261129';
 import {bookFilter} from './book-filter.mjs?v=common-books-20261122';
 import {parseVocabulary} from './vocabulary-import.mjs?v=mastery-20261106';

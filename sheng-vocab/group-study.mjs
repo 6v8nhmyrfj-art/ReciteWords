@@ -3,11 +3,12 @@ import {audible,quiet,speak} from './reading-audio.mjs';
 export async function groupStudy({t,basic,mode,api,me,app,E,button,mix,active,back,learn,prepareChime,feedback}){
  const writing=t.category==='writing';
  const suffix=me.id+':'+(t.id||'basic')+':'+mode,key='rw-groups-v3:'+suffix,legacy='rw-groups-v2:'+suffix;
- const source=t.words.map((w,index)=>({w,index,task:t.id||null})),unique=[...new Map(source.map(r=>[norm(r.w.en),r])).values()];
+ let excluded=new Set();if(mode==='self'&&t.kind==='library'){const d=await api('/rest/v1/rpc/rw_screen_book','POST',{p_action:'list',p_library:t.id});excluded=new Set(d.rows.filter(r=>r.familiar&&r.decided&&t.words[r.index]?.en===r.word&&t.words[r.index]?.zh===r.meaning).map(r=>r.index))}
+ const source=t.words.map((w,index)=>({w,index,task:t.id||null})),unique=[...new Map(source.filter(r=>!excluded.has(r.index)).map(r=>[norm(r.w.en),r])).values()];
  const id=r=>(r.task||'basic')+':'+r.index,lookup=new Map(unique.map(r=>[id(r),r])),groups=[];
  for(let i=0;i<unique.length;i+=10)groups.push(unique.slice(i,i+10));
- if(!groups.length)return back();
- const signature=JSON.stringify(source)+(writing?'|writing':'');let state,old;
+ if(!groups.length){app.replaceChildren(E('h1','本次无需新学'),E('p','本书词条均已标记熟悉，测试仍会照常抽查。'),button('返回书架',back));return}
+ const signature=JSON.stringify(source)+(excluded.size?'|screen:'+JSON.stringify([...excluded]):'')+(writing?'|writing':'');let state,old;
  try{state=JSON.parse(localStorage.getItem(key));old=JSON.parse(localStorage.getItem(legacy))}catch{}
  if(!state||state.signature!==signature||!Number.isInteger(state.group)||!groups[state.group]){
   state={signature,group:0,learned:[],reviewed:[],review:null,sessionReviewed:[],passed:[],batch:null,answers:[],attempt:null,remedial:null};

@@ -1,8 +1,8 @@
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n};
 export function studentWeek(s,today){
  const tasks=[...s.items.map(i=>({...i,label:({vocabulary:'学习',review:'复习',transform:'词形转换'})[i.kind]+' · '+i.title,unit:'条'})),...s.oral.map(i=>({...i,label:'每日口头抽查',unit:'轮'}))];
- const fraction=i=>i.total>0?Math.min(1,Math.max(0,i.done/i.total)):0;
- const completed=tasks.filter(i=>i.total>0&&i.done>=i.total).length;
+ const fraction=i=>i.total>0?Math.min(1,Math.max(0,i.done/i.total)):i.skipped?1:0;
+ const completed=tasks.filter(i=>(i.total>0||i.skipped)&&i.done>=i.total).length;
  const percent=tasks.length?Math.floor(tasks.reduce((sum,i)=>sum+fraction(i),0)*100/tasks.length):null;
  return {...s,tasks,completed,percent,overdue:tasks.filter(i=>i.date<today&&fraction(i)<1).length};
 }
@@ -22,7 +22,7 @@ export async function teacherWeekly(api,host,{cohort='',onStudent}={}){
   const d=el('dialog',null,'tw-dialog'),head=el('div',null,'tw-head');
   head.append(el('h2',s.name+' · 本周任务'),button('关闭',()=>d.close()));d.append(head);
   d.append(el('p',s.percent===null?'本周尚未布置任务':`完成 ${s.completed}/${s.tasks.length} 项 · ${s.percent}%`));
-  for(const i of [...s.tasks].sort((a,b)=>a.date.localeCompare(b.date))){const row=el('div',null,'tw-detail-row');row.append(el('strong',i.date.slice(5)+' · '+i.label),el('small',(i.start?`第 ${i.start}–${i.end} 条 · `:'')+`${i.done}/${i.total} ${i.unit}`),el('b',i.done>=i.total?'✓ 已完成':i.date>data.today?'待开始':i.date<data.today?'待补做':'进行中'));d.append(row)}
+  for(const i of [...s.tasks].sort((a,b)=>a.date.localeCompare(b.date))){const row=el('div',null,'tw-detail-row');row.append(el('strong',i.date.slice(5)+' · '+i.label),el('small',(i.start?`第 ${i.start}–${i.end} 条 · `:'')+`${i.done}/${i.total} ${i.unit}`),el('b',i.total===0&&i.skipped?'无需新学':i.done>=i.total?'✓ 已完成':i.date>data.today?'待开始':i.date<data.today?'待补做':'进行中'));d.append(row)}
   if(onStudent)d.append(button('查看班级学习记录',()=>{d.close();document.querySelector('.to-shot')?.close();onStudent(s.id,s.cohort)}));
   d.addEventListener('close',()=>d.remove());document.body.append(d);d.showModal();
  }

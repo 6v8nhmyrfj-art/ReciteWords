@@ -1,3 +1,4 @@
+import {bookScreening} from './book-screening.mjs?v=screening-20261129';
 import {bookFilter} from './book-filter.mjs?v=common-books-20261122';
 export async function shelf({api,app,E,button,row,active,start,basic,due,review,preferredGrade}){
  const [catalog,saved]=await Promise.all([
@@ -13,7 +14,7 @@ export async function shelf({api,app,E,button,row,active,start,basic,due,review,
   const books=catalog.filter(b=>chosen.has(b.id));
   if(!books.length)app.append(E('p','从老师制作的词书中选择，添加后就能开始学习。'));
   bookFilter({items:books,container:app,state:filters,preferredGrade,render:(visible,list)=>{for(const b of visible){
-   const box=E('section');box.append(row(b.book?b.book+' · '+b.title:b.title,b.word_count+' 个学习条目',async()=>{const book=await api.loadBook('library',b);if(active())return start(book,'self')}),button('移出书架',async()=>{
+   const box=E('section');box.append(row(b.book?b.book+' · '+b.title:b.title,b.word_count+' 个学习条目',async()=>{const book=await api.loadBook('library',b);if(active())return start(book,'self')}),button('筛选陌生单词',async()=>{const book=await api.loadBook('library',b);if(active())await bookScreening({api,book,onLearn:()=>start(book,'self')})},'primary'),button('移出书架',async()=>{
     if(!confirm('将这本词书移出书架？已保存的学习记录仍可在“我的”查看。'))return;
     await api('/rest/v1/rw_bookshelf?library=eq.'+b.id,'DELETE');chosen.delete(b.id);home()
    },'back'));list.append(box)
