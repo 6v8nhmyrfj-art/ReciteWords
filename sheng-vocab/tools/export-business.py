@@ -9,10 +9,11 @@ V3_TABLES=V2_TABLES+['rw_weekly_targets','rw_weekly_items','rw_weekly_checks']
 V4_TABLES=V3_TABLES+['rw_oral_answers','rw_oral_usage','rw_daily_oral']
 V5_TABLES=V4_TABLES+['rw_pronunciation_sessions']
 V6_TABLES=V5_TABLES+['rw_book_screening']
-TABLES=V6_TABLES+['rw_pinned_tasks']
+V7_TABLES=V6_TABLES+['rw_pinned_tasks']
+TABLES=V7_TABLES+['rw_screening_activity']
 def validate(doc):
-    expected=LEGACY_TABLES if doc.get('schema_version')==1 else V2_TABLES if doc.get('schema_version')==2 else V3_TABLES if doc.get('schema_version')==3 else V4_TABLES if doc.get('schema_version')==4 else V5_TABLES if doc.get('schema_version')==5 else V6_TABLES if doc.get('schema_version')==6 else TABLES
-    if doc.get('schema_version') not in (1,2,3,4,5,6,7) or set(doc.get('tables',{}))!=set(expected):
+    expected=LEGACY_TABLES if doc.get('schema_version')==1 else V2_TABLES if doc.get('schema_version')==2 else V3_TABLES if doc.get('schema_version')==3 else V4_TABLES if doc.get('schema_version')==4 else V5_TABLES if doc.get('schema_version')==5 else V6_TABLES if doc.get('schema_version')==6 else V7_TABLES if doc.get('schema_version')==7 else TABLES
+    if doc.get('schema_version') not in (1,2,3,4,5,6,7,8) or set(doc.get('tables',{}))!=set(expected):
         raise ValueError('Unsupported format or missing tables')
     members={r['user_id'] for r in doc['tables']['rw_members']}
     tasks={r['id'] for r in doc['tables']['rw_tasks']}
@@ -51,7 +52,7 @@ pairs=','.join("'%s',coalesce((select jsonb_agg(to_jsonb(r)) from public.%s r),'
 sql="begin transaction isolation level repeatable read read only; select jsonb_build_object("+pairs+"); rollback;"
 r=subprocess.run(['psql','-X','-q','-t','-A','-v','ON_ERROR_STOP=1'],input=sql,text=True,capture_output=True)
 if r.returncode:raise SystemExit('Database export failed; check connection/permissions with psql (no credentials printed).')
-data=json.loads(r.stdout);doc={'schema_version':7,'exported_at':datetime.datetime.now(datetime.timezone.utc).isoformat(),'counts':{k:len(v) for k,v in data.items()},'tables':data}
+data=json.loads(r.stdout);doc={'schema_version':8,'exported_at':datetime.datetime.now(datetime.timezone.utc).isoformat(),'counts':{k:len(v) for k,v in data.items()},'tables':data}
 validate(doc);target.parent.mkdir(parents=True,exist_ok=True)
 fd=os.open(target,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
 with os.fdopen(fd,'w') as out:json.dump(doc,out,ensure_ascii=False,indent=2)

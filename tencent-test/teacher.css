@@ -14,3 +14,5 @@
 @media(min-width:700px){.to-groups{columns:2}}
 @media(min-width:1150px){.to-groups{columns:3}}
 @media(max-width:360px){.to-columns,.to-student{grid-template-columns:62px minmax(88px,1fr) 70px;gap:4px!important}.to-name{font-size:12px!important}.to-pin{font-size:10px!important}}
+
+.to-class-shot .to-groups{columns:1}.to-class-shot .tw-head{display:block}.to-class-shot .tw-head h2{margin:4px 0 6px;font-size:20px}.to-class-shot .to-name{font-size:15px!important}.to-class-shot .to-pin{font-size:12px!important}.to-class-shot .to-result b{font-size:14px}.to-class-shot .to-result small,.to-class-shot .to-result em{font-size:11px}.to-class-shot .to-student{padding:8px 0!important}.to-class-picker{display:grid;gap:8px}.to-class-picker button{text-align:left;min-height:44px}

@@ -47,8 +47,8 @@ export async function teacherWeekly(api,host,{cohort='',onStudent}={}){
   else{const done=tasks.filter(t=>t.complete).length;b.append(el('span',done===tasks.length?'✓ 全部完成':`${done}/${tasks.length} 项完成`,done===tasks.length?'to-complete':''),el('small',done===tasks.length?`共 ${tasks.length} 项 ›`:`剩余 ${tasks.length-done} 项 ›`));}
   return b;
  }
- function overview(container){
-  const students=data.students.map(s=>studentWeek(s,data.today));
+ function overview(container,selected=null){
+  const students=data.students.filter(s=>selected===null||s.cohort===selected).map(s=>studentWeek(s,data.today));
   const metrics=el('div',null,'to-metrics');
   for(const [n,label] of [[students.length,'学生人数'],[students.filter(s=>s.percent===100).length,'全部完成'],[students.filter(s=>s.overdue>0).length,'有逾期']]){const box=el('div');box.append(el('b',n),el('small',label));metrics.append(box)}
   container.append(metrics);
@@ -60,9 +60,14 @@ export async function teacherWeekly(api,host,{cohort='',onStudent}={}){
   container.append(grid,el('p','重要任务仅统计当前置顶任务 · 点击中间状态看明细 · 周任务独立统计','to-note'));
  }
  function screenshot(){
-  const d=el('dialog',null,'to-shot'),bar=el('div',null,'to-shot-tools'),sheet=el('div',null,'to-sheet');bar.append(el('small','截图视图 · 全部学生'),button('关闭截图',()=>d.close()));d.append(bar,sheet);
-  const h=el('div',null,'tw-head');h.append(el('h2','本周打卡总览'),el('small',data.week+' — '+data.end));sheet.append(h);overview(sheet);
-  function fit(){sheet.style.transform='';sheet.style.width='';const width=Math.min(1100,innerWidth-24);sheet.style.width=width+'px';const scale=Math.min(1,(innerHeight-64)/sheet.scrollHeight);sheet.style.transform=`scale(${scale})`;sheet.style.marginLeft=((innerWidth-24-width*scale)/2)+'px'}
+  const picker=el('dialog',null,'tw-dialog'),head=el('div',null,'tw-head');head.append(el('h2','选择截图班级'),button('关闭',()=>picker.close()));picker.append(head);
+  const choices=el('div',null,'to-class-picker');for(const group of [...new Set(data.students.map(s=>s.cohort))])choices.append(button(group+' · '+data.students.filter(s=>s.cohort===group).length+' 人',()=>{picker.close();classShot(group)}));
+  picker.append(choices);if(!choices.children.length)picker.append(el('p','暂无班级学生'));picker.addEventListener('close',()=>picker.remove());document.body.append(picker);picker.showModal();
+ }
+ function classShot(group){
+  const d=el('dialog',null,'to-shot to-class-shot'),bar=el('div',null,'to-shot-tools'),sheet=el('div',null,'to-sheet');bar.append(button('更换班级',()=>{d.close();screenshot()}),button('关闭截图',()=>d.close()));d.append(bar,sheet);
+  const h=el('div',null,'tw-head');h.append(el('h2',group+' · 本周打卡'),el('small',data.week+' — '+data.end));sheet.append(h);overview(sheet,group);
+  function fit(){sheet.style.transform='';sheet.style.width='';const width=Math.min(720,innerWidth-24);sheet.style.width=width+'px';const scale=Math.min(1,(innerHeight-70)/sheet.scrollHeight);sheet.style.transform=`scale(${scale})`;sheet.style.marginLeft=((innerWidth-24-width*scale)/2)+'px'}
   d.addEventListener('close',()=>{window.removeEventListener('resize',fit);d.remove()});document.body.append(d);d.showModal();window.addEventListener('resize',fit);requestAnimationFrame(fit);
  }
  function draw(){

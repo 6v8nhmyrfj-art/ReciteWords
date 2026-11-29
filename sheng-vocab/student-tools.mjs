@@ -22,16 +22,16 @@ export async function profile({app,E,button,row,api,me,member,summary,tasks,due,
  if(!active())return;
  const hero=E('section',null,'hero'),history=E('section');
  function chart(period){
-  const labels={day:'今日过关',week:'本周',month:'本月',year:'本年'},data=trend[period],values=data.points;
-  hero.replaceChildren(E('small',member.display_name+' · '+(summary.cohort||'学习档案')),E('h2',(period==='day'?'今日过关':labels[period]+'过关')+' '+data.total+' 词'));
+  const labels={day:'今日打卡',week:'本周',month:'本月',year:'本年'},data=trend[period],values=data.points;
+  hero.replaceChildren(E('small',member.display_name+' · '+(summary.cohort||'学习档案')),E('h2',(period==='day'?'今日打卡':labels[period]+'打卡')+' '+data.total+' 词'));
   const controls=E('div');controls.style.cssText='display:flex;gap:6px;margin:10px 0;flex-wrap:wrap';
   for(const [key,label] of Object.entries(labels)){
    const toggle=button(label,()=>chart(key));toggle.setAttribute('aria-pressed',String(key===period));
    toggle.style.cssText='padding:7px 9px;border-radius:8px;border:1px solid #85a9d5;background:'+(key===period?'white':'#17457f')+';color:'+(key===period?'#174e90':'white')+';font-weight:'+(key===period?'700':'400');
    controls.append(toggle)
   }
-  hero.append(controls,E('small','只计通过组测时答对的词 · 周期内去重'));
-  const viewport=E('div');viewport.tabIndex=0;viewport.setAttribute('role','region');viewport.setAttribute('aria-label',labels[period]+'过关词汇折线图');
+  hero.append(controls,E('small','含学习、复习、筛词 · 同词每天计 1 次'));
+  const viewport=E('div');viewport.tabIndex=0;viewport.setAttribute('role','region');viewport.setAttribute('aria-label',labels[period]+'打卡词汇折线图');
   viewport.style.cssText='width:100%;overflow-x:auto;overscroll-behavior-x:contain;margin:10px 0';
   const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
   const peak=Math.max(1,...values.map(v=>Number(v.total)||0)),spacing=Math.max(period==='year'?22:32,String(peak).length*7+10);
@@ -53,7 +53,7 @@ export async function profile({app,E,button,row,api,me,member,summary,tasks,due,
    shape('text',{x,y:y-10,'text-anchor':'middle',fill:'#fff','font-size':12,'font-weight':600},v.total);
   }
   viewport.append(svg);hero.append(viewport,E('small',data.start+' 至 '+data.end),E('br'),
-   E('small',(period==='day'?'按小时':period==='year'?'按月':'按天')+'统计过关词汇；未到时间显示 —。可左右滑动查看。'))
+   E('small',(period==='day'?'按小时':period==='year'?'按月':'按天')+'统计打卡词汇（含短语）；未到时间显示 —。可左右滑动查看。'))
  }
  function records(filter,page=0){
   const items=[...recent.map(a=>({at:a.at,type:'背词',word:a.word,label:a.word+' · '+(a.correct?'答对':'待巩固')})),...tests.map(x=>({at:x.at,type:'测评',label:x.title+' · '+score(x.answers),test:x}))].filter(x=>!filter||x.type===filter).sort((a,b)=>b.at.localeCompare(a.at));

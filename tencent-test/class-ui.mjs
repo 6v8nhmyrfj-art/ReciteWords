@@ -1,5 +1,5 @@
 import {mountAccountSecurity} from './account-security.mjs?v=recovery-20261127';
-import {createDataClient} from './data-client.mjs?v=pinned-progress-20261129';
+import {createDataClient} from './data-client.mjs?v=class-daily-20261129';
 import {backendConfig} from './backend-config.mjs?v=oral-text-20261122';
 import {createClassClient,loginIdentity} from './class-api.mjs?v=oral-fix-20261127';
 const el=id=>document.getElementById(id);
@@ -15,7 +15,7 @@ function readSession(){try{return JSON.parse(sessionStore.getItem(storageKey))||
 let saved=readSession(),token=saved.access_token||'',member,memberId,refreshing;
 function remember(s){saved={access_token:s.access_token,refresh_token:s.refresh_token,expires_at:s.expires_at||Math.floor(Date.now()/1000)+s.expires_in};token=saved.access_token;sessionStore.setItem(storageKey,JSON.stringify(saved))}
 function clearSession(){dataClient?.clear();sessionStore.removeItem(storageKey);if(backendConfig.environment==='nnooeadfgsvbddrjwyan')localStorage.removeItem('rw-cloud-session-v1');sessionStorage.removeItem('rw-session');token='';saved={}}
-function loginScreen(){clearSession();if(previewMode){const url=new URL(location.href);url.search='?v=pinned-progress-20261129';location.replace(url.href)}else location.reload()}
+function loginScreen(){clearSession();if(previewMode){const url=new URL(location.href);url.search='?v=class-daily-20261129';location.replace(url.href)}else location.reload()}
 const raw=createClassClient(async (url,{method,headers,body})=>{
  let r;try{r=await fetch(url,{method,headers,body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(url.includes('/functions/v1/')?45000:15000)})}catch{throw Error('网络连接超时或中断，请重试。未确认保存的作答会保留。')}
  const t=await r.text();return {status:r.status,data:t?JSON.parse(t):null};
@@ -42,8 +42,8 @@ async function loadRoom(){
  loginPassword='';
  dataClient=createDataClient(api,realView?me.id+':teacher-view':me.id,{storage:realView?sessionStorage:localStorage});
  dataClient.readOnly=realView;
- if(member.role==='teacher'){const {teacher}=await import('./teacher.mjs?v=pinned-progress-20261129');const signout=el('logout');await teacher(dataClient,()=>signout.click(),el('enroll'));return}
- const {student}=await import('./student.mjs?v=pinned-progress-20261129');const signout=el('logout');await student(dataClient,me,member,basic,()=>signout.click());
+ if(member.role==='teacher'){const {teacher}=await import('./teacher.mjs?v=class-daily-20261129');const signout=el('logout');await teacher(dataClient,()=>signout.click(),el('enroll'));return}
+ const {student}=await import('./student.mjs?v=class-daily-20261129');const signout=el('logout');await student(dataClient,me,member,basic,()=>signout.click());
  if(previewMode){const banner=document.createElement('div');banner.style.cssText='position:sticky;top:0;z-index:50;padding:8px 12px;background:#dceeff;color:#174e83;font-size:13px;display:flex;align-items:center;justify-content:space-between;gap:8px';const text=document.createElement('span');text.textContent=(realView?'学生端查看（只读） · ':'测试预览 · ')+member.cohort+' · '+member.display_name;const back=document.createElement('button');back.textContent='返回教师端';back.onclick=()=>signout.click();banner.append(text,back);document.body.prepend(banner)}
 }
 el('login').onsubmit=guard(async e=>{token='';const data=Object.fromEntries(new FormData(e.target));data.email=loginIdentity(data.email);const session=await api('/auth/v1/token?grant_type=password','POST',data);remember(session);loginPassword=data.password;e.target.reset();await loadRoom()});
