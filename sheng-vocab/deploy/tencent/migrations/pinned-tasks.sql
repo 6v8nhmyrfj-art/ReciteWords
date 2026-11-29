@@ -20,7 +20,7 @@ begin
  select * into m from public.rw_members where user_id=u;
  if m.user_id is null or m.role not in ('teacher','student') or (m.role='student' and not m.password_changed) then raise exception '请先登录并完成改密';end if;
  if p_action='list' then
- return jsonb_build_object('today',d,'tasks',(select coalesce(jsonb_agg(to_jsonb(t) order by t.created_at desc,t.id),'[]') from public.rw_pinned_tasks t where m.role='teacher' or (t.active and t.starts_on<=d and (t.ends_on is null or t.ends_on>=d) and (t.cohort is null or t.cohort=m.cohort))));
+ return jsonb_build_object('today',d,'tasks',(select coalesce(jsonb_agg(to_jsonb(t)||jsonb_build_object('library_title',l.title,'word_count',jsonb_array_length(l.words)) order by t.created_at desc,t.id),'[]') from public.rw_pinned_tasks t left join public.rw_libraries l on l.id=t.library where m.role='teacher' or (t.active and t.starts_on<=d and (t.ends_on is null or t.ends_on>=d) and (t.cohort is null or t.cohort=m.cohort))));
  end if;
  if p_action='items' then
  select * into r from public.rw_pinned_tasks where rw_pinned_tasks.id=(p->>'id')::uuid;
@@ -29,7 +29,7 @@ begin
  end if;
  if m.role<>'teacher' then raise exception '只有教师可以管理置顶任务';end if;
  if p_action='catalog' then
- return jsonb_build_object('cohorts',(select coalesce(jsonb_agg(c order by c),'[]') from (select distinct cohort c from public.rw_members where role='student' and cohort is not null) x),'libraries',(select coalesce(jsonb_agg(jsonb_build_object('id',id,'title',title) order by title),'[]') from public.rw_libraries),'targets',(select coalesce(jsonb_agg(jsonb_build_object('id',t.id,'cohort',t.cohort,'title',g.title,'kind',t.kind,'week',t.week_start,'start',t.start_index,'end',t.end_index) order by t.week_start desc,t.created_at desc),'[]') from public.rw_weekly_targets t join public.rw_class_goals g on g.id=t.goal));
+ return jsonb_build_object('cohorts',(select coalesce(jsonb_agg(c order by c),'[]') from (select distinct cohort c from public.rw_members where role='student' and cohort is not null) x),'libraries',(select coalesce(jsonb_agg(jsonb_build_object('id',id,'title',title,'word_count',jsonb_array_length(words)) order by title),'[]') from public.rw_libraries),'targets',(select coalesce(jsonb_agg(jsonb_build_object('id',t.id,'cohort',t.cohort,'title',g.title,'kind',t.kind,'week',t.week_start,'start',t.start_index,'end',t.end_index) order by t.week_start desc,t.created_at desc),'[]') from public.rw_weekly_targets t join public.rw_class_goals g on g.id=t.goal));
  end if;
  task_id:=(p->>'id')::uuid;if task_id is null then raise exception '缺少任务编号';end if;
  perform pg_advisory_xact_lock(hashtextextended(task_id::text,72));

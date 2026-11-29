@@ -1,3 +1,4 @@
+import {shortBookTitle,bookDescription,shortInstructions} from './book-label.mjs?v=compact-labels-20261129';
 import {bookFilter} from './book-filter.mjs?v=common-books-20261122';
 import {speak,quiet} from './reading-audio.mjs';
 import {example,partOfSpeech} from './word-context.mjs?v=books-periods-20261106';
@@ -15,7 +16,7 @@ export async function masteryBooks({api,app,E,button,active,start,preferredGrade
  function detail(b){
   if(!active())return;scroll=window.scrollY;
   const s=b.summary,card=E('section',null,'card');
-  app.replaceChildren(button('‹ 返回词书',()=>{list(b.source_key||b.id);window.scrollTo(0,scroll)},'back'),E('h1',b.title));
+  app.replaceChildren(button('‹ 返回词书',()=>{list(b.source_key||b.id);window.scrollTo(0,scroll)},'back'),E('h1',shortBookTitle(b)),E('p',bookDescription(b)));
   card.style.cssText='padding:18px;text-align:left';
   const metrics=E('div');metrics.style.cssText='display:grid;gap:0';
   for(const [label,value,caption] of [['覆盖率',s.coverage+'%',s.tested+' / '+s.total+' 词'],['正确率',rate(s),null],['复测通过',s.delayed+' 词',null]]){
@@ -33,7 +34,7 @@ export async function masteryBooks({api,app,E,button,active,start,preferredGrade
   if(!active())return;
   app.replaceChildren(E('h1','测单词'));
   bookFilter({items:books,container:app,state:filters,preferredGrade,render:(visible,list)=>{for(const b of visible){
-   const s=b.summary,card=button('',()=>detail(b),'book-compact'),name=E('strong',b.title),metrics=E('span');
+   const s=b.summary,card=button('',()=>detail(b),'book-compact'),name=E('strong',shortBookTitle(b)),metrics=E('span');
    card.style.cssText='display:block;width:100%;margin:8px 0;padding:14px 16px;text-align:left;background:#fff;border:1px solid #d7e5f4;border-radius:14px;min-height:88px';
    name.style.cssText='display:block;font-size:16px;line-height:1.4;overflow-wrap:anywhere';
    metrics.style.cssText='display:flex;flex-wrap:wrap;gap:8px 24px;margin-top:8px;font-size:13px;color:#526e8a';
@@ -54,7 +55,7 @@ export async function assessment({t,api,app,E,button,active,back,prepareChime,fe
   if(!active())return;app.replaceChildren(E('h1','正在保存测评…'));
   try{const result=await api('/rest/v1/rpc/rw_finish_mastery','POST',{p_test:session.id,p_responses:answers});if(!active())return;
    try{localStorage.removeItem(key)}catch{}
-   const card=E('section',null,'card');card.append(E('h2',session.title),E('p',modeLabel(result.mode)+' · 本次答对 '+result.results.filter(r=>r.correct).length+' / '+result.results.length),...summaryNodes(result.summary,E));
+   const card=E('section',null,'card');card.append(E('h2',shortBookTitle({title:session.title})),E('p',modeLabel(result.mode)+' · 本次答对 '+result.results.filter(r=>r.correct).length+' / '+result.results.length),...summaryNodes(result.summary,E));
    const details=E('details');details.append(E('summary','查看本次逐词结果'));
    for(const r of result.results)details.append(E('p',(r.correct?'✓ ':'✗ ')+r.word+' · '+r.meaning+(r.assisted?'（听音辅助）':'')+(r.correct?'':' · 你的答案：'+(r.response||'未作答'))));
    card.append(details,button('返回词书',back,'primary'));app.replaceChildren(E('h1','测评已保存'),card);
@@ -64,7 +65,7 @@ export async function assessment({t,api,app,E,button,active,back,prepareChime,fe
   if(!active())return;quiet();if(answers.length===session.questions.length)return finish();
   busy=false;assisted=false;const q=session.questions[answers.length],writing=session.mode==='writing',card=E('section',null,'card'),hint=E('p');hint.setAttribute('role','status');
   const progress=E('progress');progress.max=session.questions.length;progress.value=answers.length;progress.style.width='100%';
-  app.replaceChildren(button('‹ 返回（保留进度）',back,'back'),E('h1',session.title),card);
+  app.replaceChildren(button('‹ 返回（保留进度）',back,'back'),E('h1',shortBookTitle({title:session.title})),card);
   card.append(E('small',modeLabel(session.mode)+' · 第 '+(answers.length+1)+' / '+session.questions.length+' 题'),progress,E('small',['','基础','常用','进阶'][q.difficulty]));
   const context=example(q);const play=(text,cls='',lang='en-US')=>button(text,()=>{if(busy)return;if(lang==='en-US'){assisted=true;hint.textContent='本题使用了听音辅助，不计入独立掌握度。'}speak([text],lang)},cls);
   const choose=async(value,b)=>{

@@ -1,3 +1,4 @@
+import {shortBookTitle,bookDescription,shortInstructions} from './book-label.mjs?v=compact-labels-20261129';
 const E=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n};
 const kinds={screening:'筛选陌生单词',library:'词书学习',weekly:'已布置的周任务',classroom:'课堂过关',note:'自定义文字任务'};
 const rpc=(api,action,p={})=>api('/rest/v1/rpc/rw_pinned','POST',{p_action:action,p_payload:p});
@@ -6,15 +7,16 @@ function button(text,fn,status){const b=E('button',text);b.type='button';b.oncli
 export async function pinnedStudent({api,host,active,start,drawTask}){
  css();const status=E('p',null,'pin-status');status.setAttribute('role','status');
  async function load(){host.replaceChildren(status);try{const data=await rpc(api,'list');if(!active())return;if(!data.tasks.length){host.replaceChildren();return}host.append(E('h2','重要任务 · 每日置顶'));
- for(const t of data.tasks){const card=E('section',null,'pin-card');card.append(E('small','置顶 · '+kinds[t.kind]),E('h3',t.title));if(t.instructions)card.append(E('p',t.instructions,'pin-instructions'));
+ for(const t of data.tasks){const card=E('section',null,'pin-card');card.append(E('small','置顶 · '+kinds[t.kind]),E('h3',t.title));if(t.instructions){const short=shortInstructions(t.instructions);card.append(E('p',short,'pin-instructions'));if(short!==t.instructions){const more=E('details');more.append(E('summary','完整要求'),E('p',t.instructions,'pin-instructions'));card.append(more)}}
+ if(t.library_title){const detail=E('details');detail.append(E('summary','词书详情'),E('p',t.library_title),E('small',t.word_count+' 个学习条目'));card.append(detail)}
  const local=E('p',null,'pin-status');local.setAttribute('role','status');const body=E('div');
  if(t.kind==='note')card.append(E('small','按老师要求完成 · 持续显示至老师取消或到期'));
  else card.append(button(t.kind==='weekly'?'查看任务与进度':'去完成',async()=>{
  if(t.kind==='weekly'){const d=await rpc(api,'items',{id:t.id});if(!active())return;body.replaceChildren(...d.items.map(i=>drawTask(i,d.today)));if(!d.items.length)body.append(E('p','暂无每日任务'));return}
- if(t.kind==='classroom'){const {classroom}=await import('./classroom.mjs?v=screening-20261129');return classroom(api)}
+ if(t.kind==='classroom'){const {classroom}=await import('./classroom.mjs?v=compact-labels-20261129');return classroom(api)}
  const book=await api.loadBook('library',{id:t.library});if(!active())return;
  if(t.kind==='library')return start(book,'self');
- const {bookScreening}=await import('./book-screening.mjs?v=screening-20261129');return bookScreening({api,book,onLearn:()=>start(book,'self')});
+ const {bookScreening}=await import('./book-screening.mjs?v=compact-labels-20261129');return bookScreening({api,book,onLearn:()=>start(book,'self')});
  },local));card.append(local,body);host.append(card)}
  }catch(e){if(!active())return;status.textContent='置顶任务加载失败：'+e.message;host.append(button('重试置顶任务',load,status))}}
  await load();
@@ -30,12 +32,12 @@ export async function pinnedTeacher(api){
  const title=field('任务标题');title.required=true;title.maxLength=80;title.value=t?.title||'';
  const cohort=field('布置给','select',[['','全部班级'],...catalog.cohorts.map(c=>[c,c])]);cohort.value=t?.cohort||'';
  const kind=field('任务内容','select',Object.entries(kinds));kind.value=t?.kind||'screening';
- const lib=field('选择词书','select',catalog.libraries.map(b=>[b.id,b.title]));lib.value=t?.library||catalog.libraries[0]?.id||'';
+ const lib=field('选择词书','select',catalog.libraries.map(b=>[b.id,shortBookTitle(b)]));lib.value=t?.library||catalog.libraries[0]?.id||'';
  const target=field('选择已布置的周任务','select');
- const note=field('任务要求（可选）','textarea');note.maxLength=1000;note.value=t?.instructions||'';
+ const note=field('任务要求（建议两句，30–40字）','textarea');note.maxLength=1000;note.value=t?.instructions||'';
  const begin=field('开始显示日期');begin.type='date';begin.required=true;begin.value=t?.starts_on||today;
  const end=field('结束日期（留空则持续置顶）');end.type='date';end.value=t?.ends_on||'';
- const updateTargets=()=>{const old=target.value;target.replaceChildren();for(const x of catalog.targets.filter(x=>x.cohort===cohort.value)){const o=E('option',`${x.week} · ${x.title} · ${x.kind==='vocabulary'?'学习':x.kind==='review'?'复习':'词形转换'} · ${x.start}–${x.end}`);o.value=x.id;target.append(o)}if([...target.options].some(o=>o.value===(t?.target||old)))target.value=t?.target||old};
+ const updateTargets=()=>{const old=target.value;target.replaceChildren();for(const x of catalog.targets.filter(x=>x.cohort===cohort.value)){const o=E('option',`${x.week} · ${shortBookTitle(x)} · ${x.kind==='vocabulary'?'学习':x.kind==='review'?'复习':'词形转换'} · ${x.start}–${x.end}`);o.value=x.id;target.append(o)}if([...target.options].some(o=>o.value===(t?.target||old)))target.value=t?.target||old};
  const update=()=>{lib.closest('label').hidden=!['screening','library'].includes(kind.value);target.closest('label').hidden=kind.value!=='weekly';if(kind.value==='weekly'&&!cohort.value)cohort.value=catalog.cohorts[0]||'';updateTargets()};kind.onchange=update;cohort.onchange=updateTargets;update();
  const save=E('button','保存置顶任务');save.type='submit';form.append(save,button('返回列表',home,status));const id=t?.id||crypto.randomUUID();
  form.onsubmit=async e=>{e.preventDefault();save.disabled=true;status.textContent='';try{if(kind.value==='weekly'&&!target.value)throw Error('请先为这个班级布置周任务，或选择其他类型');if(['library','screening'].includes(kind.value)&&!lib.value)throw Error('请先制作词书');if(end.value&&end.value<begin.value)throw Error('结束日期不能早于开始日期');await rpc(api,'save',{id,revision:t?.revision,title:title.value.trim(),cohort:cohort.value,kind:kind.value,instructions:note.value.trim(),library:['screening','library'].includes(kind.value)?lib.value:null,target:kind.value==='weekly'?target.value:null,starts_on:begin.value,ends_on:end.value||null});await home();status.textContent='已保存，学生刷新班级任务即可看到。'}catch(e){status.textContent=e.message}finally{save.disabled=false}};

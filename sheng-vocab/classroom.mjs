@@ -1,3 +1,4 @@
+import {shortBookTitle,bookDescription,shortInstructions} from './book-label.mjs?v=compact-labels-20261129';
 import {oralAnswer} from './oral-answer.mjs?v=oral-text-20261122';
 import {speak,quiet} from './reading-audio.mjs';
 import {partOfSpeech,example,norm as wordNorm} from './word-context.mjs?v=books-periods-20261106';
@@ -57,7 +58,7 @@ export async function classroom(api,options={}){
   const identity=E('div',null,'cr-identity');identity.append(E('h1',teacher?'课堂过关':catalog.member.display_name),E('small',teacher?'选学生进行课堂测试或认定过关':cohort||'待分班'));main.append(identity);main.firstChild.append(btn('刷新',async()=>{catalog=await rpc('catalog');return load()},'cr-link'));
   const sources=E('section',null,'cr-panel');
   if(teacher){const pair=E('div',null,'cr-pair');pair.append(select('班级',[...new Set(catalog.members.map(m=>m.cohort).filter(Boolean))].map(x=>[x,x]),cohort,v=>{cohort=v;student=catalog.members.find(m=>m.cohort===v)?.user_id||'';return load()}),select('学生',catalog.members.filter(m=>m.cohort===cohort).map(m=>[m.user_id,m.display_name]),student,v=>{student=v;return load()}));sources.append(pair)}
-  const books=teacher?catalog.libraries.map(l=>[l.id,l.title]):catalog.goals.map(g=>[g.library,g.title]);sources.append(select('课堂词书',books,library,v=>{library=v;return load()}));main.append(sources);
+  const books=teacher?catalog.libraries.map(l=>[l.id,shortBookTitle(l)]):catalog.goals.map(g=>[g.library,shortBookTitle(g)]);sources.append(select('课堂词书',books,library,v=>{library=v;return load()}));const bookInfo=E('details');bookInfo.append(E('summary','词书详情'),E('p',goal?.title||catalog.libraries.find(l=>l.id===library)?.title||''));sources.append(bookInfo);main.append(sources);
   if(!goal){main.append(E('section',teacher?'尚未发布这本词书的课堂目标。':'老师还没有给本班发布课堂过关目标。','cr-panel'));if(teacher)main.append(btn('设置课堂目标',manage,'cr-primary'));if(run){main.append(E('p',resumeLabel(),'cr-sub'),btn('继续上次测试',resumeRun,'cr-primary'),btn('清除草稿并更换目标',changeTarget,'cr-link'))}main.append(status());return}
   const stats=E('section',null,'cr-panel'),row=E('div',null,'cr-between');row.append(E('h2',teacher?'该学生过关进度':'我的过关进度'),E('small',`第 ${goal.start}–${goal.end} 个`));stats.append(row);
   const total=goal.end-goal.start+1,passed=detail?.passes.length||0,grid=E('div',null,'cr-stats');
@@ -100,7 +101,7 @@ export async function classroom(api,options={}){
  async function openSpeech(){const {weeklyPronunciation}=await import('./weekly-pronunciation.mjs?v=class-modes-20261129');await weeklyPronunciation(api,{session:session.id},()=>{run.speechReady=true;persist();drawTest()})}
  function drawTest(){if(closed||!session||!run)return;
  if(session.mode==='learning'&&!run.speechReady&&!run.result){disposeOral();quiet();main.className='cr-main';main.replaceChildren(top(run.studentName+' · 词汇学习',leaveTest),E('h2','① 发音过关 → ② 词义测试'),E('p','先逐词朗读；已通过的词不重复测，错词听示范、跟读后重测。'),btn('开始 / 继续发音过关',openSpeech,'cr-primary'),btn('更换测试目标',changeTarget,'cr-link'));return}
-disposeOral();quiet();main.className='cr-main cr-test';main.replaceChildren(top(run.studentName+' · '+run.title,leaveTest));
+disposeOral();quiet();main.className='cr-main cr-test';main.replaceChildren(top(run.studentName+' · '+shortBookTitle({title:run.title}),leaveTest));
   if(!options.weeklyItem&&!run.result)main.firstChild.append(btn('更换测试目标',changeTarget,'cr-link'));
   if(run.result)return resultView();if(run.offset>=session.questions.length){main.append(E('section','本轮已全部过关','cr-panel'),btn('返回课堂',()=>{forget();return load()},'cr-primary'));return}
   if(run.answers.length>=currentBatch().length)return submit();

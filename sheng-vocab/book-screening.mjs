@@ -1,3 +1,4 @@
+import {shortBookTitle} from './book-label.mjs?v=compact-labels-20261129';
 import {partOfSpeech} from './word-context.mjs';
 export async function bookScreening({api,book,onLearn}){
  if(!document.getElementById('book-screening-css')){const l=document.createElement('link');l.id='book-screening-css';l.rel='stylesheet';l.href='./book-screening.css?v=screening-20261129';document.head.append(l)}
@@ -9,7 +10,7 @@ export async function bookScreening({api,book,onLearn}){
  const d=E('dialog',null,'bs-dialog');d.setAttribute('aria-label','筛选陌生单词');document.body.append(d);
  const close=()=>{closed=true;d.close();d.remove()};d.addEventListener('cancel',e=>{e.preventDefault();close()});
  const button=(label,fn,cls)=>{const b=E('button',label,cls);b.type='button';b.onclick=fn;return b};
- function render(){if(closed)return;d.replaceChildren();const head=E('header',null,'bs-head');head.append(button('‹',close,'bs-back'),E('h1','筛选陌生单词'),E('small',`${Math.min(decisions.size+1,book.words.length)} / ${book.words.length}`));d.append(head,E('p',book.title,'bs-book'));
+ function render(){if(closed)return;d.replaceChildren();const head=E('header',null,'bs-head');head.append(button('‹',close,'bs-back'),E('h1','筛选陌生单词'),E('small',`${Math.min(decisions.size+1,book.words.length)} / ${book.words.length}`));d.append(head,E('p',shortBookTitle(book),'bs-book'));
  const bar=E('progress');bar.max=book.words.length;bar.value=decisions.size;d.append(bar);const known=[...decisions.values()].filter(Boolean).length;
  d.append(E('p',`已筛 ${decisions.size} 个　·　熟悉 ${known}　·　待学 ${decisions.size-known}`,'bs-counts'));
  const card=E('section',null,'bs-card');d.append(card);
