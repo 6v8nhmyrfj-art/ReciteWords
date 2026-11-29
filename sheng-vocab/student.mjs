@@ -4,7 +4,7 @@ import {example,choices,norm,partOfSpeech} from './word-context.mjs?v=books-peri
 export async function student(api,me,member,basic,logout){
 const link=document.createElement('link');link.rel='stylesheet';link.href='./student.css?v=focus-batches-20261106';document.head.append(link);
 const E=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
-const header=E('header'),app=E('main'),nav=E('nav'),msg=E('p');msg.setAttribute('role','status');header.append(E('b','S'),E('strong','盛老师词汇训练'),E('small',member.display_name));document.body.replaceChildren(header,msg,app,nav);
+const header=E('header'),app=E('main'),nav=E('nav'),msg=E('p');msg.setAttribute('role','status');const logo=E('img');logo.src='./assets/brand/logo-s-blue.svg';logo.alt='S 品牌标志';logo.width=36;logo.height=29;header.append(logo,E('strong','盛老师词汇训练'),E('small',member.display_name));document.body.replaceChildren(header,msg,app,nav);
 let known=[],tasks=[],progress=[],due=[],summary={},tab=0,version=0,loadedDay='';
 const tabs=['班级任务','自主学习','测单词','我的'];
 function button(text,fn,cls='soft'){const b=E('button',text,cls);b.onclick=async()=>{b.disabled=true;msg.textContent='';try{await fn()}catch(e){msg.textContent=e.message}finally{b.disabled=false}};return b}

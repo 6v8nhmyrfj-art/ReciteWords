@@ -14,6 +14,10 @@ out.mkdir(parents=True);site=out/'site';site.mkdir()
 for f in root.iterdir():
  if f.name=='index.html':shutil.copy2(root/'app.html' if (root/'app.html').exists() else f,site/'index.html')
  elif f.suffix in ('.mjs','.css'):shutil.copy2(f,site/f.name)
+# Explicit brand allowlist: never copy other workspace images/exports.
+brand=site/'assets'/'brand';brand.mkdir(parents=True)
+for name in ('logo-s-blue.svg','logo-s-black.svg','logo-s-white.svg','favicon.svg','apple-touch-icon.png'):
+ shutil.copy2(root/'assets'/'brand'/name,brand/name)
 (site/'backend-config.mjs').write_text('export const backendConfig=Object.freeze('+json.dumps({'provider':'supabase','contractVersion':1,'oralEnabled':True,**cfg},ensure_ascii=False)+');\n')
 if cfg.get('deploymentLabel'):
  label=html.escape(cfg['deploymentLabel'])
@@ -24,7 +28,7 @@ for f in site.iterdir():
  if f.suffix not in ('.html','.mjs','.css'):continue
  for ref in re.findall(r'''["'](?:\./)?([\w./-]+\.(?:mjs|js|css|json|svg|mp3|png))(?:\?[^"']*)?["']''',f.read_text()):
   assert (site/ref).is_file(),f'{f.name}: missing {ref}'
-manifest={'format':1,'environment':cfg['environment'],'api':cfg['baseUrl'],'files':{f.name:hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted(site.iterdir())}}
+manifest={'format':1,'environment':cfg['environment'],'api':cfg['baseUrl'],'files':{str(f.relative_to(site)):hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted(site.rglob('*')) if f.is_file()}}
 (out/'manifest.json').write_text(json.dumps(manifest,indent=2))
 with tarfile.open(out/'website.tar.gz','w:gz') as t:
  t.add(site,arcname='site');t.add(out/'manifest.json',arcname='manifest.json')
