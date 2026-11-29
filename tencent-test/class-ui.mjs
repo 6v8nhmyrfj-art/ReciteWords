@@ -34,7 +34,7 @@ async function loadRoom(){
  if(member.role==='student'){const security=await api('/rest/v1/rpc/rw_student_security','POST',{p_action:'status'});if(!member.password_changed||!security.configured){accountSecurity.showSetup(loginPassword);loginPassword='';return}}
  loginPassword='';
  dataClient=createDataClient(api,me.id);
- if(member.role==='teacher'){const {teacher}=await import('./teacher.mjs?v=pinned-20261129');const signout=el('logout');await teacher(dataClient,()=>signout.click(),el('enroll'));return}
+ if(member.role==='teacher'){const {teacher}=await import('./teacher.mjs?v=cohorts-20261129');const signout=el('logout');await teacher(dataClient,()=>signout.click(),el('enroll'));return}
  const {student}=await import('./student.mjs?v=pinned-20261129');const signout=el('logout');await student(dataClient,me,member,basic,()=>signout.click());
 }
 el('login').onsubmit=guard(async e=>{token='';const data=Object.fromEntries(new FormData(e.target));data.email=loginIdentity(data.email);const session=await api('/auth/v1/token?grant_type=password','POST',data);remember(session);loginPassword=data.password;e.target.reset();await loadRoom()});

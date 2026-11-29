@@ -13,8 +13,8 @@ const {chromium}=require('playwright'),assert=require('assert'),fs=require('fs')
  await p.goto('http://localhost/');
  await p.evaluate(async()=>{
   const {teacher}=await import('/teacher.mjs');window.calls=0;window.fail=false;
-  window.students=[{id:'s1',name:'测试甲',cohort:'七年级',items:[{date:'2026-11-23',title:'完形词汇',kind:'vocabulary',start:1,end:10,total:10,done:10}],oral:[{date:'2026-11-23',total:3,done:0}]},{id:'s2',name:'测试乙',cohort:'八年级第一班',items:[{date:'2026-11-23',title:'阅读词汇',kind:'review',total:10,done:10}],oral:[{date:'2026-11-23',total:3,done:3}]},{id:'s3',name:'未布置学生',cohort:'测试班',items:[],oral:[]}];
-  students.push(...Array.from({length:40},(_,i)=>({id:'extra'+i,name:'同学'+(i+1),cohort:['七年级','八年级第一班','八年级第二班','九年级强化班'][i%4],items:[{date:'2026-11-23',title:'词汇',kind:'vocabulary',total:10,done:i%11}],oral:[]})));
+  window.students=[{id:'s1',name:'测试甲',cohort:'七年级',items:[{date:'2026-11-23',title:'完形词汇',kind:'vocabulary',start:1,end:10,total:10,done:10}],oral:[{date:'2026-11-23',total:3,done:0}]},{id:'s2',name:'测试乙',cohort:'八年级青云班',items:[{date:'2026-11-23',title:'阅读词汇',kind:'review',total:10,done:10}],oral:[{date:'2026-11-23',total:3,done:3}]},{id:'s3',name:'未布置学生',cohort:'测试班',items:[],oral:[]}];
+  students.push(...Array.from({length:40},(_,i)=>({id:'extra'+i,name:'同学'+(i+1),cohort:['七年级','八年级青云班','八年级强化班','九年级强化班'][i%4],items:[{date:'2026-11-23',title:'词汇',kind:'vocabulary',total:10,done:i%11}],oral:[]})));
   await teacher(async path=>{if(path.includes('rw_teacher_weekly')){calls++;if(fail)throw Error('模拟断网');return {week:'2026-11-23',end:'2026-11-29',today:'2026-11-25',students}}if(path.includes('rw_dashboard'))return {members:students.map(s=>({user_id:s.id,display_name:s.name,cohort:s.cohort})),answers:[],learned:[],checked:[]};return []},()=>{},document.createElement('form'));
  });
  await p.getByRole('button',{name:'测试甲 周任务详情'}).waitFor();

@@ -31,7 +31,7 @@ export async function teacherWeekly(api,host,{cohort='',onStudent}={}){
   const metrics=el('div',null,'to-metrics');
   for(const [n,label] of [[students.length,'学生人数'],[students.filter(s=>s.percent===100).length,'全部完成'],[students.filter(s=>s.overdue>0).length,'有逾期']]){const box=el('div');box.append(el('b',n),el('small',label));metrics.append(box)}
   container.append(metrics);
-  const grid=el('div',null,'to-groups'),order=['七年级','八年级第一班','八年级第二班','九年级强化班'];
+  const grid=el('div',null,'to-groups'),order=['七年级','八年级青云班','八年级强化班','九年级强化班'];
   const groups=[...new Set(students.map(s=>s.cohort))].sort((a,b)=>(order.indexOf(a)<0?99:order.indexOf(a))-(order.indexOf(b)<0?99:order.indexOf(b))||a.localeCompare(b,'zh-CN'));
   for(const group of groups){const members=students.filter(s=>s.cohort===group).sort((a,b)=>a.name.localeCompare(b.name,'zh-CN')),card=el('section',null,'to-group'),title=el('h3',group);title.append(el('small',members.length+'人'));card.append(title);
    for(const s of members){const row=button('',()=>detail(s));row.className='to-student';row.setAttribute('aria-label',s.name+' 周任务详情');const right=el('span',null,'to-result');right.append(el('b',s.percent===null?'未布置':s.percent===100?'✓ 100%':s.percent+'%',s.percent===100?'to-complete':''),el('small',s.percent===null?'—':`${s.completed}/${s.tasks.length} 项`));if(s.overdue)right.append(el('em','逾期'+s.overdue));const bar=el('progress');bar.max=100;bar.value=s.percent??0;bar.setAttribute('aria-label',s.name+'完成比例');right.append(bar);row.append(el('strong',s.name),right);card.append(row)}grid.append(card)

@@ -1,5 +1,5 @@
 import {pinnedTeacher} from './pinned-tasks.mjs?v=pinned-20261129';
-import {teacherWeekly} from './teacher-weekly.mjs?v=screening-20261129';
+import {teacherWeekly} from './teacher-weekly.mjs?v=cohorts-20261129';
 import {classProgress,classRosterProgress} from './class-progress.mjs?v=class-modes-20261129';
 import {bookFilter} from './book-filter.mjs?v=common-books-20261122';
 import {parseVocabulary} from './vocabulary-import.mjs?v=mastery-20261106';
@@ -12,7 +12,7 @@ export async function teacher(api,logout,enroll){
  const btn=(label,action,cls)=>{const b=E('button',label,cls);b.onclick=async()=>{b.disabled=true;try{await action()}catch(e){notice.textContent=e.message}finally{b.disabled=false}};return b};
  const bookFilters={};
  const get=(name)=>api('/rest/v1/'+name);let data,libs,tasks,groups;
- async function sync(){[data,libs,tasks]=await Promise.all([api('/rest/v1/rpc/rw_dashboard','POST',{}),api('/rest/v1/rpc/rw_library_catalog','POST',{}),api('/rest/v1/rpc/rw_task_catalog','POST',{})]);groups=['七年级','八年级第一班','八年级第二班','九年级强化班',...new Set(data.members.map(m=>m.cohort||'待分班').filter(g=>!['七年级','八年级第一班','八年级第二班','九年级强化班'].includes(g)))]}
+ async function sync(){[data,libs,tasks]=await Promise.all([api('/rest/v1/rpc/rw_dashboard','POST',{}),api('/rest/v1/rpc/rw_library_catalog','POST',{}),api('/rest/v1/rpc/rw_task_catalog','POST',{})]);groups=['七年级','八年级青云班','八年级强化班','九年级强化班',...new Set(data.members.map(m=>m.cohort||'待分班').filter(g=>!['七年级','八年级青云班','八年级强化班','九年级强化班'].includes(g)))]}
  const members=g=>data.members.filter(m=>(m.cohort||'待分班')===g);
  const checked=ms=>ms.filter(m=>data.checked.includes(m.user_id)).length;
  const acc=a=>{let n=a.reduce((s,r)=>s+Number(r.n),0);return n?Math.round(100*a.reduce((s,r)=>s+Number(r.hits),0)/n)+'%':'暂无作答'};
@@ -23,7 +23,7 @@ export async function teacher(api,logout,enroll){
  await api('/rest/v1/rpc/rw_reset_student_password','POST',{p_student:m.user_id,p_password:'12345678'});
  notice.textContent=m.display_name+' 的密码已重置为 12345678，下次登录须修改密码。';
  }
- function move(m){const f=form(1,'调整班级 · '+m.display_name),g=field(f,'班级','select',['七年级','八年级第一班','八年级第二班','九年级强化班'].map(x=>[x,x]));if(m.cohort)g.value=m.cohort;submit(f,async()=>{await api('/rest/v1/rpc/rw_move_student','POST',{p_student:m.user_id,p_cohort:g.value});await sync();roster(g.value)})}
+ function move(m){const f=form(1,'调整班级 · '+m.display_name),g=field(f,'班级','select',groups.filter(x=>x!=='待分班').map(x=>[x,x]));if(m.cohort)g.value=m.cohort;submit(f,async()=>{await api('/rest/v1/rpc/rw_move_student','POST',{p_student:m.user_id,p_cohort:g.value});await sync();roster(g.value)})}
  function roster(g){page(1,g);classRosterProgress(api,v,g);const ms=members(g),ids=new Set(ms.map(m=>m.user_id));v.append(btn('‹ 全部班级',()=>open(1)),stats([['今日打卡',checked(ms)+' / '+ms.length],['本周正确率',acc(data.answers.filter(a=>ids.has(a.student)))],['累计学习人词数',data.learned.filter(r=>ids.has(r.user_id)).length]]));for(const m of members(g)){const a=rows(data.answers,m.user_id),l=rows(data.learned,m.user_id);v.append(btn(m.display_name+'　已学 '+l.length+' 词　'+acc(a),()=>{page(1,m.display_name);classProgress(api,v,m.user_id);v.append(btn('‹ '+g,()=>roster(g)),stats([['累计已学',l.length],['本周正确率',acc(a)],['今日打卡',checked([m])?'已完成':'待完成']]),E('h3','逐词作答'));if(!a.length)v.append(E('p','本周尚无任务测验记录'));for(const r of a)v.append(E('p',r.word+'　答对 '+r.hits+' / '+r.n));v.append(btn('调整班级',()=>move(m)),btn('重置密码为 12345678',()=>resetPassword(m)),E('h3','已学单词'),E('p',l.map(r=>r.word).join(' · ')||'尚无记录'))},'line'))}}
  async function library(l){l=await api.loadBook('library',l);page(2,l.title);v.append(btn('‹ 我的词库',()=>open(2)),btn('用此词库布置任务',()=>publish(l.id),'accent'),btn('编辑词书 / 测评分类',()=>create(l)),E('p',l.category==='writing'?'作文词汇 · 看中文默写英文':'阅读词汇 · 看英文选中文'));for(const w of l.words)v.append(E('p',w.en+'　'+w.zh))}
  function form(i,title){page(i,title);const f=E('form');v.append(f);return f}
