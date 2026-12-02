@@ -14,21 +14,22 @@ function dialog(label,full=false){
 }
 const rpc=(api,action,p={})=>api('/rest/v1/rpc/rw_form_cards','POST',{p_action:action,p});
 export async function studentForms(api,item,refresh){
- const d=dialog('词形考查',true),header=el('header'),counter=el('small'),bar=el('progress'),card=el('article'),form=el('form'),msg=el('p'),send=el('button','检查答案');
- header.append(button('‹ 班级任务',()=>d.close()),el('strong','词形考查'),counter);form.append(header,bar,card,msg,send);d.append(form);msg.setAttribute('role','status');d.addEventListener('close',refresh,{once:true});
+ const label=item.title?.startsWith('作文默写 ·')?'作文默写':'词形考查';
+ const d=dialog(label,true),header=el('header'),counter=el('small'),bar=el('progress'),card=el('article'),form=el('form'),msg=el('p'),send=el('button','检查答案');
+ header.append(button('‹ 班级任务',()=>d.close()),el('strong',label),counter);form.append(header,bar,card,msg,send);d.append(form);msg.setAttribute('role','status');d.addEventListener('close',refresh,{once:true});
  let current,input,passed=false,pending,busy=false;
  async function load(){
   current=null;send.disabled=true;
   try{current=await rpc(api,'open',{task:item.id});passed=false;pending=null;msg.textContent='';card.replaceChildren();const {question:q,idx,total,first}=current;bar.max=total;bar.value=idx??total;
    counter.textContent=idx==null?'已完成':(idx+1)+' / '+total;
    if(idx==null){card.append(el('h2','✓ 全部完成'),el('p','首次答对 '+first+' / '+total+' 题'));send.textContent='返回班级任务'}
-   else{input=el('input');input.autocomplete='off';input.autocapitalize='none';input.spellcheck=false;input.maxLength=128;input.placeholder=q.stem?'补全后缀':'填写完整单词';input.setAttribute('aria-label',input.placeholder);
-    const field=el('label');field.append(el('b',q.stem),input);card.append(el('small','原词'),el('h1',q.base),el('strong','写出表示“'+q.meaning+'”的'+q.pos+'。'),el('p',q.sentence),field);send.textContent='检查答案'}
+   else{input=el('input');input.autocomplete='off';input.autocapitalize='none';input.spellcheck=false;input.maxLength=128;input.placeholder=q.mode==='dictation'?'请输入'+q.pos:q.stem?'补全后缀':'填写完整单词';input.setAttribute('aria-label',input.placeholder);
+    const field=el('label');field.append(el('b',q.stem),input);if(q.mode==='dictation')card.append(el('small','看中文，写'+q.pos),el('h1',q.meaning),field);else card.append(el('small','原词'),el('h1',q.base),el('strong','写出表示“'+q.meaning+'”的'+q.pos+'。'),el('p',q.sentence),field);send.textContent='检查答案'}
   }catch(e){msg.textContent=e.message;send.textContent='重试读取'}finally{send.disabled=false}
  }
  form.onsubmit=async e=>{e.preventDefault();if(busy)return;if(!current||passed){await load();return}if(current.idx==null){d.close();return}
  const answer=input.value.trim();if(!answer)return input.focus();busy=true;send.disabled=input.disabled=true;
- try{pending??={task:item.id,idx:current.idx,id:crypto.randomUUID(),answer};const r=await rpc(api,'answer',pending);pending=null;passed=r.ok;msg.textContent=r.ok?'✓ 正确　'+r.word:'再试一次，注意目标词性和拼写。';msg.className=r.ok?'wf-ok':'wf-error';send.textContent=r.ok?(current.idx+1===current.total?'查看结果':'下一题'):'重新提交';if(!r.ok){input.disabled=false;input.select()}}
+ try{pending??={task:item.id,idx:current.idx,id:crypto.randomUUID(),answer};const r=await rpc(api,'answer',pending);pending=null;passed=r.ok;msg.textContent=r.ok?'✓ 正确　'+r.word:current.question.mode==='dictation'?'再试一次，检查拼写和空格。':'再试一次，注意目标词性和拼写。';msg.className=r.ok?'wf-ok':'wf-error';send.textContent=r.ok?(current.idx+1===current.total?'查看结果':'下一题'):'重新提交';if(!r.ok){input.disabled=false;input.select()}}
  catch(e){msg.textContent=e.message;send.textContent='重试保存'}finally{busy=false;send.disabled=false}};
  await load()
 }
