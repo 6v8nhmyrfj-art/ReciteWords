@@ -1,0 +1,2 @@
+# Check each hour; scheduling is idempotent and uses Shanghai calendar dates.
+12 * * * * root /usr/bin/docker exec rw-db psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres -c "select rw_private.schedule_cycles((now() at time zone 'Asia/Shanghai')::date)" >/dev/null

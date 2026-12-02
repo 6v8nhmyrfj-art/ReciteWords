@@ -29,7 +29,7 @@ export async function weeklyStudent({api,app,button,active,refresh,start}){
  const drawTask=(i,today=data.today)=>{
   const complete=i.done>=i.total&&(i.total>0||i.skipped>0),early=i.date>today;
   if(i.kind==='form'){
-   return taskRow({title:i.title,subtitle:`${i.title.startsWith('作文默写 ·')?'中译英默写':'词形考查'} · 已完成 ${i.done}/${i.total} 题`,
+   return taskRow({title:i.title,subtitle:i.cycle&&i.planned?'按个人记录准备题目':`${i.cycle?'个人周期任务':i.title.startsWith('作文默写 ·')?'中译英默写':'词形考查'} · 已完成 ${i.done}/${i.total} 题`,
     action:complete?'查看结果':i.done?'继续作答':'去完成',complete,onClick:async()=>{
      const {studentForms}=await import('./word-form-cards.mjs');
      await studentForms(api,i,()=>{if(active())refresh()});
