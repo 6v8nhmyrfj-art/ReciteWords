@@ -20,7 +20,7 @@ export async function teacherWeekly(api,host,{cohort='',onStudent}={}){
   finally{loading=false}
  }
  function detail(s){taskHistory(api,s,data)}
- const pinLabel=t=>({screening:'筛词',weekly:'周任务',library:'词书学习',classroom:'课堂过关',note:'文字任务'})[t.kind]||'置顶任务';
+ const pinLabel=t=>t.title?.startsWith('作文话题 1')?'作文中译英':t.kind==='screening'&&/完[型形]/.test(t.title)?'完形筛词':({screening:'筛词',weekly:'周任务',library:'词书学习',classroom:'课堂过关',note:'文字任务'})[t.kind]||'置顶任务';
  const pinStatus=t=>t.complete?'✓ 已完成':t.total>0?(t.done?Math.floor(t.done*100/t.total)+'%':'未开始'):t.kind==='note'?'仅提醒':'待核验';
  function pinDetail(s,tasks){
   const d=el('dialog',null,'tw-dialog'),head=el('div',null,'tw-head');head.append(el('h2',s.name+' · 重要任务 '+tasks.length+' 项'),button('关闭',()=>d.close()));d.append(head);
@@ -29,6 +29,13 @@ export async function teacherWeekly(api,host,{cohort='',onStudent}={}){
    if(t.instructions)item.append(el('small',t.instructions));
    if(t.kind==='screening')item.append(el('small','筛完表示已判断认识或不认识，不等于测试过关。'));
    if(t.total===null||t.total===undefined)item.append(el('small',t.kind==='note'?'文字提醒未设置完成记录，不自动标记完成。':'此入口未绑定可核验的完成范围，不自动标记完成。'));
+   if(t.kind==='screening')item.append(button('查看已筛与待学词',async e=>{
+    const b=e.currentTarget;b.disabled=true;try{
+     const rows=await api('/rest/v1/rpc/rw_task_history','POST',{p_student:s.id,p_key:t.id});
+     const missed=rows.filter(r=>r.status==='不认识');
+     const box=el('details'),summary=el('summary',`已筛 ${rows.length} · 熟悉 ${rows.length-missed.length} · 待学 ${missed.length}`);box.open=true;box.append(summary,el('p',missed.map(r=>r.word).join(' · ')||'暂无待学词'));b.replaceWith(box)
+    }catch(error){b.textContent='重试读取';b.disabled=false}
+   }));
    d.append(item);
   }
   d.addEventListener('close',()=>d.remove());document.body.append(d);d.showModal();

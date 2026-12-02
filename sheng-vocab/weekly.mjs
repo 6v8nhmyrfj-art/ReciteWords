@@ -5,7 +5,7 @@ export function weeklySummary(data){const targets=data.targets.map(t=>{const ite
 function css(){if(document.getElementById('weekly-css'))return;const l=E('link');l.id='weekly-css';l.rel='stylesheet';l.href='./weekly.css?v=weekly-layout-20261129';document.head.append(l)}
 export async function weeklyStudent({api,app,button,active,refresh,start}){
  css();const [data,pinData]=await Promise.all([api('/rest/v1/rpc/rw_weekly','POST',{p_action:'list',p_payload:{}}),api('/rest/v1/rpc/rw_pinned','POST',{p_action:'list',p_payload:{}})]);if(!active())return;
- const pins=pinData.tasks||[],sum=weeklySummary(data),pinTargets=new Set(pins.filter(t=>t.kind==='weekly').map(t=>t.target)),regularGoals=sum.targets.filter(t=>!pinTargets.has(t.id));
+ const pins=(pinData.tasks||[]).sort((a,b)=>Number(a.title.startsWith("作文话题 1"))-Number(b.title.startsWith("作文话题 1"))),sum=weeklySummary(data),pinTargets=new Set(pins.filter(t=>t.kind==='weekly').map(t=>t.target)),regularGoals=sum.targets.filter(t=>!pinTargets.has(t.id));
  document.body.classList.add('weekly-page');app.replaceChildren();const root=E('div',null,'wk-root');app.append(root);
  const heading=E('div',null,'wk-heading');heading.append(E('h1','班级任务'),button('刷新',refresh,'wk-link'));root.append(heading);
  const hero=E('section',null,'wk-hero'),top=E('div',null,'wk-between');top.append(E('h2','本周目标'),E('small',data.week.slice(5)+' 起 · '+(data.cohort||'待分班')));hero.append(top);
