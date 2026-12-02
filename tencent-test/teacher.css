@@ -22,3 +22,5 @@
 .task-history .tw-detail-row{width:100%;text-align:left;margin:0;background:white;border-radius:0}
 .task-history label{display:inline-block;width:48%;font-size:.85em}
 .task-history .tw-head{position:sticky;top:0;background:white;z-index:1}
+
+#teacher-main .hero{flex-wrap:wrap}#teacher-main .hero details{margin:0;padding:4px;background:transparent}#teacher-main .hero details summary{cursor:pointer;color:#285d95;font-size:14px}
