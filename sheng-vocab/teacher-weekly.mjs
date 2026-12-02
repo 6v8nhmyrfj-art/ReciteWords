@@ -1,3 +1,4 @@
+import {taskHistory} from './teacher-task-history.mjs';
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n};
 export function studentWeek(s,today){
  const tasks=[...s.items.map(i=>({...i,label:({vocabulary:'学习',review:'复习',transform:'词形转换',test:'单词测试'})[i.kind]+' · '+i.title,unit:'条'})),...s.oral.map(i=>({...i,label:'每日口头抽查',unit:'轮'}))];
@@ -18,14 +19,7 @@ export async function teacherWeekly(api,host,{cohort='',onStudent}={}){
   catch(e){if(panel.isConnected)panel.replaceChildren(el('h2','本周打卡总览'),el('p','进度暂时无法读取：'+e.message),button('重试',()=>load(true)))}
   finally{loading=false}
  }
- function detail(s){
-  const d=el('dialog',null,'tw-dialog'),head=el('div',null,'tw-head');
-  head.append(el('h2',s.name+' · 本周任务'),button('关闭',()=>d.close()));d.append(head);
-  d.append(el('p',s.percent===null?'本周尚未布置任务':`完成 ${s.completed}/${s.tasks.length} 项 · ${s.percent}%`));
-  for(const i of [...s.tasks].sort((a,b)=>a.date.localeCompare(b.date))){const row=el('div',null,'tw-detail-row');row.append(el('strong',i.date.slice(5)+' · '+i.label),el('small',(i.start?`第 ${i.start}–${i.end} 条 · `:'')+`${i.done}/${i.total} ${i.unit}`),el('b',i.total===0&&i.skipped?'无需新学':i.done>=i.total?'✓ 已完成':i.date>data.today?'待开始':i.date<data.today?'待补做':'进行中'));d.append(row)}
-  if(onStudent)d.append(button('查看班级学习记录',()=>{d.close();document.querySelector('.to-shot')?.close();onStudent(s.id,s.cohort)}));
-  d.addEventListener('close',()=>d.remove());document.body.append(d);d.showModal();
- }
+ function detail(s){taskHistory(api,s,data)}
  const pinLabel=t=>({screening:'筛词',weekly:'周任务',library:'词书学习',classroom:'课堂过关',note:'文字任务'})[t.kind]||'置顶任务';
  const pinStatus=t=>t.complete?'✓ 已完成':t.total>0?(t.done?Math.floor(t.done*100/t.total)+'%':'未开始'):t.kind==='note'?'仅提醒':'待核验';
  function pinDetail(s,tasks){
