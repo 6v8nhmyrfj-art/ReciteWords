@@ -12,8 +12,15 @@ export function pronunciationPanel({container,state,words,onJudge,onPractice,onC
   const top=E('header',null,'pr-top');top.append(button('‹ 返回',()=>onExit?.()),E('span',trial?'10 个单词 · 发音过关':'① 发音　→　② 词义'));root.append(top);
   const card=E('div',null,'pr-card'),progress=E('progress');progress.max=p.total;progress.value=p.passed;progress.setAttribute('aria-label','发音已通过');
   if(flow.feedbackText)card.append(E('p',flow.feedbackText,'pr-status'));
-  card.append(E('small',`已通过 ${p.passed}/${p.total} · 待通过 ${p.remaining}`),progress);root.append(card);
-  if(p.phase==='complete'){card.append(E('h1','发音全部通过'),E('p',trial?'10 个单词均已读对。':'进度已保存，可以继续测试词义。'),button(trial?'完成测试':'进入词义测试',()=>onComplete(flow),'pr-primary'));return}
+  const coached=flow.coaching?.length||0;
+  card.append(E('small',`读对或带读确认 ${p.passed}/${p.total} · 待教师带读 ${coached}`),progress);root.append(card);
+  if(p.phase==='complete'||p.phase==='coaching'){
+   const passed=p.phase==='complete';
+   const percent=Number((100*p.passed/p.total).toFixed(1));
+   card.append(E('h1',passed?'发音已过关':'本轮已结束 · 等待教师带读'),E('p',`正确率 ${percent}% · 过关要求高于 80%`));
+   if(coached)card.append(E('p','带读词：'+flow.coaching.map(i=>words[i-1]?.en).filter(Boolean).join('、')));
+   card.append(button(passed?(trial?'完成测试':'进入词义测试'):'返回',passed?()=>onComplete(flow):()=>onExit?.(),'pr-primary'));return
+  }
   const practice=p.phase==='practice',word=words[p.index-1];if(!word)throw Error('词书快照与测试范围不一致');
   card.append(E('small',practice?'错词训练 · 先听再跟读':p.phase==='retest'?'错词重测 · 独立朗读':'首轮测试 · 独立朗读'),E('h1',word.en,'pr-word'));
   if(word.phonetic)card.append(E('p',word.phonetic,'pr-phonetic'));
