@@ -4,7 +4,8 @@ const labels={vocabulary:'词汇学习',review:'巩固复习',transform:'词形�
 export function weeklySummary(data){const targets=data.targets.map(t=>{const items=data.items.filter(i=>i.target===t.id),total=items.reduce((s,i)=>s+i.total,0),done=items.reduce((s,i)=>s+Math.min(i.done,i.total),0);return {...t,total,done,percent:total?Math.floor(100*done/total):100}});const ids=new Set(targets.map(t=>t.id)),current=data.items.filter(i=>ids.has(i.target));return {targets,total:current.length,done:current.filter(i=>i.done>=i.total).length,days:new Set(current.map(i=>i.date)).size,vocabulary:targets.filter(t=>t.kind==='vocabulary').reduce((s,t)=>s+t.total,0),transform:targets.filter(t=>t.kind==='transform').reduce((s,t)=>s+t.total,0)}}
 function css(){if(document.getElementById('weekly-css'))return;const l=E('link');l.id='weekly-css';l.rel='stylesheet';l.href='./weekly.css?v=weekly-layout-20261129';document.head.append(l)}
 export async function weeklyStudent({api,app,button,active,refresh,start}){
- css();const [data,pinData,forms]=await Promise.all([api('/rest/v1/rpc/rw_weekly','POST',{p_action:'list',p_payload:{}}),api('/rest/v1/rpc/rw_pinned','POST',{p_action:'list',p_payload:{}}),api('/rest/v1/rpc/rw_form_cards','POST',{p_action:'list',p:{}})]);if(!active())return;
+ css();const [week,pinData,forms]=await Promise.all([api('/rest/v1/rpc/rw_weekly','POST',{p_action:'list',p_payload:{}}),api('/rest/v1/rpc/rw_pinned','POST',{p_action:'list',p_payload:{}}),api('/rest/v1/rpc/rw_form_cards','POST',{p_action:'list',p:{}})]);if(!active())return;
+ const data={...week,items:[...week.items],targets:[...week.targets]};
  const weekEnd=new Date(data.week+'T00:00:00Z');weekEnd.setUTCDate(weekEnd.getUTCDate()+6);
  for(const f of forms){data.items.push({...f,target:f.id});if(f.date>=data.week&&f.date<=weekEnd.toISOString().slice(0,10))data.targets.push({...f,kind:'form'})}
  const pins=(pinData.tasks||[]).sort((a,b)=>Number(a.title.startsWith("作文话题 1"))-Number(b.title.startsWith("作文话题 1"))),sum=weeklySummary(data),pinTargets=new Set(pins.filter(t=>t.kind==='weekly').map(t=>t.target)),regularGoals=sum.targets.filter(t=>!pinTargets.has(t.id));
@@ -17,15 +18,36 @@ export async function weeklyStudent({api,app,button,active,refresh,start}){
  if(!ol.children.length)hero.append(E('p','老师尚未发布本周任务。','wk-empty'));else hero.append(ol);
  const extraPins=pins.filter(t=>t.kind!=='weekly'||!sum.targets.some(x=>x.id===t.target)),done=sum.done+extraPins.filter(t=>t.complete).length,total=sum.total+extraPins.length,foot=E('div',null,'wk-goal-foot');
  foot.append(E('span',`完成 ${pins.filter(t=>t.complete).length+regularGoals.filter(t=>t.percent===100).length} / ${pins.length+regularGoals.length} 项目标`),E('span',`任务完成 ${done} / ${total}`));hero.append(foot);root.append(hero);
- const drawTask=(i,today=data.today)=>{if(i.kind==='form')return button((i.done===i.total?'✓ ':'')+'词形考查 · '+i.title+'　'+i.done+'/'+i.total,async()=>{const {studentForms}=await import('./word-form-cards.mjs');await studentForms(api,i,()=>{if(active())refresh()})},'wk-task');
- const complete=i.done>=i.total&&(i.total>0||i.skipped>0),early=i.date>today,allowed=!early||i.kind==='vocabulary';const b=button('',async()=>{if(complete||!allowed)return;
+ function taskRow({title,subtitle,action,complete,disabled=false,onClick}){
+  const row=button('',onClick,'wk-task'+(complete?' done':''));
+  const text=E('span',null,'wk-text');
+  text.append(E('strong',title),E('small',subtitle));
+  const check=E('span',complete?'✓':'','wk-check');check.setAttribute('aria-hidden','true');
+  row.append(check,text,E('span',action,'wk-action'));row.disabled=disabled;
+  return row;
+ }
+ const drawTask=(i,today=data.today)=>{
+  const complete=i.done>=i.total&&(i.total>0||i.skipped>0),early=i.date>today;
+  if(i.kind==='form'){
+   return taskRow({title:i.title,subtitle:`词形考查 · 已完成 ${i.done}/${i.total} 题`,
+    action:complete?'查看结果':i.done?'继续作答':'去完成',complete,onClick:async()=>{
+     const {studentForms}=await import('./word-form-cards.mjs');
+     await studentForms(api,i,()=>{if(active())refresh()});
+    }});
+  }
+  const allowed=!early||i.kind==='vocabulary';
+  const onClick=async()=>{if(complete||!allowed)return;
   const enter=async()=>{const {classroom}=await import('./classroom.mjs?v=weekly-layout-20261129');await classroom(api,{weeklyItem:i.id,screeningKey:i.screening_signature,title:labels[i.kind]+' · '+i.title,onClose:()=>{if(active())refresh()}})};
   if(i.kind==='vocabulary'){const {weeklyPronunciation}=await import('./weekly-pronunciation.mjs?v=class-modes-20261129');await weeklyPronunciation(api,i.id,enter)}else await enter();
- },'wk-task'+(complete?' done':''));b.disabled=complete||!allowed;const text=E('span',null,'wk-text');text.append(E('strong',`${labels[i.kind]} · 第 ${i.start}–${i.end} ${i.kind==='transform'?'组':'词'}`),E('small',`${shortBookTitle(i)}${i.skipped?' · 已跳过熟悉 '+i.skipped+' 词':''}${early?' · 原定 '+i.date.slice(5):''}`));b.append(E('span',complete?'✓':'','wk-check'),text,E('span',complete?'已完成':!allowed?'到期开放':early?'提前学习':i.done?'继续':'去完成','wk-action'));return b};
+ };
+  return taskRow({title:`${labels[i.kind]} · 第 ${i.start}–${i.end} ${i.kind==='transform'?'组':'词'}`,
+   subtitle:`${shortBookTitle(i)}${i.skipped?' · 已跳过熟悉 '+i.skipped+' 词':''}${early?' · 原定 '+i.date.slice(5):''}`,
+   action:complete?'已完成':!allowed?'到期开放':early?'提前学习':i.done?'继续':'去完成',complete,disabled:complete||!allowed,onClick});
+ };
  const todayItems=data.items.filter(i=>i.date===data.today&&!pinTargets.has(i.target)),panel=E('section',null,'wk-today'),todayHead=E('div',null,'wk-between');todayHead.append(E('h2','今日任务'),E('small',`${todayItems.filter(i=>i.done>=i.total&&(i.total>0||i.skipped>0)).length+pins.filter(t=>t.complete).length} / ${todayItems.length+pins.length} 已完成`));panel.append(todayHead);root.append(panel);
  const pinnedHost=E('div',null,'wk-pins');panel.append(pinnedHost);const {pinnedStudent}=await import('./pinned-tasks.mjs?v=weekly-layout-20261129');if(!active())return;await pinnedStudent({api,host:pinnedHost,active,start,drawTask,data:pinData,onRefresh:refresh});if(!active())return;
  if(todayItems.length)panel.append(...todayItems.map(i=>drawTask(i)));else if(!pins.length)panel.append(E('p','今天暂无任务','wk-empty'));
- const missed=data.items.filter(i=>i.date<data.today&&i.done<i.total&&!pinTargets.has(i.target)),past=E('details',null,'wk-details wk-missed');past.append(E('summary',`补做任务 · ${missed.length} 项待补`));for(const i of missed){past.append(E('small',i.date),drawTask(i))}if(!missed.length)past.append(E('p','暂无需要补做的任务','wk-empty'));root.append(past);
+ const missed=data.items.filter(i=>i.date<data.today&&i.done<i.total&&!pinTargets.has(i.target)),past=E('details',null,'wk-details wk-missed');past.append(E('summary',`补做任务 · ${missed.length} 项待补`));let lastDate;for(const i of missed.sort((a,b)=>b.date.localeCompare(a.date))){if(lastDate!==i.date){past.append(E('small',i.date,'wk-date'));lastDate=i.date}past.append(drawTask(i))}if(!missed.length)past.append(E('p','暂无需要补做的任务','wk-empty'));root.append(past);
  const future=data.items.filter(i=>i.date>data.today&&i.kind==='vocabulary'&&i.done<i.total&&!pinTargets.has(i.target)),advance=E('details',null,'wk-details wk-advance');advance.append(E('summary',`提前学习 · ${future.length} 项可提前`));for(const i of future)advance.append(drawTask(i));advance.append(E('p','仅学习任务可提前；复习和检查测试在安排日期当天开放，逾期可补做。','wk-empty'));root.append(advance);
  const oralDates=[...new Set(data.oral_dates||[])].filter(d=>d<=data.today).sort().reverse();for(const date of oralDates){const target=date===data.today?panel:past;target.append(button(date+' · 口头抽查 / 查看进度',async()=>{const {dailyOral}=await import('./daily-oral.mjs?v=oral-fix-20261127');await dailyOral(api,date)},'wk-task'));}
 }
