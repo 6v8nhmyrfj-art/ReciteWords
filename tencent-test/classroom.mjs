@@ -1,3 +1,4 @@
+import {muted} from './test-sound.mjs';
 import {shortBookTitle,bookDescription,shortInstructions} from './book-label.mjs?v=compact-labels-20261129';
 import {oralAnswer} from './oral-answer.mjs?v=oral-text-20261122';
 import {speak,quiet} from './reading-audio.mjs';
@@ -31,7 +32,7 @@ export async function classroom(api,options={}){
  function status(){notice=E('p',null,'cr-status');notice.setAttribute('role','status');return notice}
  function persist(){try{localStorage.setItem(storageKey,JSON.stringify(run))}catch{throw Error('本机无法保存测试进度，请释放存储空间后重试；已确认的云端过关不会丢失。')}}
  function forget(){try{localStorage.removeItem(storageKey)}catch{}run=null;session=null}
- function feedback(b,ok){b.classList.add(ok?'cr-correct':'cr-wrong');if(!ok)b.classList.add('cr-shake');else if(audio?.state==='running'){const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime;o.connect(g);g.connect(audio.destination);o.frequency.value=880;g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(.09,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+.22);o.start();o.stop(t+.23)}}
+ function feedback(b,ok){b.classList.add(ok?'cr-correct':'cr-wrong');if(!ok)b.classList.add('cr-shake');else if(!muted()&&audio?.state==='running'){const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime;o.connect(g);g.connect(audio.destination);o.frequency.value=880;g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(.09,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+.22);o.start();o.stop(t+.23)}}
  function chime(){try{const C=window.AudioContext||window.webkitAudioContext;if(C){audio??=new C();audio.resume().catch(()=>{})}}catch{}}
  async function init(){main.replaceChildren(top('课堂过关'),E('p','正在加载课堂数据…'));catalog=await rpc('catalog');if(closed)return;teacher=catalog.role==='teacher';storageKey='rw-classroom-v1:'+backendConfig.environment+':'+catalog.member.user_id+(options.weeklyItem?':weekly:'+options.weeklyItem:'')+(options.screeningKey?':screen:'+options.screeningKey:'');
   try{run=JSON.parse(localStorage.getItem(storageKey));if(!run?.session)run=null}catch{run=null}

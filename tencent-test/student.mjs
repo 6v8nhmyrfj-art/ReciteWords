@@ -1,3 +1,4 @@
+import {muted} from './test-sound.mjs';
 import {shortBookTitle} from './book-label.mjs?v=compact-labels-20261129';
 import {speak,audible,quiet} from './reading-audio.mjs';
 import {example,choices,norm,partOfSpeech} from './word-context.mjs?v=books-periods-20261106';
@@ -32,7 +33,7 @@ function prepareChime(){try{const C=window.AudioContext||window.webkitAudioConte
 function feedback(b,ok){
  b.dataset.feedback=ok?'correct':'incorrect';b.setAttribute('aria-label',(ok?'答对：':'答错：')+b.textContent);
  b.style.background=ok?'#d8f5df':'#ffe1df';b.style.color=ok?'#145c30':'#912822';b.style.borderColor=ok?'#339557':'#cd5047';b.style.opacity='1';
- if(ok&&audio?.state==='running'){const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime;o.frequency.value=880;o.connect(g);g.connect(audio.destination);g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(.09,t+.012);g.gain.exponentialRampToValueAtTime(.001,t+.22);o.start(t);o.stop(t+.23)}
+ if(ok&&!muted()&&audio?.state==='running'){const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime;o.frequency.value=880;o.connect(g);g.connect(audio.destination);g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(.09,t+.012);g.gain.exponentialRampToValueAtTime(.001,t+.22);o.start(t);o.stop(t+.23)}
  if(!ok&&!matchMedia('(prefers-reduced-motion: reduce)').matches)b.animate?.([{transform:'translateX(0)'},{transform:'translateX(-5px)'},{transform:'translateX(5px)'},{transform:'translateX(0)'}],{duration:260});
 }
 function mix(items){const a=[...items];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}

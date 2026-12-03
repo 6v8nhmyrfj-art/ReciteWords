@@ -1,3 +1,4 @@
+import {muted} from './test-sound.mjs';
 const engine=window.speechSynthesis;
 engine?.getVoices(); // Start loading the device's voice list before the first card.
 function preferredVoice(lang){
@@ -14,6 +15,7 @@ function preferredVoice(lang){
 }
 export function quiet(){window.speechSynthesis?.cancel()}
 export function speak(parts,lang='en-US'){
+ if(muted())return;
  const status=document.querySelector('body > [role="status"]');
  const unavailable=()=>{if(status)status.textContent='当前设备无法朗读，请检查系统语音设置。'};
  if(!window.speechSynthesis||!window.SpeechSynthesisUtterance){unavailable();return}

@@ -1,3 +1,4 @@
+import {muted} from './test-sound.mjs';
 import {pronunciationRecorder} from './pronunciation-recorder.mjs';
 import {pronunciationProgress} from './pronunciation-flow.mjs';
 // onJudge/onPractice must return an authoritative, persisted flow state.
@@ -7,6 +8,7 @@ export function pronunciationPanel({container,state,words,onJudge,onPractice,onC
  const root=E('section',null,'pr-root');root.setAttribute('aria-label','发音过关');container.append(root);
  let flow=state,recorder,disposed=false,epoch=0,audio,objectURL;
  const button=(label,fn,cls='pr-soft')=>{const b=E('button',label,cls);b.type='button';b.onclick=fn;return b};
+ const stopMuted=()=>{if(muted())audio?.pause()};window.addEventListener("rw-sound",stopMuted);
  function cleanup(){epoch++;recorder?.dispose();recorder=null;audio?.pause();audio=null;if(objectURL)URL.revokeObjectURL(objectURL);objectURL=null}
  function render(){cleanup();if(disposed)return;root.replaceChildren();const stamp=epoch,p=pronunciationProgress(flow);
   const top=E('header',null,'pr-top');top.append(button('‹ 返回',()=>onExit?.()),E('span',trial?'10 个单词 · 发音过关':'① 发音　→　② 词义'));root.append(top);
@@ -30,10 +32,10 @@ export function pronunciationPanel({container,state,words,onJudge,onPractice,onC
   async function save(kind){if(busy)return;busy=true;controls.querySelectorAll('button').forEach(b=>b.disabled=true);message.textContent='正在确认并保存…';try{const next=await (kind==='practice'?onPractice({index:p.index,audio:clip,state:flow}):onJudge({index:p.index,audio:clip,state:flow}));if(!current())return;flow=next;render()}catch(e){if(current()){message.textContent=e.message||'未保存成功，录音已保留，请重试';controls.querySelectorAll('button').forEach(b=>b.disabled=false)}}finally{busy=false}}
   function record(){recorder=pronunciationRecorder({container:controls,onStart:()=>{clip=null;controls.querySelector('.pr-clip')?.remove();audio?.pause()},onRecording:async blob=>{
    if(!current())return;clip=blob;if(objectURL)URL.revokeObjectURL(objectURL);objectURL=URL.createObjectURL(blob);audio=new Audio(objectURL);
-   let actions=controls.querySelector('.pr-clip');if(!actions){actions=E('div',null,'pr-clip');controls.append(actions)}actions.replaceChildren(button('听自己的录音',()=>audio.play().catch(()=>{message.textContent='录音播放失败，请重新录音'})),button(practice?'完成跟读':'提交发音',()=>save(practice?'practice':'judge'),'pr-primary'));
+   let actions=controls.querySelector('.pr-clip');if(!actions){actions=E('div',null,'pr-clip');controls.append(actions)}actions.replaceChildren(button('听自己的录音',()=>{if(muted()){message.textContent="请点击喇叭开启播放";return}return audio.play().catch(()=>{message.textContent='录音播放失败，请重新录音'})}),button(practice?'完成跟读':'提交发音',()=>save(practice?'practice':'judge'),'pr-primary'));
    message.textContent=practice?'跟读后还需要独立重测':'确认录音后提交';
   }})}
   if(practice){const listen=button('▶ 听标准发音',async()=>{if(busy)return;listen.disabled=true;try{await play(word.en);if(!current())return;if(!listened){listened=true;record()}message.textContent='现在请跟读一遍'}catch(e){if(current())message.textContent=e.message||'示范播放失败，请重试'}finally{if(current())listen.disabled=false}},'pr-primary');controls.append(listen)}else record();
  }
- render();return {dispose(){disposed=true;cleanup();root.remove()},getState:()=>structuredClone(flow)};
+ render();return {dispose(){disposed=true;window.removeEventListener("rw-sound",stopMuted);cleanup();root.remove()},getState:()=>structuredClone(flow)};
 }

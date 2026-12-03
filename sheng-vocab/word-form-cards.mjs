@@ -1,3 +1,5 @@
+import {audible} from './reading-audio.mjs';
+import {contexts} from './word-context.mjs';
 const bank=[
  ['stress','stressful','形容词','令人有压力的','Exam week can be _____.','stress'],
  ['happy','happiness','名词','幸福','The good news brought us _____.',''],
@@ -19,7 +21,7 @@ export async function studentForms(api,item,refresh){
  header.append(button('‹ 班级任务',()=>d.close()),el('strong',label),counter);form.append(header,bar,card,msg,send);d.append(form);msg.setAttribute('role','status');d.addEventListener('close',refresh,{once:true});
  let current,input,passed=false,pending,busy=false;
  async function load(){
-  current=null;send.disabled=true;
+  current=null;send.hidden=false;send.disabled=true;
   try{current=await rpc(api,'open',{task:item.id});passed=false;pending=null;msg.textContent='';card.replaceChildren();if(current.screen){
     counter.textContent='筛选';send.textContent='筛选本日范围';card.append(el('h2','先筛出不熟悉的词'),el('p','本日范围还有 '+current.screen.length+' 项需要判断。'));return
    }
@@ -27,13 +29,31 @@ export async function studentForms(api,item,refresh){
    counter.textContent=idx==null?'已完成':(idx+1)+' / '+total;
    if(idx==null){card.append(el('h2',current.exam?(first===total?'100 分 · 本书已达标':'本轮完成 · 下周继续'):'✓ 全部完成'),el('p',total?'首次答对 '+first+' / '+total+' 题':'本日没有需要重学的词'));send.textContent='返回班级任务'}
    else if(q.mode==='cloze'){
-    input=el('select');input.append(new Option('选择中文意思',''));for(const v of q.options)input.add(new Option(v,v));
-    card.append(el('small',q.study?'错词学习':'完形词汇测试'),el('h1',q.base),el('p',q.study?q.meaning:'请选择正确释义'),input);send.textContent='确认答案'
+    const line=q.example||contexts.get(q.base.toLowerCase())?.en;
+    card.append(el('small',q.pos||'完形复习'),audible(q.base,'wf-word'));
+    if(line)card.append(audible(line,'wf-example'));
+    const options=el('div');options.className='wf-options';send.hidden=true;
+    let request;
+    const choose=async(b,value)=>{
+     if(busy||!d.open)return;busy=true;
+     request??={task:item.id,idx,id:crypto.randomUUID(),answer:value};
+     for(const option of options.children)option.disabled=true;
+     try{
+      const result=await rpc(api,'answer',request);request=null;
+      b.classList.add(result.ok?'right':'wrong');
+      msg.textContent=result.ok?'✓ 正确':result.advance?'正确释义：'+result.word:'再看一眼，重新选择';
+      if(result.ok||result.advance){await new Promise(resolve=>setTimeout(resolve,result.ok?400:850));if(d.open)await load()}
+      else for(const option of options.children)option.disabled=option.classList.contains('wrong');
+     }catch(error){msg.textContent='保存失败，点刚才的选项重试';b.disabled=false}
+     finally{busy=false}
+    };
+    for(const [i,value] of q.options.entries()){const b=button('ABCD'[i]+'　'+value,()=>choose(b,value));options.append(b)}
+    card.append(options);
    }else{input=el('input');input.autocomplete='off';input.autocapitalize='none';input.spellcheck=false;input.maxLength=128;input.placeholder=q.mode==='dictation'?'请输入'+q.pos:q.stem?'补全后缀':'填写完整单词';input.setAttribute('aria-label',input.placeholder);
     const field=el('label');field.append(el('b',q.stem),input);if(q.mode==='dictation')card.append(el('small','看中文，写'+q.pos),el('h1',q.meaning),field);else card.append(el('small','原词'),el('h1',q.base),el('strong','写出表示“'+q.meaning+'”的'+q.pos+'。'),el('p',q.sentence),field);send.textContent='检查答案'}
   }catch(e){msg.textContent=e.message;send.textContent='重试读取'}finally{send.disabled=false}
  }
- form.onsubmit=async e=>{e.preventDefault();if(busy)return;if(!current||passed){await load();return}if(current.screen){busy=true;try{const book=await api.loadBook('library',{id:current.library});const {bookScreening}=await import('./book-screening.mjs');await bookScreening({api,book,indices:current.screen,onLearn:load,onClose:load})}catch(e){msg.textContent=e.message}finally{busy=false}return}
+ form.onsubmit=async e=>{e.preventDefault();if(busy||send.hidden)return;if(!current||passed){await load();return}if(current.screen){busy=true;try{const book=await api.loadBook('library',{id:current.library});const {bookScreening}=await import('./book-screening.mjs');await bookScreening({api,book,indices:current.screen,onLearn:load,onClose:load})}catch(e){msg.textContent=e.message}finally{busy=false}return}
  if(current.idx==null){d.close();return}
  const answer=input.value.trim();if(!answer)return input.focus();busy=true;send.disabled=input.disabled=true;
  try{pending??={task:item.id,idx:current.idx,id:crypto.randomUUID(),answer};const r=await rpc(api,'answer',pending);pending=null;passed=r.ok||r.advance;msg.textContent=r.ok?'✓ 正确　'+r.word:r.advance?'本题未通过 · 正确答案：'+r.word:item.cycle&&r.word?'参考答案：'+r.word+'，请再写一次。':current.question.mode==='dictation'?'再试一次，检查拼写和空格。':'再试一次，注意目标词性和拼写。';msg.className=r.ok?'wf-ok':'wf-error';send.textContent=passed?(current.idx+1===current.total?'查看结果':'下一题'):'重新提交';if(!passed){input.disabled=false;input.select?.()}}
