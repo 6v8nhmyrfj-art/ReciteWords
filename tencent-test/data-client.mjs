@@ -1,3 +1,4 @@
+function copyResponse(value){return value==null?value:typeof structuredClone==='function'?structuredClone(value):JSON.parse(JSON.stringify(value))}
 import {backendConfig} from './backend-config.mjs?v=performance-20261106';
 const day=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai'}).format(new Date());
 const readRPC=new Set(['rw_student_summary','rw_passed_periods','rw_mastery_books','rw_dashboard','rw_library_catalog','rw_task_catalog','rw_completed_tasks','rw_teacher_weekly','rw_teacher_pinned']);
@@ -47,10 +48,10 @@ export function createDataClient(transport,userId,{storage=globalThis.localStora
    return send(path,method,body,entry)
   }
   const key=method+':'+path+':'+JSON.stringify(body??null),ttl=/rw_(library_catalog|task_catalog)/.test(path)?60000:30000;
-  const hit=cache.get(key);if(hit&&now()-hit.at<ttl)return structuredClone(hit.value);
-  if(flights.has(key))return structuredClone(await flights.get(key));
-  const stamp=generation,promise=transport(path,method,body).then(value=>{if(stamp===generation)cache.set(key,{at:now(),value:structuredClone(value)});return value}).finally(()=>{if(flights.get(key)===promise)flights.delete(key)});
-  flights.set(key,promise);return structuredClone(await promise);
+  const hit=cache.get(key);if(hit&&now()-hit.at<ttl)return copyResponse(hit.value);
+  if(flights.has(key))return copyResponse(await flights.get(key));
+  const stamp=generation,promise=transport(path,method,body).then(value=>{if(stamp===generation)cache.set(key,{at:now(),value:copyResponse(value)});return value}).finally(()=>{if(flights.get(key)===promise)flights.delete(key)});
+  flights.set(key,promise);return copyResponse(await promise);
  }
  call.invalidate=()=>invalidate();
  call.pendingCount=()=>pending.length;

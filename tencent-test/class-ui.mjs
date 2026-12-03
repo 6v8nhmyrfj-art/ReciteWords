@@ -1,5 +1,5 @@
 import {mountAccountSecurity} from './account-security.mjs?v=recovery-20261127';
-import {createDataClient} from './data-client.mjs?v=brand-s-20261129';
+import {createDataClient} from './data-client.mjs?v=ipad-login';
 import {backendConfig} from './backend-config.mjs?v=oral-text-20261122';
 import {createClassClient,loginIdentity} from './class-api.mjs?v=oral-fix-20261127';
 const el=id=>document.getElementById(id);
@@ -17,8 +17,13 @@ function remember(s){saved={access_token:s.access_token,refresh_token:s.refresh_
 function clearSession(){dataClient?.clear();sessionStore.removeItem(storageKey);if(backendConfig.environment==='nnooeadfgsvbddrjwyan')localStorage.removeItem('rw-cloud-session-v1');sessionStorage.removeItem('rw-session');token='';saved={}}
 function loginScreen(){clearSession();if(previewMode){const url=new URL(location.href);url.search=testPreview?'?portal=test':'?portal=real';location.replace(url.href)}else location.reload()}
 const raw=createClassClient(async (url,{method,headers,body})=>{
- let r;try{r=await fetch(url,{method,headers,body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(url.includes('/functions/v1/')?45000:15000)})}catch{throw Error('网络连接超时或中断，请重试。未确认保存的作答会保留。')}
- const t=await r.text();return {status:r.status,data:t?JSON.parse(t):null};
+ const controller=new AbortController();
+ const timer=setTimeout(()=>controller.abort(),url.includes('/functions/v1/')?45000:15000);
+ try{
+  const r=await fetch(url,{method,headers,body:body?JSON.stringify(body):undefined,signal:controller.signal});
+  const t=await r.text();return {status:r.status,data:t?JSON.parse(t):null};
+ }catch{throw Error('无法连接服务器，请检查网络后重试。未确认保存的作答会保留。')}
+ finally{clearTimeout(timer)}
 },()=>token);
 async function api(path,method,body){
  if(realView){const url=new URL(path,'https://local.invalid');const verb=method||'GET',name=url.pathname.split('/').pop();const reads={rw_form_cards:['list','open'],rw_weekly:['list'],rw_pinned:['list','items'],rw_classroom:['catalog','detail','resume'],rw_screen_book:['list']};const simple=['rw_student_summary','rw_passed_periods','rw_mastery_books','rw_library_catalog','rw_task_catalog','rw_completed_tasks','rw_class_progress'];if(verb!=='GET'&&!(verb==='POST'&&url.pathname.startsWith('/rest/v1/rpc/')&&(simple.includes(name)||reads[name]?.includes(body?.p_action))))throw Error('当前为只读查看，请使用测试学生试做任务。');return raw('/rest/v1/rpc/rw_student_view','POST',{p_student:viewStudent,p_path:url.pathname,p_method:method||'GET',p_query:Object.fromEntries(url.searchParams),p_body:body||{}})}
