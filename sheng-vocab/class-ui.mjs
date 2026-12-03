@@ -15,7 +15,7 @@ function readSession(){try{return JSON.parse(sessionStore.getItem(storageKey))||
 let saved=readSession(),token=saved.access_token||'',member,memberId,refreshing;
 function remember(s){saved={access_token:s.access_token,refresh_token:s.refresh_token,expires_at:s.expires_at||Math.floor(Date.now()/1000)+s.expires_in};token=saved.access_token;sessionStore.setItem(storageKey,JSON.stringify(saved))}
 function clearSession(){dataClient?.clear();sessionStore.removeItem(storageKey);if(backendConfig.environment==='nnooeadfgsvbddrjwyan')localStorage.removeItem('rw-cloud-session-v1');sessionStorage.removeItem('rw-session');token='';saved={}}
-function loginScreen(){clearSession();if(previewMode){const url=new URL(location.href);url.search='?v=brand-s-20261129';location.replace(url.href)}else location.reload()}
+function loginScreen(){clearSession();if(previewMode){const url=new URL(location.href);url.search=testPreview?'?portal=test':'?portal=real';location.replace(url.href)}else location.reload()}
 const raw=createClassClient(async (url,{method,headers,body})=>{
  let r;try{r=await fetch(url,{method,headers,body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(url.includes('/functions/v1/')?45000:15000)})}catch{throw Error('网络连接超时或中断，请重试。未确认保存的作答会保留。')}
  const t=await r.text();return {status:r.status,data:t?JSON.parse(t):null};
@@ -42,7 +42,7 @@ async function loadRoom(){
  loginPassword='';
  dataClient=createDataClient(api,realView?me.id+':teacher-view':me.id,{storage:realView?sessionStorage:localStorage});
  dataClient.readOnly=realView;
- if(member.role==='teacher'){const {teacher}=await import('./teacher.mjs?v=brand-s-20261129');const signout=el('logout');await teacher(dataClient,()=>signout.click(),el('enroll'));return}
+ if(member.role==='teacher'){const {teacher}=await import('./teacher.mjs?v=brand-s-20261129');const signout=el('logout');await teacher(dataClient,()=>signout.click(),el('enroll'));const portal=new URLSearchParams(location.search).get('portal');if(['test','real'].includes(portal)){const {studentPortal}=await import('./test-students.mjs?v=preview-recovery');await studentPortal(dataClient,portal)}return}
  const {student}=await import('./student.mjs?v=brand-s-20261129');const signout=el('logout');await student(dataClient,me,member,basic,()=>signout.click());
  if(previewMode){const banner=document.createElement('div');banner.style.cssText='position:sticky;top:0;z-index:50;padding:8px 12px;background:#dceeff;color:#174e83;font-size:13px;display:flex;align-items:center;justify-content:space-between;gap:8px';const text=document.createElement('span');text.textContent=(realView?'学生端查看（只读） · ':'测试预览 · ')+member.cohort+' · '+member.display_name;const back=document.createElement('button');back.textContent='返回教师端';back.onclick=()=>signout.click();banner.append(text,back);document.body.prepend(banner)}
 }
@@ -57,4 +57,13 @@ const accountSecurity=mountAccountSecurity({
  onBack:loginScreen,
  onSetup:async password=>{clearSession();try{const s=await api('/auth/v1/token?grant_type=password','POST',{email:accountEmail,password});remember(s);await loadRoom()}catch(e){el('change').hidden=true;el('login').hidden=false;el('welcome').hidden=false;el('msg').textContent='信息已保存，请用新密码登录。'}}
 });
-if(token)guard(loadRoom)();else if(previewMode){el('msg').textContent='测试会话已结束，请从教师端重新打开。';el('login').hidden=true;const back=document.createElement('button');back.textContent='返回教师端';back.onclick=loginScreen;el('msg').after(back)}
+function previewError(error){
+ el('login').hidden=true;
+ el('msg').textContent=error.message;
+ const back=document.createElement('button');back.textContent='重新选择学生';back.onclick=loginScreen;el('msg').after(back);
+ const retry=document.createElement('button');retry.textContent='重试加载';retry.onclick=()=>location.reload();back.after(retry);
+}
+if(previewMode){
+ if(token)loadRoom().catch(previewError);
+ else loginScreen();
+}else if(token)guard(loadRoom)();
