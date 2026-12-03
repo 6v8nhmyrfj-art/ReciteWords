@@ -1,7 +1,7 @@
 import {taskHistory} from './teacher-task-history.mjs';
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n};
 export function studentWeek(s,today){
- const tasks=[...s.items.map(i=>({...i,label:({vocabulary:'学习',review:'复习',transform:'词形转换',test:'单词测试'})[i.kind]+' · '+i.title,unit:'条'})),...s.oral.map(i=>({...i,label:'每日口头抽查',unit:'轮'}))];
+ const tasks=[...s.items.map(i=>({...i,label:i.kind==='form'?i.title:({vocabulary:'学习',review:'复习',transform:'词形转换',test:'单词测试'})[i.kind]+' · '+i.title,unit:'条'})),...s.oral.map(i=>({...i,label:'每日口头抽查',unit:'轮'}))];
  const fraction=i=>i.total>0?Math.min(1,Math.max(0,i.done/i.total)):i.skipped?1:0;
  const completed=tasks.filter(i=>(i.total>0||i.skipped)&&i.done>=i.total).length;
  const percent=tasks.length?Math.floor(tasks.reduce((sum,i)=>sum+fraction(i),0)*100/tasks.length):null;
@@ -9,15 +9,15 @@ export function studentWeek(s,today){
 }
 export async function teacherWeekly(api,host,{cohort='',onStudent}={}){
  const panel=el('section',null,'tw-panel');host.append(panel);
- let data,pinned,loading=false;
+ let data,pinned,loading=false,reload=false;
  const button=(text,fn)=>{const b=el('button',text);b.type='button';b.onclick=fn;return b};
  async function load(force=false){
-  if(loading)return;loading=true;
+  if(loading){reload ||= force;return}loading=true;
   if(force)api.invalidate?.();
   panel.replaceChildren(el('h2','本周打卡总览'),el('p','正在读取本周进度…'));
   try{[data,pinned]=await Promise.all([api('/rest/v1/rpc/rw_teacher_weekly','POST',{}),api('/rest/v1/rpc/rw_teacher_pinned','POST',{})]);if(panel.isConnected)draw()}
   catch(e){if(panel.isConnected)panel.replaceChildren(el('h2','本周打卡总览'),el('p','进度暂时无法读取：'+e.message),button('重试',()=>load(true)))}
-  finally{loading=false}
+  finally{loading=false;if(reload&&panel.isConnected){reload=false;void load(true)}}
  }
  function detail(s){taskHistory(api,s,data)}
  const pinLabel=t=>t.title?.startsWith('作文话题 1')?'作文中译英':t.kind==='screening'&&/完[型形]/.test(t.title)?'完形筛词':({screening:'筛词',weekly:'周任务',library:'词书学习',classroom:'课堂过关',note:'文字任务'})[t.kind]||'置顶任务';
@@ -75,5 +75,6 @@ export async function teacherWeekly(api,host,{cohort='',onStudent}={}){
   panel.replaceChildren();const head=el('div',null,'tw-head'),actions=el('div');actions.append(button('截图视图',screenshot),button('刷新进度',()=>load(true)));head.append(el('h2','本周打卡总览'),actions);panel.append(head,el('small',`${data.week} ～ ${data.end} · 北京时间`));overview(panel);
  }
 
+ host.addEventListener("weekly-refresh",()=>load(true));
  await load();
 }

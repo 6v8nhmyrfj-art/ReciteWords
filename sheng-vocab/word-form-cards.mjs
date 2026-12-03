@@ -40,7 +40,7 @@ export async function studentForms(api,item,refresh){
  catch(e){msg.textContent=e.message;send.textContent='重试保存'}finally{busy=false;send.disabled=false}};
  await load()
 }
-export async function teacherForms(api,groups){
+export async function teacherForms(api,groups,onPublished){
  const d=dialog('词形考查'),head=el('header'),group=el('select'),area=el('div'),msg=el('p');head.append(el('h2','词形考查'),button('关闭',()=>d.close()));for(const g of groups)group.add(new Option(g,g));group.setAttribute('aria-label','班级');d.append(head,group,button('＋ 布置词形任务',publish),msg,area);let version=0;
  async function overview(id){const token=++version;area.replaceChildren();msg.textContent='正在读取…';try{const data=await rpc(api,'overview',{cohort:group.value});if(token!==version)return;msg.textContent='';if(!data.tasks.length){area.textContent='本班暂无词形任务';return}
  const select=el('select'),body=el('div');select.setAttribute('aria-label','任务');data.tasks.forEach(t=>select.add(new Option(t.title+' · '+t.day,t.id)));if(id)select.value=id;area.append(select,body);
@@ -51,6 +51,6 @@ export async function teacherForms(api,groups){
  select.onchange=draw;draw()}catch(e){if(token===version)msg.textContent=e.message}}
  function publish(){version++;msg.textContent='';area.replaceChildren();const form=el('form'),name=el('input'),date=el('input');name.required=true;name.maxLength=80;name.value='词形专项练习';date.type='date';date.required=true;date.value=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai'}).format(new Date());for(const [caption,input] of [['任务名称',name],['任务日期',date]]){const label=el('label',caption);label.append(input);form.append(label)}
  const checks=bank.map((q,i)=>{const l=el('label'),c=el('input');c.type='checkbox';c.checked=i<2;l.append(c,q.base+' → '+q.target+'（'+q.pos+'）');form.append(l);return c});const save=el('button','发布到本班');form.append(save,button('取消',()=>overview()));area.append(form);const id=crypto.randomUUID();
- form.onsubmit=async e=>{e.preventDefault();const questions=bank.filter((_,i)=>checks[i].checked);if(!questions.length){msg.textContent='请至少选择一题';return}save.disabled=group.disabled=true;try{await rpc(api,'publish',{id,title:name.value.trim(),cohort:group.value,day:date.value,questions});await overview(id)}catch(e){msg.textContent=e.message}finally{save.disabled=group.disabled=false}}}
+ form.onsubmit=async e=>{e.preventDefault();const questions=bank.filter((_,i)=>checks[i].checked);if(!questions.length){msg.textContent='请至少选择一题';return}save.disabled=group.disabled=true;try{await rpc(api,'publish',{id,title:name.value.trim(),cohort:group.value,day:date.value,questions});onPublished?.();await overview(id)}catch(e){msg.textContent=e.message}finally{save.disabled=group.disabled=false}}}
  group.onchange=()=>overview();await overview()
 }
