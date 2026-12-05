@@ -14,7 +14,7 @@ export async function teacher(api,logout,enroll){
  const btn=(label,action,cls)=>{const b=E('button',label,cls);b.onclick=async()=>{b.disabled=true;try{await action()}catch(e){notice.textContent=e.message}finally{b.disabled=false}};return b};
  const bookFilters={};
  const get=(name)=>api('/rest/v1/'+name);let data,libs,tasks,groups;
- async function sync(){[data,libs,tasks]=await Promise.all([api('/rest/v1/rpc/rw_dashboard','POST',{}),api('/rest/v1/rpc/rw_library_catalog','POST',{}),api('/rest/v1/rpc/rw_task_catalog','POST',{})]);groups=['七年级青云班','七年级强化班','八年级青云班','八年级强化班','九年级强化班',...new Set(data.members.map(m=>m.cohort||'待分班').filter(g=>!['七年级青云班','七年级强化班','八年级青云班','八年级强化班','九年级强化班'].includes(g)))]}
+ async function sync(){[data,libs,tasks]=await Promise.all([api('/rest/v1/rpc/rw_dashboard','POST',{}),api('/rest/v1/rpc/rw_library_catalog','POST',{}),api('/rest/v1/rpc/rw_task_catalog','POST',{})]);groups=[...new Set(['七年级青云班','七年级强化班','八年级青云班','八年级强化班','九年级强化班','MySelf',...data.members.map(m=>m.cohort||'待分班')])]}
  const members=g=>data.members.filter(m=>(m.cohort||'待分班')===g);
  const checked=ms=>ms.filter(m=>data.checked.includes(m.user_id)).length;
  const acc=a=>{let n=a.reduce((s,r)=>s+Number(r.n),0);return n?Math.round(100*a.reduce((s,r)=>s+Number(r.hits),0)/n)+'%':'暂无作答'};
