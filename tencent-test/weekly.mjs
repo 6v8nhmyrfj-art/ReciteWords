@@ -73,7 +73,7 @@ export async function weeklyStudent({api,app,button,active,refresh,start}){
   return row;
  }
  const drawTask=(i,today=data.today)=>{
-  const complete=i.done>=i.total&&(i.total>0||i.skipped>0),early=i.date>today;
+  const complete=isDone(i),early=i.date>today;
   if(i.kind==='form'){
    return taskRow({title:i.title,subtitle:i.cycle&&i.planned?'按个人记录准备题目':`${i.cycle?'个人周期任务':i.title.startsWith('作文默写 ·')?'中译英默写':'词形考查'} · 已完成 ${i.done}/${i.total} 题`,
     action:complete?'查看结果':i.done?'继续作答':'去完成',complete,onClick:async()=>{
@@ -93,20 +93,29 @@ export async function weeklyStudent({api,app,button,active,refresh,start}){
  const todayItems=data.items.filter(i=>i.date===data.today&&!pinTargets.has(i.target)),panel=E('section',null,'wk-today'),todayHead=E('div',null,'wk-between');todayHead.append(E('h2','今日任务'),E('small',`${todayItems.filter(i=>i.done>=i.total&&(i.total>0||i.skipped>0)).length+pins.filter(t=>t.complete).length} / ${todayItems.length+pins.length} 已完成`));panel.append(todayHead);root.append(panel);
  const pinnedHost=E('div',null,'wk-pins');panel.append(pinnedHost);const {pinnedStudent}=await import('./pinned-tasks.mjs?v=goal-links-1206');if(!active())return;await pinnedStudent({api,host:pinnedHost,active,start,drawTask,data:{...pinData,tasks:pins.filter(t=>!t.complete)},onRefresh:refresh});if(!active())return;
  if(todayItems.some(i=>!isDone(i)))panel.append(...todayItems.filter(i=>!isDone(i)).map(i=>drawTask(i)));else if(!pins.some(t=>!t.complete))panel.append(E('p','今天暂无任务','wk-empty'));
- const pastRows=data.items.filter(i=>i.date<data.today&&!isDone(i)&&!pinTargets.has(i.target)).map(i=>({date:i.date,make:()=>drawTask(i)}));
+ const pastRows=data.items.filter(i=>i.date<data.today&&!isDone(i)&&!pinTargets.has(i.target)).map(i=>({date:i.date,item:i,make:()=>drawTask(i)}));
  const future=data.items.filter(i=>i.date>data.today&&i.kind==='vocabulary'&&i.done<i.total&&!pinTargets.has(i.target)),advance=E('details',null,'wk-details wk-advance');advance.append(E('summary',`提前学习 · ${future.length} 项可提前`));for(const i of future)advance.append(drawTask(i));advance.append(E('p','仅学习任务可提前；复习和检查测试在安排日期当天开放，逾期可补做。','wk-empty'));root.append(advance);
  const history=()=>api('/rest/v1/rpc/rw_form_cards','POST',{p_action:'list',p:{history:'completed'}});
  const oralDates=[...new Set(data.oral_dates||[])].filter(d=>d<=data.today);
  const completedOral=oralDates.length?(await history()).filter(t=>t.kind==='oral'):[];
  if(!active())return;
  for(const date of oralDates.filter(d=>!completedOral.some(t=>t.date===d))){
-  const make=()=>button('口头抽查 · '+date,async()=>{const {dailyOral}=await import('./daily-oral.mjs?v=oral-fix-20261127');await dailyOral(api,date)},'wk-task');
+  const make=()=>button('口头抽查 · '+date,async()=>{const {dailyOral}=await import('./daily-oral.mjs?v=oral-fix-20261127');await dailyOral(api,date,()=>{if(active())refresh()})},'wk-task');
   if(date===data.today)panel.append(make());else pastRows.push({date,make});
  }
  function entry(text,fn,cls=''){return button(text,fn,'wk-inbox-entry '+cls)}
  const overdue=entry('补做任务　'+pastRows.length+' 项　›',()=>{
   const {d,list}=popup('补做任务 · '+pastRows.length+' 项');list.classList.add('wk-three');
-  for(const r of pastRows.sort((a,b)=>a.date.localeCompare(b.date))){const row=r.make();row.setAttribute('aria-label',r.date+' '+row.textContent);row.prepend(E('small',r.date.slice(5)));row.addEventListener('click',()=>d.close(),{once:true,capture:true});list.append(row)}
+  for(const r of pastRows.sort((a,b)=>a.date.localeCompare(b.date))){const row=r.make();row.setAttribute('aria-label',r.date+' '+row.textContent);row.prepend(E('small',r.date.slice(5)));row.addEventListener('click',event=>{
+    d.close();
+    if(api.readOnly){
+     event.stopImmediatePropagation();
+     const i=r.item,detail=popup(i?.title||'口头抽查');
+     detail.list.append(E('p','计划日期　'+r.date));
+     if(i)detail.list.append(E('p',i.planned?'按个人记录准备题目':'已完成 '+i.done+' / '+i.total));
+     detail.list.append(E('p','当前为教师只读查看。学生登录自己的账号后可以继续补做。'));
+    }
+   },{once:true,capture:true});list.append(row)}
   if(!pastRows.length)list.append(E('p','没有待补任务'));
  },'wk-overdue');hero.after(overdue);
  function records(list,rows){
