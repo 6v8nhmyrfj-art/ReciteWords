@@ -1,4 +1,4 @@
-import {audible} from './reading-audio.mjs';
+import {audible,speak,quiet} from './reading-audio.mjs';
 import {contexts} from './word-context.mjs';
 const bank=[
  ['stress','stressful','形容词','令人有压力的','Exam week can be _____.','stress'],
@@ -18,7 +18,7 @@ const rpc=(api,action,p={})=>api('/rest/v1/rpc/rw_form_cards','POST',{p_action:a
 export async function studentForms(api,item,refresh){
  const label=item.cycle?item.title:item.title?.startsWith('作文默写 ·')?'作文默写':'词形考查';
  const d=dialog(label,true),header=el('header'),counter=el('small'),bar=el('progress'),card=el('article'),form=el('form'),msg=el('p'),send=el('button','检查答案');
- header.append(button('‹ 班级任务',()=>d.close()),el('strong',label),counter);form.append(header,bar,card,msg,send);d.append(form);msg.setAttribute('role','status');d.addEventListener('close',refresh,{once:true});
+ header.append(button('‹ 班级任务',()=>d.close()),el('strong',label),counter);form.append(header,bar,card,msg,send);d.append(form);msg.setAttribute('role','status');d.addEventListener('close',()=>{quiet();refresh()},{once:true});
  let current,input,passed=false,pending,busy=false;
  async function load(){
   current=null;send.hidden=false;send.disabled=true;
@@ -30,10 +30,11 @@ export async function studentForms(api,item,refresh){
    }
    const {question:q,idx,total,first}=current;bar.max=total;bar.value=idx??total;
    counter.textContent=idx==null?'已完成':(idx+1)+' / '+total;
-   if(idx==null){card.append(el('h2',current.exam?(first===total?'100 分 · 本书已达标':'本轮完成 · 下周继续'):'✓ 全部完成'),el('p',total?'首次答对 '+first+' / '+total+' 题':'本日没有需要重学的词'));send.textContent='返回班级任务'}
+   if(idx==null){card.append(el('h2',current.exam?(first===total?'100 分 · 本书已达标':'本轮完成 · 下周继续'):'✓ 全部完成'),el('p',total?'首次答对 '+first+' / '+(current.original??total)+' 题':'本日没有需要重学的词'));send.textContent='返回班级任务'}
    else if(q.mode==='cloze'){
     const line=q.example||contexts.get(q.base.toLowerCase())?.en;
-    card.append(el('small',q.pos||'完形复习'),audible(q.base,'wf-word'));
+    card.append(el('small',[q.phase,q.pos].filter(Boolean).join(' · ')||'完形复习'),audible(q.base,'wf-word'));
+    if(q.study&&d.open)speak([q.base]);
     if(line)card.append(audible(line,'wf-example'));
     const options=el('div');options.className='wf-options';send.hidden=true;
     let request;
