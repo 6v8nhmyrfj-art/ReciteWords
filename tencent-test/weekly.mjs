@@ -4,10 +4,10 @@ const labels={vocabulary:'词汇学习',review:'巩固复习',transform:'词形�
 export function weeklySummary(data){const targets=data.targets.map(t=>{const items=data.items.filter(i=>i.target===t.id),total=items.reduce((s,i)=>s+i.total,0),done=items.reduce((s,i)=>s+Math.min(i.done,i.total),0);return {...t,total,done,percent:total?Math.floor(100*done/total):100}});const ids=new Set(targets.map(t=>t.id)),current=data.items.filter(i=>ids.has(i.target));return {targets,total:current.length,done:current.filter(i=>i.done>=i.total).length,days:new Set(current.map(i=>i.date)).size,vocabulary:targets.filter(t=>t.kind==='vocabulary').reduce((s,t)=>s+t.total,0),transform:targets.filter(t=>t.kind==='transform').reduce((s,t)=>s+t.total,0)}}
 function css(){if(document.getElementById('weekly-css'))return;const l=E('link');l.id='weekly-css';l.rel='stylesheet';l.href='./weekly.css?v=weekly-layout-20261129';document.head.append(l)}
 export async function weeklyStudent({api,app,button,active,refresh,start}){
- css();const [week,pinData,forms]=await Promise.all([api('/rest/v1/rpc/rw_weekly','POST',{p_action:'list',p_payload:{}}),api('/rest/v1/rpc/rw_pinned','POST',{p_action:'list',p_payload:{}}),api('/rest/v1/rpc/rw_form_cards','POST',{p_action:'list',p:{}})]);if(!active())return;
+ css();const [week,pinData,forms]=await Promise.all([api('/rest/v1/rpc/rw_weekly','POST',{p_action:'list',p_payload:{}}),api('/rest/v1/rpc/rw_pinned','POST',{p_action:'list',p_payload:{}}),api('/rest/v1/rpc/rw_form_cards','POST',{p_action:'list',p:{upcoming:true}})]);if(!active())return;
  const data={...week,items:[...week.items],targets:[...week.targets]};
  const weekEnd=new Date(data.week+'T00:00:00Z');weekEnd.setUTCDate(weekEnd.getUTCDate()+6);
- for(const f of forms){data.items.push({...f,target:f.id});if(f.date>=data.week&&f.date<=weekEnd.toISOString().slice(0,10))data.targets.push({...f,kind:'form'})}
+ for(const f of forms.filter(f=>!f.upcoming)){data.items.push({...f,target:f.id});if(f.date>=data.week&&f.date<=weekEnd.toISOString().slice(0,10))data.targets.push({...f,kind:'form'})}
  const pins=(pinData.tasks||[]).sort((a,b)=>Number(a.title.startsWith("作文话题 1"))-Number(b.title.startsWith("作文话题 1"))),sum=weeklySummary(data),pinTargets=new Set(pins.filter(t=>t.kind==='weekly').map(t=>t.target)),regularGoals=sum.targets.filter(t=>!pinTargets.has(t.id));
  document.body.classList.add('weekly-page');app.replaceChildren();const root=E('div',null,'wk-root');app.append(root);
  const heading=E('div',null,'wk-heading');heading.append(E('h1','班级任务'),button('刷新',refresh,'wk-link'));root.append(heading);
@@ -18,6 +18,13 @@ export async function weeklyStudent({api,app,button,active,refresh,start}){
  if(!ol.children.length)hero.append(E('p','老师尚未发布本周任务。','wk-empty'));else hero.append(ol);
  const extraPins=pins.filter(t=>t.kind!=='weekly'||!sum.targets.some(x=>x.id===t.target)),done=sum.done+extraPins.filter(t=>t.complete).length,total=sum.total+extraPins.length,foot=E('div',null,'wk-goal-foot');
  foot.append(E('span',`完成 ${pins.filter(t=>t.complete).length+regularGoals.filter(t=>t.percent===100).length} / ${pins.length+regularGoals.length} 项目标`),E('span',`任务完成 ${done} / ${total}`));hero.append(foot);root.append(hero);
+ const upcoming=forms.filter(f=>f.upcoming);
+ if(upcoming.length){
+  const schedule=E('section',null,'wk-today');schedule.append(E('h2','已布置 · 即将开始'));
+  for(const title of new Set(upcoming.map(f=>f.pin_title).filter(Boolean)))schedule.append(E('strong','置顶 · '+title));
+  for(const f of upcoming)schedule.append(E('p',f.date.slice(5)+'　'+f.title+' · '+f.entries+' 条'));
+  root.append(schedule);
+ }
  function taskRow({title,subtitle,action,complete,disabled=false,onClick}){
   const row=button('',onClick,'wk-task'+(complete?' done':''));
   const text=E('span',null,'wk-text');
