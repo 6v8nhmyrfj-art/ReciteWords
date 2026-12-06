@@ -2,7 +2,7 @@ import {speak,quiet} from './reading-audio.mjs';
 import {screeningPhonetic} from './screening-phonetics.mjs';
 import {shortBookTitle} from './book-label.mjs?v=compact-labels-20261129';
 import {partOfSpeech} from './word-context.mjs';
-export async function bookScreening({api,book,onLearn,onClose,indices}){
+export async function bookScreening({api,book,onLearn,onClose,indices,finishLabel}){
  if(!document.getElementById('book-screening-css')){const l=document.createElement('link');l.id='book-screening-css';l.rel='stylesheet';l.href='./book-screening.css?v=screen-next-1202';document.head.append(l)}
  const call=(action,extra={})=>api('/rest/v1/rpc/rw_screen_book','POST',{p_action:action,p_library:book.id,...extra});
  const writing=book.words[0]?.screen_direction==="zh-en";
@@ -18,7 +18,7 @@ export async function bookScreening({api,book,onLearn,onClose,indices}){
  const bar=E('progress');bar.max=scope.length;bar.value=decisions.size;d.append(bar);const known=[...decisions.values()].filter(Boolean).length;
  d.append(E('p',`已筛 ${decisions.size} 个　·　熟悉 ${known}　·　待学 ${decisions.size-known}`,'bs-counts'));
  const card=E('section',null,'bs-card');d.append(card);
- if(cursor>=queue.length){card.append(E('h2','本轮筛选完成'),E('p',`熟悉 ${known} 个，待学 ${scope.length-known} 个`),E('small','熟悉只影响学习作业，不抵扣测试。'));d.append(button('开始学习',()=>{close(false);onLearn?.()},'bs-learn'),button('重新筛选本书',()=>{queue.splice(0,queue.length,...scope);cursor=0;revealed=null;render()},'bs-again'));return}
+ if(cursor>=queue.length){card.append(E('h2','本轮筛选完成'),E('p',`熟悉 ${known} 个，待学 ${scope.length-known} 个`),E('small','熟悉只影响学习作业，不抵扣测试。'));d.append(button(finishLabel||'开始学习',()=>{close(false);onLearn?.()},'bs-learn'),button('重新筛选本书',()=>{queue.splice(0,queue.length,...scope);cursor=0;revealed=null;render()},'bs-again'));return}
  const index=queue[cursor],w=book.words[index];card.append(E('h2',writing?w.zh:w.en,'bs-word'));const pos=partOfSpeech(w);if(pos)card.append(E('small',pos,'bs-pos'));
  if(revealed){const meaning=E('div',null,'bs-meaning');meaning.append(E('strong',writing?w.en:revealed.meaning),E('small',writing?'和你想的英文一样吗？':'和你刚才想的意思一样吗？'));card.append(meaning)}else card.append(E('p',writing?'先在心里想出英文':'先在心里想一想它的意思','bs-hint'));
  function readEnglish(){speak([w.en.replace(/\bsb\./gi,'somebody').replace(/\bsth\./gi,'something')])}

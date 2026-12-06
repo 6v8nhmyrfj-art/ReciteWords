@@ -7,7 +7,7 @@ function button(text,fn,status){const b=E('button',text);b.type='button';b.oncli
 export async function pinnedStudent({api,host,active,start,drawTask,data:provided,onRefresh}){
  css();const status=E('p',null,'pin-status');status.setAttribute('role','status');
  async function load(){host.replaceChildren(status);try{const data=provided||await rpc(api,'list');if(!active())return;if(!data.tasks.length){host.replaceChildren();return}
- for(const t of data.tasks){const card=E('details',null,'pin-compact'),summary=E('summary'),state=t.complete?'✓ 已完成':t.total>0?Math.floor((t.done||0)*100/t.total)+'%':t.kind==='note'?'仅提醒':'待核验';summary.append(E('b','重要','pin-red'),E('span',shortInstructions(t.title,24),'pin-title'),E('small',state+' ›'));card.append(summary);
+ for(const t of data.tasks){const card=E('details',null,'pin-compact'),summary=E('summary'),state=t.complete?'✓ 已完成':t.total>0?Math.floor((t.done||0)*100/t.total)+'%':t.kind==='note'?'仅提醒':'待核验';card.dataset.pinId=t.id;summary.append(E('b','重要','pin-red'),E('span',shortInstructions(t.title,24),'pin-title'),E('small',state+' ›'));card.append(summary);
  if(t.library_title)card.append(E('p',t.library_title));if(t.instructions)card.append(E('p',t.instructions));if(t.total>0)card.append(E('small',`${t.done||0}/${t.total} ${t.kind==='screening'?'词已筛选':'项已完成'}`));
  const local=E('p',null,'pin-status');local.setAttribute('role','status');const body=E('div');
  if(t.kind==='note')card.append(E('small','按老师要求完成 · 持续显示至老师取消或到期'));
@@ -16,7 +16,7 @@ export async function pinnedStudent({api,host,active,start,drawTask,data:provide
  if(t.kind==='classroom'){const {classroom}=await import('./classroom.mjs?v=compact-labels-20261129');return classroom(api)}
  const book=await api.loadBook('library',{id:t.library});if(!active())return;
  if(t.kind==='library')return start(book,'self');
- const {bookScreening}=await import('./book-screening.mjs?v=weekly-layout-20261129');return bookScreening({api,book,onLearn:()=>start(book,'self'),onClose:()=>{if(active())onRefresh?.()}});
+ const {bookScreening}=await import('./book-screening.mjs?v=weekly-layout-20261129');return bookScreening({api,book,finishLabel:t.recipient?'返回班级任务':undefined,onLearn:()=>t.recipient?onRefresh?.():start(book,'self'),onClose:()=>{if(active())onRefresh?.()}});
  },local));card.append(local,body);host.append(card)}
  }catch(e){if(!active())return;status.textContent='置顶任务加载失败：'+e.message;host.append(button('重试置顶任务',load,status))}}
  await load();

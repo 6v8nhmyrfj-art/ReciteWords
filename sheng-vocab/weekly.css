@@ -7,3 +7,5 @@ body.weekly-page>main{min-height:0;padding-bottom:calc(66px + env(safe-area-inse
 
 .wk-task .wk-text strong{overflow-wrap:anywhere}
 .wk-missed>.wk-date{display:block;margin:8px 0 2px;font-size:12px;color:#526e8c}
+
+.wk-hero .wk-goal-link{display:block;width:100%;background:transparent;color:inherit;border:0;text-align:left;font:inherit;margin:0;padding:5px 0;cursor:pointer}.wk-goal-link:focus-visible{outline:2px solid white}
