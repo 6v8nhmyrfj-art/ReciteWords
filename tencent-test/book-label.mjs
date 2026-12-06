@@ -1,5 +1,6 @@
 // Display-only names: retain authoritative titles, IDs, editions and progress keys.
 export function shortBookTitle(b={}){
+ if(/词汇手册\d+$/.test(b.title||''))return b.title;
  const full=[b.title,b.book].filter(Boolean).join(' '),grade=({'七年级':'G7','八年级':'G8','九年级':'G9'})[b.grade||full.match(/[七八九]年级/)?.[0]]||full.match(/\bG[789]\b/i)?.[0]?.toUpperCase()||'通用';
  const explicit=b.word_count??b.count??b.words?.length??b.summary?.total;
  const breakdown=full.includes('｜')?[...full.matchAll(/(\d+)\s*(?:词|短语|句型|条)/g)].map(x=>Number(x[1])):[];
