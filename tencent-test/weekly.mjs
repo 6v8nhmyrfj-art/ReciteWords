@@ -121,11 +121,18 @@ export async function weeklyStudent({api,app,button,active,refresh,start}){
  function records(list,rows){
   list.replaceChildren();
   for(const t of rows){const name=[t.pin?'原置顶目标':'',t.title||labels[t.kind]||'口头抽查',t.start?'第 '+t.start+'–'+t.end+' 条':''].filter(Boolean).join(' · ');
-   list.append(button(name+'　›',()=>{const detail=popup(name);detail.list.append(E('p','✓ 已完成'),E('p','计划日期　'+(t.date||data.week)),E('p',t.total!=null?'完成进度　'+(t.done||0)+' / '+t.total:''))},'wk-record'))}
+   list.append(button(name+'　›',()=>{const detail=popup(name);detail.list.append(E('p','✓ 已完成'),E('p','计划日期　'+(t.date||data.week)),E('p',t.total!=null?'完成进度　'+(t.done||0)+' / '+t.total:''));if(t.kind==='screening')detail.list.append(button('查看筛词与下载生词单',async()=>{const {screeningList}=await import('./screening-list.mjs');await screeningList(api,t)}))},'wk-record'))}
   if(!rows.length)list.append(E('p','此时段暂无完成记录'));
  }
  const completed=[...pins.filter(t=>t.complete).map(t=>({...t,pin:true,date:t.starts_on})),...regularGoals.filter(t=>t.percent===100&&t.kind!=='form').map(t=>({...t,title:(labels[t.kind]||'')+'目标 · '+t.title,date:data.week})),...data.items.filter(i=>isDone(i)&&i.date>=data.week&&i.date<=weekEnd.toISOString().slice(0,10)),...completedOral.filter(t=>t.date>=data.week)];
  root.append(entry('✓ 已完成　'+completed.length+' 项　›',()=>records(popup('本周已完成').list,completed)));
+ root.append(entry('已归档任务　›',async()=>{
+  const box=popup('已归档任务');box.list.textContent='正在读取…';
+  try{const rows=await api('/rest/v1/rpc/rw_form_cards','POST',{p_action:'list',p:{history:'archive'}});box.list.replaceChildren();
+   for(const t of rows){const line=E('div',null,'wk-record');line.append(E('strong',t.title||labels[t.kind]||'口头抽查'),E('p',t.date+' · '+(t.planned?'尚未开始':(t.done||0)+' / '+(t.total??'—'))));box.list.append(line)}
+   if(!rows.length)box.list.textContent='暂无已归档任务';
+  }catch(e){box.list.textContent='读取失败：'+e.message}
+ }));
  root.append(entry('历史完成记录　›',async()=>{
   const {d,head,list}=popup('历史完成记录');list.textContent='正在读取…';
   try{const rows=await history();if(!d.open)return;const tabs=E('div',null,'wk-periods');head.after(tabs);

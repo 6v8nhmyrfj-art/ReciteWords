@@ -34,7 +34,7 @@ export function taskHistory(api,student,calendar) {
   for(const name of [...Object.keys(ranges),'自定义']){
     periods.append(button(name,()=>{period=name;load()}));
   }
-  for(const name of ['全部','未完成','已完成']){
+  for(const name of ['全部','未完成','已完成','已归档']){
     states.append(button(name,()=>{status=name;draw()}));
   }
   function mark(group,value){for(const b of group.children)b.setAttribute('aria-pressed',b.textContent===value)}
@@ -42,10 +42,10 @@ export function taskHistory(api,student,calendar) {
   function draw(){
     mark(states,status);list.replaceChildren();
     const done=rows.filter(complete).length;
-    summary.textContent='完成 '+done+' / '+rows.length+' 项 · 未完成 '+(rows.length-done)+' 项';
-    for(const t of rows.filter(t=>status==='全部'||(status==='已完成')===complete(t))){
+    const archived=rows.filter(t=>t.archived).length;summary.textContent='已完成 '+done+' 项 · 未完成 '+(rows.length-done-archived)+' 项 · 已归档 '+archived+' 项';
+    for(const t of rows.filter(t=>status==='全部'||(status==='已归档'?t.archived:!t.archived&&(status==='已完成')===complete(t)))){
       const b=button('',()=>records(t));b.className='tw-detail-row';
-      const state=complete(t)?'✓ 已完成':t.kind==='note'?'仅提醒':t.total==null?'待核验':t.date<calendar.today&&!t.pin?'待补做':t.done?'进行中':'未开始';
+      const state=t.archived?'已归档':complete(t)?'✓ 已完成':t.kind==='note'?'仅提醒':t.total==null?'待核验':t.date<calendar.today&&!t.pin?'待补做':t.done?'进行中':'未开始';
       b.append(node('strong',title(t)),node('b',state+' ›',complete(t)?'to-complete':''));
       b.append(node('small',[t.date,t.start?'第 '+t.start+'–'+t.end+' 条':'',t.total!=null?(t.done||0)+'/'+t.total:'',t.skipped?'免学 '+t.skipped+' 项':''].filter(Boolean).join(' · ')));
       if(t.at)b.append(node('small','最近过关 '+stamp(t.at)));
@@ -66,6 +66,7 @@ export function taskHistory(api,student,calendar) {
     }catch(e){if(id===request){summary.textContent='读取失败：'+e.message;list.replaceChildren(button('重试',load))}}
   }
   async function records(t){
+    if(t.kind==='screening'){const {screeningList}=await import('./screening-list.mjs');return screeningList(api,t,student.id)}
     const sub=dialog(t.kind==='screening'?'筛选记录':'任务记录','返回清单');
     sub.append(node('strong',title(t)),node('p',student.name+' · '+t.date));
     const body=node('div','正在读取…');sub.append(body);

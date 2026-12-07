@@ -25,3 +25,4 @@
   compare source/target deltas, and verify row-level access and preservation.
 
 - 每次布置、改期、撤回或自动生成学生任务，都按 [布置任务与教学概览核对标准](docs/TASK-PUBLICATION.md) 核对学生端和教师教学概览，核对通过后再报告完成。
+- 每次给用户的最终回复都简要汇总当前安排的任务进度，区分已完成、待办和需要用户处理的事项。

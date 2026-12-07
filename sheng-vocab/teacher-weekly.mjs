@@ -24,18 +24,9 @@ export async function teacherWeekly(api,host,{cohort='',onStudent}={}){
  const pinStatus=t=>t.complete?'✓ 已完成':t.total>0?(t.done?Math.floor(t.done*100/t.total)+'%':'未开始'):t.kind==='note'?'仅提醒':'待核验';
  function pinDetail(s,tasks){
   const d=el('dialog',null,'tw-dialog'),head=el('div',null,'tw-head');head.append(el('h2',s.name+' · 重要任务 '+tasks.length+' 项'),button('关闭',()=>d.close()));d.append(head);
-  for(const t of tasks){const item=el('div',null,'tw-detail-row');item.append(el('strong',t.title),el('b',pinStatus(t),t.complete?'to-complete':''));if(t.library_title)item.append(el('small',t.library_title));
-   if(t.total>0)item.append(el('small',`${t.done}/${t.total} ${t.kind==='screening'?'词已筛选':'项已完成'}`));
-   if(t.instructions)item.append(el('small',t.instructions));
-   if(t.kind==='screening')item.append(el('small','筛完表示已判断认识或不认识，不等于测试过关。'));
-   if(t.total===null||t.total===undefined)item.append(el('small',t.kind==='note'?'文字提醒未设置完成记录，不自动标记完成。':'此入口未绑定可核验的完成范围，不自动标记完成。'));
-   if(t.kind==='screening')item.append(button('查看已筛与待学词',async e=>{
-    const b=e.currentTarget;b.disabled=true;try{
-     const rows=await api('/rest/v1/rpc/rw_task_history','POST',{p_student:s.id,p_key:t.id});
-     const missed=rows.filter(r=>r.status==='不认识');
-     const box=el('details'),summary=el('summary',`已筛 ${rows.length} · 熟悉 ${rows.length-missed.length} · 待学 ${missed.length}`);box.open=true;box.append(summary,el('p',missed.map(r=>r.word).join(' · ')||'暂无待学词'));b.replaceWith(box)
-    }catch(error){b.textContent='重试读取';b.disabled=false}
-   }));
+  for(const t of tasks){const item=el('div',null,'tw-detail-row');item.append(el('strong',t.title));
+   if(t.total!=null)item.append(el('small',t.kind==='screening'?'已筛选 '+t.done+' / '+t.total:'已完成 '+t.done+' / '+t.total));
+   if(t.kind==='screening')item.append(button('查看已筛选、待筛选',async()=>{const {screeningList}=await import('./screening-list.mjs');await screeningList(api,t,s.id)}));
    d.append(item);
   }
   d.addEventListener('close',()=>d.remove());document.body.append(d);d.showModal();
