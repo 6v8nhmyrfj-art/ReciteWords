@@ -28,7 +28,7 @@ export async function studentForms(api,item,refresh,following=[]){
     counter.textContent='待解锁';card.append(el('h2','先完成本书的学习任务'),el('p','还有 '+current.remaining+' 项未完成。完成后即可进入周测。'));send.textContent='去完成：'+current.next.title;return
    }
    if(current.screen){
-    counter.textContent='筛选';send.textContent=current.whole_book?'继续全书筛选':'筛选本日范围';card.append(el('h2','先筛出不熟悉的词'),el('p',(current.whole_book?'全书还有 ':'本日范围还有 ')+current.screen.length+' 项需要判断。'));return
+    counter.textContent='筛选';send.textContent=current.screen_title?'继续筛选 '+current.screen_title:current.whole_book?'继续全书筛选':'筛选本日范围';card.append(el('h2',current.screen_title?'先筛选 '+current.screen_title:'先筛出不熟悉的词'),el('p',(current.whole_book?'全书还有 ':'本日范围还有 ')+current.screen.length+' 项需要判断。'));return
    }
    if(current.idx==null&&queue.length){item=queue.shift();return await load()}
    const {question:q,idx,total,first}=current;bar.max=total;bar.value=idx??total;
