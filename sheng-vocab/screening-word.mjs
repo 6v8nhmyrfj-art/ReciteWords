@@ -23,24 +23,42 @@ const irregularPlurals = {child:'children',foot:'feet',tooth:'teeth',mouse:'mice
 const escape=s=>String(s??'').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 export function wordSheet(student,title,words,logo){
  const rel='http://schemas.openxmlformats.org/package/2006/relationships',o='http://schemas.openxmlformats.org/officeDocument/2006/relationships',w='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
- const para=(s,{size=18,bold=false,center=false,title=false,spacing=0}={})=>'<w:p><w:pPr>'+(title?'<w:pStyle w:val="Title"/>':'')+(center?'<w:jc w:val="center"/>':'')+'<w:spacing w:before="0" w:after="'+spacing+'" w:line="195" w:lineRule="exact"/></w:pPr><w:r><w:rPr>'+(bold?'<w:b/>':'')+'<w:sz w:val="'+size+'"/></w:rPr><w:t>'+escape(s)+'</w:t></w:r></w:p>';
+ const blue='194A7F', slate='496176';
+ const para=(s,{size=20,bold=false,color='172A3B',line=220,after=0,keep=false,breakBefore=false,tight=false}={})=>
+  '<w:p><w:pPr>'+(breakBefore?'<w:pageBreakBefore/>':'')+(keep?'<w:keepNext/>':'')+
+  '<w:spacing w:before="0" w:after="'+after+'" w:line="'+line+'" w:lineRule="'+(tight?'exact':'atLeast')+'"/></w:pPr>'+
+  '<w:r><w:rPr>'+(bold?'<w:b/>':'')+'<w:color w:val="'+color+'"/><w:sz w:val="'+size+'"/><w:szCs w:val="'+size+'"/></w:rPr><w:t xml:space="preserve">'+escape(s)+'</w:t></w:r></w:p>';
  const illustration=logo?'<w:p><w:pPr><w:spacing w:after="20"/></w:pPr><w:r><w:drawing><wp:inline><wp:extent cx="280000" cy="280000"/><wp:docPr id="1" name="盛老师 S 标志"/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="0" name="brandmark"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rLogo"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="280000" cy="280000"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>':'';
- const cell=(body,width)=>'<w:tc><w:tcPr><w:tcW w:w="'+width+'" w:type="dxa"/></w:tcPr>'+body+'</w:tc>';
- const table=(rows,widths,border=false)=>'<w:tbl><w:tblPr><w:tblLayout w:type="fixed"/><w:tblW w:w="9900" w:type="dxa"/>'+(border?'<w:tblBorders><w:insideH w:val="single" w:sz="3" w:color="D9E4EE"/><w:insideV w:val="single" w:sz="4" w:color="CAD9E8"/></w:tblBorders>':'')+'</w:tblPr><w:tblGrid>'+widths.map(n=>'<w:gridCol w:w="'+n+'"/>').join('')+'</w:tblGrid>'+rows.join('')+'</w:tbl>';
- const row=cells=>'<w:tr><w:trPr><w:cantSplit/></w:trPr>'+cells.join('')+'</w:tr>';
- function entry(v){
-  if(!v)return cell(para(''),4950);
+ const cell=(body,width,fill='')=>'<w:tc><w:tcPr><w:tcW w:w="'+width+'" w:type="dxa"/>'+(fill?'<w:shd w:val="clear" w:fill="'+fill+'"/>':'')+'<w:vAlign w:val="center"/></w:tcPr>'+body+'</w:tc>';
+ const table=(rows,widths)=>'<w:tbl><w:tblPr><w:tblLayout w:type="fixed"/><w:tblW w:w="9900" w:type="dxa"/><w:tblCellMar><w:top w:w="13" w:type="dxa"/><w:left w:w="88" w:type="dxa"/><w:bottom w:w="13" w:type="dxa"/><w:right w:w="88" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>'+widths.map(n=>'<w:gridCol w:w="'+n+'"/>').join('')+'</w:tblGrid>'+rows.join('')+'</w:tbl>';
+ const row=(cells,header=false)=>'<w:tr><w:trPr><w:cantSplit/>'+(header?'<w:tblHeader/>':'')+'</w:trPr>'+cells.join('')+'</w:tr>';
+ const seq=n=>String(n).padStart(3,'0');
+ const widths=[2240,2710,2240,2710];
+ function cells(v,i,fill){
+  if(!v)return [cell(para(''),widths[i],fill),cell(para(''),widths[i+1],fill)];
   const key=v.en.trim().toLowerCase();
   const f={...(/(?:^|[\s/])v[.\s/]|^verb$/.test(v.pos||'')?irregularVerbs[key]:null),plural:/(?:^|[\s/])n[.\s/]|^noun$/.test(v.pos||'')?irregularPlurals[key]:null,...v.forms};
-  const changes=[f.past&&'过去式 '+f.past,f.past_participle&&'过去分词 '+f.past_participle,f.plural&&'复数 '+f.plural].filter(Boolean);
-  return cell(para(v.n+'. '+v.en,{bold:true,size:20})+((v.phonetic||changes.length)?para([v.phonetic,...changes].filter(Boolean).join('　'),{size:17}):'')+para([v.pos,v.zh].filter(Boolean).join('　'),{spacing:10}),4950);
+  const verb=[f.past,f.past_participle].filter(Boolean).join('–');
+  const changes=[verb,f.plural&&'复数 '+f.plural].filter(Boolean).join(' · ');
+  const word=para(seq(v.n)+'  '+v.en,{bold:true,size:20,line:195,tight:true})
+   +(v.phonetic?para(v.phonetic,{size:17,color:slate,line:165,tight:true}):'')
+   +(changes?para(changes,{size:16,color:slate,line:158,tight:true}):'');
+  return [cell(word,widths[i],fill),cell(para([v.pos,v.zh].filter(Boolean).join(' ')),widths[i+1],fill)];
  }
- const heading=table([row([cell(illustration+para('盛老师词汇训练',{size:15,bold:true})+para('微信公众号 · 抖音',{size:14})+para('微信视频号 · 小红书',{size:14}),2250),cell(para(student+'的'+title+'生词表',{title:true,bold:true,center:true,size:27}),5400),cell(para(''),2250)])],[2250,5400,2250]);
+ const brand=table([row([cell(illustration,760),cell(para('SHANE ENGLISH  /  盛老师词汇训练',{size:22,bold:true,color:blue,keep:true})+para('微信公众号 · 抖音 · 微信视频号 · 小红书',{size:16,color:slate,keep:true}),9140)])],[760,9140]);
+ const headings=row(['序号 · 单词 / IPA','中文释义','序号 · 单词 / IPA','中文释义'].map((label,i)=>cell(para(label,{size:19,bold:true,color:'FFFFFF',line:345,keep:true}),widths[i],blue)),true);
  const pages=[];
  for(let at=0;at<words.length;at+=50){
-  const slice=words.slice(at,at+50);
-  const rows=Array.from({length:Math.min(25,slice.length)},(_,i)=>row([entry(slice[i]),entry(slice[i+25])]));
-  pages.push((at?'<w:p><w:pPr><w:pageBreakBefore/><w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"/></w:pPr></w:p>':'')+heading+para('共 '+words.length+' 个生词',{center:true,spacing:60})+table(rows,[4950,4950],true));
+  const slice=words.slice(at,at+50),split=Math.ceil(slice.length/2);
+  const rows=Array.from({length:split},(_,i)=>{
+   const fill=i%2?'FFFFFF':'EDF3F8';
+   return row([...cells(slice[i],0,fill),...cells(slice[i+split],2,fill)]);
+  });
+  const range=slice.length===1?seq(slice[0].n):seq(slice[0].n)+'—'+seq(slice.at(-1).n);
+  pages.push((at?para('',{breakBefore:true,size:2,line:20,keep:true}):'')+brand+
+   para(student+'的'+title+'生词表',{size:31,bold:true,color:blue,line:380,keep:true})+
+   para('本页 '+range+'  |  共 '+slice.length+' 个生词',{size:19,color:slate,line:210,after:70,keep:true})+
+   table([headings,...rows],widths));
  }
  const doc='<w:document xmlns:w="'+w+'" xmlns:r="'+o+'" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><w:body>'+pages.join('')+'<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="620" w:bottom="620" w:left="1000" w:right="1000"/></w:sectPr></w:body></w:document>';
  return zip({'[Content_Types].xml':'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'+(logo?'<Override PartName="/word/media/brandmark" ContentType="image/png"/>':'')+'<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>','_rels/.rels':'<Relationships xmlns="'+rel+'"><Relationship Id="r1" Type="'+o+'/officeDocument" Target="word/document.xml"/></Relationships>',...(logo?{'word/media/brandmark':logo}:{}),'word/document.xml':doc,'word/_rels/document.xml.rels':'<Relationships xmlns="'+rel+'"><Relationship Id="r1" Type="'+o+'/styles" Target="styles.xml"/>'+(logo?'<Relationship Id="rLogo" Type="'+o+'/image" Target="media/brandmark"/>':'')+'</Relationships>','word/styles.xml':'<w:styles xmlns:w="'+w+'"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Arial" w:eastAsia="宋体"/><w:sz w:val="22"/></w:rPr></w:rPrDefault></w:docDefaults><w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/><w:rPr><w:b/><w:color w:val="000000"/><w:sz w:val="36"/></w:rPr></w:style></w:styles>'});
