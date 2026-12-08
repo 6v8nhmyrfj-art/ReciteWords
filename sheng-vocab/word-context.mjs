@@ -1,5 +1,23 @@
 // Foundation book, ordered approximately from everyday use to more advanced use.
-const lines = `pull|Please pull the door open.|请把门拉开。
+const lines = `sum|The sum of five and seven is twelve.|五加七的和是十二。
+summer|We swim in the lake every summer.|我们每年夏天都在湖里游泳。
+summary|Write a short summary of the story.|写一份简短的故事概要。
+to|We walk to school every morning.|我们每天早上步行去学校。
+of|She gave me a glass of water.|她给了我一杯水。
+and|I bought apples and oranges.|我买了苹果和橙子。
+the|Please close the window.|请关上窗户。
+in|My keys are in my bag.|我的钥匙在包里。
+on|The book is on the desk.|书在桌上。
+with|I often play chess with my father.|我经常和爸爸下棋。
+for|This present is for you.|这份礼物是给你的。
+from|She comes from Beijing.|她来自北京。
+be|I want to be a teacher.|我想成为一名老师。
+quiet|Please be quiet in the library.|在图书馆请保持安静。
+patient|The teacher was patient with us.|老师对我们很有耐心。
+instead|It was raining, so we stayed inside instead.|下雨了，所以我们改成待在室内。
+finally|We finally reached the village.|我们终于到达了村庄。
+in a hurry|Sam left home in a hurry.|萨姆匆匆离开了家。
+pull|Please pull the door open.|请把门拉开。
 wheel|My bike has a broken wheel.|我的自行车有一个轮子坏了。
 remember|I remember your name.|我记得你的名字。
 practice|We practice English after school.|我们放学后练习英语。
@@ -44,3 +62,4 @@ export function partOfSpeech(w){
  if(!singleWord(w))return '';
  return String(w.pos||'').trim()||String(w.zh||'').match(/^(?:n|v|vi|vt|adj|adv|prep|conj|pron|num|art|det|aux|int)\./i)?.[0]||foundationPOS[norm(w.en)]||'词性待补充'
 }
+

@@ -1,3 +1,4 @@
+import {screeningStats} from './screening-stats.mjs';
 import {shortBookTitle,bookDescription,shortInstructions} from './book-label.mjs?v=compact-labels-20261129';
 const E=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n};
 const kinds={screening:'筛选陌生单词',library:'词书学习',weekly:'已布置的周任务',classroom:'课堂过关',note:'自定义文字任务'};
@@ -8,7 +9,7 @@ export async function pinnedStudent({api,host,active,start,drawTask,data:provide
  css();const status=E('p',null,'pin-status');status.setAttribute('role','status');
  async function load(){host.replaceChildren(status);try{const data=provided||await rpc(api,'list');if(!active())return;if(!data.tasks.length){host.replaceChildren();return}
  for(const t of data.tasks){const card=E('details',null,'pin-compact'),summary=E('summary'),state=t.complete?'✓ 已完成':t.total>0?Math.floor((t.done||0)*100/t.total)+'%':t.kind==='note'?'仅提醒':'待核验';card.dataset.pinId=t.id;summary.append(E('b','重要','pin-red'),E('span',shortInstructions(t.title,24),'pin-title'),E('small',state+' ›'));card.append(summary);
- if(t.kind==='note'&&t.instructions)card.append(E('p',t.instructions));if(t.total>0)card.append(E('small',`${t.done||0}/${t.total} ${t.kind==='screening'?'词已筛选':'项已完成'}`));
+ if(t.kind==='note'&&t.instructions)card.append(E('p',t.instructions));if(t.total>0)card.append(E('small',t.kind==='screening'?screeningStats(t.done,t.total,t.familiar):`${t.done||0}/${t.total} 项已完成`));
  const local=E('p',null,'pin-status');local.setAttribute('role','status');const body=E('div');
  if(t.kind==='note')card.append(E('small','按老师要求完成 · 持续显示至老师取消或到期'));
  else card.append(button(t.kind==='weekly'?'查看任务与进度':'去完成',async()=>{

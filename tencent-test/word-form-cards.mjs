@@ -1,3 +1,4 @@
+import {screeningPhonetic} from './screening-phonetics.mjs';
 import {audible,speak,quiet} from './reading-audio.mjs';
 import {contexts} from './word-context.mjs';
 const bank=[
@@ -34,7 +35,7 @@ export async function studentForms(api,item,refresh){
    else if(q.mode==='cloze'){
     const line=q.example||contexts.get(q.base.toLowerCase())?.en;
     card.append(el('small',[q.phase,q.pos].filter(Boolean).join(' · ')||'完形复习'),audible(q.base,'wf-word'));
-    if(q.study&&d.open)speak([q.base]);
+    if(q.study){const ipa=screeningPhonetic({en:q.base,phonetic:q.phonetic});if(ipa)card.append(el('small',ipa));if(d.open)speak([q.base]);}
     if(line)card.append(audible(line,'wf-example'));
     const options=el('div');options.className='wf-options';send.hidden=true;
     let request;

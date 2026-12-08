@@ -1,3 +1,4 @@
+import {screeningPhonetic} from './screening-phonetics.mjs';
 import {muted} from './test-sound.mjs';
 import {shortBookTitle} from './book-label.mjs?v=compact-labels-20261129';
 import {speak,audible,quiet} from './reading-audio.mjs';
@@ -60,11 +61,11 @@ if(check && mode!=='relearn' && mode!=='quiz'){
 
 function draw(){if(stamp!==version)return;quiet();app.replaceChildren(button('‹ '+tabs[tab],()=>home(tab),'back'),E('h1',shortBookTitle(t)));const card=E('section',null,'card');app.append(card);if(!list.length){if(groupConfig)return groupConfig.done();if(mode==='self'){localStorage.removeItem(key);localStorage.removeItem(key+':queue')}card.append(E('h2',mode==='task'&&!skipped?'今日任务已打卡':skipped?'本轮学习结束':'本轮完成'),E('p','作答 '+tries+' 次 · 答对 '+correct+' 次'+(skipped?' · 跳过 '+skipped+' 词，未计打卡':'')),button('返回'+tabs[tab],()=>home(tab),'primary'));return}
 const index=list[0],w=t.words[index],context=example(w)||example(tasks.flatMap(x=>x.words||[]).find(x=>norm(x.en)===norm(w.en)&&example(x))||w);
-card.append(E('small','第 '+(total-list.length+1)+' / '+total+' 词'),audible(w.en,'word'),E('small',partOfSpeech({...tasks.flatMap(t=>t.words||[]).find(x=>norm(x.en)===norm(w.en)),...w})));speak([w.en]);
+card.append(E('small','第 '+(total-list.length+1)+' / '+total+' 词'),audible(w.en,'word'),E('small',partOfSpeech({...tasks.flatMap(t=>t.words||[]).find(x=>norm(x.en)===norm(w.en)),...w})));const ipa=screeningPhonetic(w);if(ipa)card.append(E('small',ipa));speak([w.en]);
 const supplied=context?.en;
 const target=norm(w.en);
 const sentence=supplied&&(' '+norm(supplied).replace(/[^a-z0-9'-]+/g,' ')+' ').includes(' '+target+' ')?supplied:'Can you spell “'+w.en+'”?';
-if((supplied||!w.source_document)&&(mode!=='review'||known.some(x=>x.word===target&&x.state==='relearn')))card.append(audible(sentence));
+if(supplied&&(mode!=='review'||known.some(x=>x.word===target&&x.state==='relearn')))card.append(audible(sentence));
 card.append(E('p','选择正确的中文意思'));
 let busy=false,pendingChoice=null,requestId=null;
 const options=choices(w,[...t.words,...basic.words],mix);

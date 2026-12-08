@@ -1,3 +1,4 @@
+import {screeningStats} from './screening-stats.mjs';
 import {speak,quiet} from './reading-audio.mjs';
 import {screeningPhonetic} from './screening-phonetics.mjs';
 import {shortBookTitle} from './book-label.mjs?v=compact-labels-20261129';
@@ -16,7 +17,7 @@ export async function bookScreening({api,book,onLearn,onClose,indices,finishLabe
  const button=(label,fn,cls)=>{const b=E('button',label,cls);b.type='button';b.onclick=fn;return b};
  function render(){if(closed)return;d.replaceChildren();const head=E('header',null,'bs-head');head.append(button('‹',()=>close(),'bs-back'),E('h1',writing?'中翻英筛词':'筛选陌生单词'),E('small',`${Math.min(decisions.size+1,scope.length)} / ${scope.length}`));d.append(head,E('p',shortBookTitle(book),'bs-book'));
  const bar=E('progress');bar.max=scope.length;bar.value=decisions.size;d.append(bar);const known=[...decisions.values()].filter(Boolean).length;
- d.append(E('p',`已筛 ${decisions.size} 个　·　熟悉 ${known}　·　待学 ${decisions.size-known}`,'bs-counts'));
+ d.append(E('p',screeningStats(decisions.size,scope.length,known),'bs-counts'));
  const card=E('section',null,'bs-card');d.append(card);
  if(cursor>=queue.length){card.append(E('h2','本轮筛选完成'),E('p',`熟悉 ${known} 个，待学 ${scope.length-known} 个`),E('small','熟悉只影响学习作业，不抵扣测试。'));d.append(button(finishLabel||'开始学习',()=>{close(false);onLearn?.()},'bs-learn'),button('重新筛选本书',()=>{queue.splice(0,queue.length,...scope);cursor=0;revealed=null;render()},'bs-again'));return}
  const index=queue[cursor],w=book.words[index];card.append(E('h2',writing?w.zh:w.en,'bs-word'));const pos=partOfSpeech(w);if(pos)card.append(E('small',pos,'bs-pos'));
@@ -48,7 +49,7 @@ export async function bookScreening({api,book,onLearn,onClose,indices,finishLabe
     actions.replaceChildren(next);message.textContent='已加入待学词';
     bar.value=decisions.size;
     const count=[...decisions.values()].filter(Boolean).length;
-    d.querySelector('.bs-counts').textContent=`已筛 ${decisions.size} 个　·　熟悉 ${count}　·　待学 ${decisions.size-count}`;
+    d.querySelector('.bs-counts').textContent=screeningStats(decisions.size,scope.length,count);
     return
    }
    if(writing)quiet();cursor++;revealed=null;

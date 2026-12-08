@@ -1,3 +1,4 @@
+import {screeningStats} from './screening-stats.mjs';
 import {taskHistory} from './teacher-task-history.mjs';
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n};
 export function studentWeek(s,today){
@@ -25,7 +26,7 @@ export async function teacherWeekly(api,host,{cohort='',onStudent}={}){
  function pinDetail(s,tasks){
   const d=el('dialog',null,'tw-dialog'),head=el('div',null,'tw-head');head.append(el('h2',s.name+' · 重要任务 '+tasks.length+' 项'),button('关闭',()=>d.close()));d.append(head);
   for(const t of tasks){const item=el('div',null,'tw-detail-row');item.append(el('strong',t.title));
-   if(t.total!=null)item.append(el('small',t.kind==='screening'?'已筛选 '+t.done+' / '+t.total:'已完成 '+t.done+' / '+t.total));
+   if(t.total!=null)item.append(el('small',t.kind==='screening'?screeningStats(t.done,t.total,t.familiar):'已完成 '+t.done+' / '+t.total));
    if(t.kind==='screening')item.append(button('查看已筛选、待筛选',async()=>{const {screeningList}=await import('./screening-list.mjs');await screeningList(api,t,s.id)}));
    d.append(item);
   }
