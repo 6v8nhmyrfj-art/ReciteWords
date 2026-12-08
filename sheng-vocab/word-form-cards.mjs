@@ -16,19 +16,21 @@ function dialog(label,full=false){
  const d=el('dialog');d.className=full?'wf wf-full':'wf';d.setAttribute('aria-label',label);document.body.append(d);d.onclose=()=>d.remove();d.showModal();return d
 }
 const rpc=(api,action,p={})=>api('/rest/v1/rpc/rw_form_cards','POST',{p_action:action,p});
-export async function studentForms(api,item,refresh){
+export async function studentForms(api,item,refresh,following=[]){
  const label=item.cycle?item.title:item.title?.startsWith('作文默写 ·')?'作文默写':'词形考查';
+ const queue=[...following];
  const d=dialog(label,true),header=el('header'),counter=el('small'),bar=el('progress'),card=el('article'),form=el('form'),msg=el('p'),send=el('button','检查答案');
- header.append(button('‹ 班级任务',()=>d.close()),el('strong',label),counter);form.append(header,bar,card,msg,send);d.append(form);msg.setAttribute('role','status');d.addEventListener('close',()=>{quiet();refresh()},{once:true});
+ const taskName=el('strong',label);header.append(button('‹ 班级任务',()=>d.close()),taskName,counter);form.append(header,bar,card,msg,send);d.append(form);msg.setAttribute('role','status');d.addEventListener('close',()=>{quiet();refresh()},{once:true});
  let current,input,passed=false,pending,busy=false;
  async function load(){
-  current=null;send.hidden=false;send.disabled=true;
+  current=null;send.hidden=false;send.disabled=true;taskName.textContent=item.cycle?item.title:label;
   try{current=await rpc(api,'open',{task:item.id,entry:'guided'});passed=false;pending=null;msg.textContent='';card.replaceChildren();if(current.blocked){
     counter.textContent='待解锁';card.append(el('h2','先完成本书的学习任务'),el('p','还有 '+current.remaining+' 项未完成。完成后即可进入周测。'));send.textContent='去完成：'+current.next.title;return
    }
    if(current.screen){
     counter.textContent='筛选';send.textContent=current.whole_book?'继续全书筛选':'筛选本日范围';card.append(el('h2','先筛出不熟悉的词'),el('p',(current.whole_book?'全书还有 ':'本日范围还有 ')+current.screen.length+' 项需要判断。'));return
    }
+   if(current.idx==null&&queue.length){item=queue.shift();return await load()}
    const {question:q,idx,total,first}=current;bar.max=total;bar.value=idx??total;
    counter.textContent=idx==null?'已完成':(idx+1)+' / '+total;
    if(idx==null){card.append(el('h2',current.exam?(first===total?'100 分 · 本书已达标':'本轮完成 · 下周继续'):'✓ 全部完成'),el('p',total?'首次答对 '+first+' / '+(current.original??total)+' 题':'本日没有需要重学的词'));send.textContent='返回班级任务'}
@@ -58,7 +60,7 @@ export async function studentForms(api,item,refresh){
     const field=el('label');field.append(el('b',q.stem),input);if(q.mode==='dictation')card.append(el('small','看中文，写'+q.pos),el('h1',q.meaning),field);else card.append(el('small','原词'),el('h1',q.base),el('strong','写出表示“'+q.meaning+'”的'+q.pos+'。'),el('p',q.sentence),field);send.textContent='检查答案'}
   }catch(e){msg.textContent=e.message;send.textContent='重试读取'}finally{send.disabled=false}
  }
- form.onsubmit=async e=>{e.preventDefault();if(busy||send.hidden)return;if(!current||passed){await load();return}if(current.blocked){const next=current.next;d.close();await studentForms(api,next,refresh);return}if(current.screen){busy=true;try{const book=await api.loadBook('library',{id:current.library});const {bookScreening}=await import('./book-screening.mjs');await bookScreening({api,book,indices:current.screen,onLearn:load,onClose:load})}catch(e){msg.textContent=e.message}finally{busy=false}return}
+ form.onsubmit=async e=>{e.preventDefault();if(busy||send.hidden)return;if(!current||passed){await load();return}if(current.blocked){queue.unshift(item);item=current.next;await load();return}if(current.screen){busy=true;try{const book=await api.loadBook('library',{id:current.library});const {bookScreening}=await import('./book-screening.mjs');await bookScreening({api,book,indices:current.screen,onLearn:load,onClose:load})}catch(e){msg.textContent=e.message}finally{busy=false}return}
  if(current.idx==null){d.close();return}
  const answer=input.value.trim();if(!answer)return input.focus();busy=true;send.disabled=input.disabled=true;
  try{pending??={task:item.id,idx:current.idx,id:crypto.randomUUID(),answer};const r=await rpc(api,'answer',pending);pending=null;passed=r.ok||r.advance;msg.textContent=r.ok?'✓ 正确　'+r.word:r.advance?'本题未通过 · 正确答案：'+r.word:item.cycle&&r.word?'参考答案：'+r.word+'，请再写一次。':current.question.mode==='dictation'?'再试一次，检查拼写和空格。':'再试一次，注意目标词性和拼写。';msg.className=r.ok?'wf-ok':'wf-error';send.textContent=passed?(current.idx+1===current.total?'查看结果':'下一题'):'重新提交';if(!passed){input.disabled=false;input.select?.()}}

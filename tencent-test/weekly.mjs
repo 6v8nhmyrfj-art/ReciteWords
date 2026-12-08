@@ -90,10 +90,30 @@ export async function weeklyStudent({api,app,button,active,refresh,start}){
    subtitle:`${shortBookTitle(i)}${i.skipped?' · 已跳过熟悉 '+i.skipped+' 词':''}${early?' · 原定 '+i.date.slice(5):''}`,
    action:complete?'已完成':!allowed?'到期开放':early?'提前学习':i.done?'继续':'去完成',complete,disabled:complete||!allowed,onClick});
  };
- const todayItems=data.items.filter(i=>i.date===data.today&&!pinTargets.has(i.target)),panel=E('section',null,'wk-today'),todayHead=E('div',null,'wk-between');todayHead.append(E('h2','今日任务'),E('small',`${todayItems.filter(i=>i.done>=i.total&&(i.total>0||i.skipped>0)).length+pins.filter(t=>t.complete).length} / ${todayItems.length+pins.length} 已完成`));panel.append(todayHead);root.append(panel);
+ function groupHandbooks(items){
+  const groups=new Map();
+  for(const item of items){
+   if(!item.handbook_type){groups.set(item.id,[item]);continue}
+   const key=item.handbook_type;
+   if(!groups.has(key))groups.set(key,[]);
+   groups.get(key).push(item);
+  }
+  return [...groups.values()].map(group=>group.sort((a,b)=>a.book_level-b.book_level||a.date.localeCompare(b.date)));
+ }
+ function drawGroup(items){
+  if(!items[0].handbook_type)return drawTask(items[0]);
+  const title=items[0].handbook_type==='study'?'词汇学习':'巩固复习';
+  const books=new Set(items.map(i=>i.book_level)).size;
+  return taskRow({title,subtitle:books+' 本词书 · '+items.length+' 段待完成',action:items.some(i=>i.done)?'继续':'去完成',complete:false,onClick:async()=>{
+   const {studentForms}=await import('./word-form-cards.mjs?v=handbook-sequence-1208');
+   if(active())await studentForms(api,items[0],()=>{if(active())refresh()},items.slice(1));
+  }});
+ }
+ const todayGroups=groupHandbooks(data.items.filter(i=>i.date===data.today&&!pinTargets.has(i.target))),panel=E('section',null,'wk-today'),todayHead=E('div',null,'wk-between');todayHead.append(E('h2','今日任务'),E('small',`${todayGroups.filter(group=>group.every(isDone)).length+pins.filter(t=>t.complete).length} / ${todayGroups.length+pins.length} 已完成`));panel.append(todayHead);root.append(panel);
  const pinnedHost=E('div',null,'wk-pins');panel.append(pinnedHost);const {pinnedStudent}=await import('./pinned-tasks.mjs?v=goal-links-1206');if(!active())return;await pinnedStudent({api,host:pinnedHost,active,start,drawTask,data:{...pinData,tasks:pins.filter(t=>!t.complete)},onRefresh:refresh});if(!active())return;
- if(todayItems.some(i=>!isDone(i)))panel.append(...todayItems.filter(i=>!isDone(i)).map(i=>drawTask(i)));else if(!pins.some(t=>!t.complete))panel.append(E('p','今天暂无任务','wk-empty'));
- const pastRows=data.items.filter(i=>i.date<data.today&&!isDone(i)&&!pinTargets.has(i.target)).map(i=>({date:i.date,item:i,make:()=>drawTask(i)}));
+ const pendingGroups=todayGroups.map(group=>group.filter(i=>!isDone(i))).filter(group=>group.length);
+ if(pendingGroups.length)panel.append(...pendingGroups.map(drawGroup));else if(!pins.some(t=>!t.complete))panel.append(E('p','今天暂无任务','wk-empty'));
+ const pastRows=groupHandbooks(data.items.filter(i=>i.date<data.today&&!isDone(i)&&!pinTargets.has(i.target))).map(group=>({date:group[0].date,item:group[0],make:()=>drawGroup(group)}));
  const future=data.items.filter(i=>i.date>data.today&&i.kind==='vocabulary'&&i.done<i.total&&!pinTargets.has(i.target)),advance=E('details',null,'wk-details wk-advance');advance.append(E('summary',`提前学习 · ${future.length} 项可提前`));for(const i of future)advance.append(drawTask(i));advance.append(E('p','仅学习任务可提前；复习和检查测试在安排日期当天开放，逾期可补做。','wk-empty'));root.append(advance);
  const history=()=>api('/rest/v1/rpc/rw_form_cards','POST',{p_action:'list',p:{history:'completed'}});
  const oralDates=[...new Set(data.oral_dates||[])].filter(d=>d<=data.today);
