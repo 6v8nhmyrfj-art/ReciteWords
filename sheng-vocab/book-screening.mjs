@@ -4,7 +4,7 @@ import {screeningPhonetic} from './screening-phonetics.mjs';
 import {shortBookTitle} from './book-label.mjs?v=compact-labels-20261129';
 import {partOfSpeech} from './word-context.mjs';
 export async function bookScreening({api,book,onLearn,onClose,indices,finishLabel}){
- if(!document.getElementById('book-screening-css')){const l=document.createElement('link');l.id='book-screening-css';l.rel='stylesheet';l.href='./book-screening.css?v=screen-next-1202';document.head.append(l)}
+ if(!document.getElementById('book-screening-css')){const l=document.createElement('link');l.id='book-screening-css';l.rel='stylesheet';l.href='./book-screening.css?v=screen-back-1209';document.head.append(l)}
  const call=(action,extra={})=>api('/rest/v1/rpc/rw_screen_book','POST',{p_action:action,p_library:book.id,...extra});
  const writing=book.words[0]?.screen_direction==="zh-en";
  const data=await call('list'),matches=r=>book.words[r.index]?.en===r.word&&book.words[r.index]?.zh===r.meaning;
@@ -15,7 +15,24 @@ export async function bookScreening({api,book,onLearn,onClose,indices,finishLabe
  const d=E('dialog',null,'bs-dialog');d.setAttribute('aria-label','筛选陌生单词');document.body.append(d);
  const close=(notify=true)=>{closed=true;if(writing)quiet();d.close();d.remove();if(notify)onClose?.()};d.addEventListener('cancel',e=>{e.preventDefault();close()});
  const button=(label,fn,cls)=>{const b=E('button',label,cls);b.type='button';b.onclick=fn;return b};
- function render(){if(closed)return;d.replaceChildren();const head=E('header',null,'bs-head');head.append(button('‹',()=>close(),'bs-back'),E('h1',writing?'中翻英筛词':'筛选陌生单词'),E('small',`${Math.min(decisions.size+1,scope.length)} / ${scope.length}`));d.append(head,E('p',shortBookTitle(book),'bs-book'));
+ function render(status=''){if(closed)return;d.replaceChildren();const head=E('header',null,'bs-head');
+ const exit=button('‹',()=>close(),'bs-back');exit.setAttribute('aria-label','退出筛词');
+ const prior=button(revealed?'↶ 重选本词':'← 上一词',goBack,'bs-prior');
+ prior.disabled=cursor===0&&!revealed;
+ head.append(exit,E('h1',writing?'中翻英筛词':'筛选陌生单词'),prior);
+ const info=E('div',null,'bs-bookline');info.append(E('p',shortBookTitle(book),'bs-book'),E('small',`${cursor<queue.length?scope.indexOf(queue[cursor])+1:scope.length} / ${scope.length}`));
+ d.append(head,info);
+ let savedPreview=false;
+ function goBack(){
+  if(busy)return;
+  if(writing)quiet();
+  if(revealed||savedPreview){revealed=null;render(savedPreview?'请重新选择本词':'已收起释义，请重新选择');return}
+  if(!cursor)return;
+  cursor--;
+  const previous=decisions.get(queue[cursor]);
+  const label=previous===undefined?'请重新选择':previous?'上次选了「认识」，可重新选择':'上次选了「不认识」，可重新选择';
+  render(label);
+ }
  const bar=E('progress');bar.max=scope.length;bar.value=decisions.size;d.append(bar);const known=[...decisions.values()].filter(Boolean).length;
  d.append(E('p',screeningStats(decisions.size,scope.length,known),'bs-counts'));
  const card=E('section',null,'bs-card');d.append(card);
@@ -32,9 +49,9 @@ export async function bookScreening({api,book,onLearn,onClose,indices,finishLabe
   card.append(E('p',[pos,w.zh].filter(Boolean).join('　')));
  }
  if(writing&&revealed)flip();
- const message=E('p',null,'bs-message');message.setAttribute('role','status');d.append(message);
+ const message=E('p',status,'bs-message');message.setAttribute('role','status');d.append(message);
  const actions=E('div',null,'bs-actions');const yes=button(revealed?'和我想的一样':writing?'我想到了':'认识',()=>answer(true),'bs-yes'),no=button(writing?(revealed?'没想对':'想不起来'):'不认识',()=>answer(false),'bs-no');if(writing)actions.append(no,yes);else actions.append(yes,no);d.append(actions,E('p','确认熟悉后，学习任务会跳过；测试仍会出现。','bs-foot'));
- async function answer(known){if(busy)return;busy=true;yes.disabled=no.disabled=true;message.textContent='正在保存…';
+ async function answer(known){if(busy)return;busy=true;prior.disabled=yes.disabled=no.disabled=true;message.textContent='正在保存…';
  try{
   if(writing&&(!known||!revealed)){flip();readEnglish()}
   if(known&&!revealed){
@@ -43,20 +60,23 @@ export async function bookScreening({api,book,onLearn,onClose,indices,finishLabe
   }else{
    await call(known?'confirm':'unknown',{p_index:index,p_token:known?revealed.token:null});
    if(closed)return;
+   const changed=decisions.has(index)&&decisions.get(index)!==known;
    decisions.set(index,known);
    if(writing&&!known){
     const next=button('下一个',()=>{quiet();cursor++;revealed=null;render()},'bs-next');
-    actions.replaceChildren(next);message.textContent='已加入待学词';
+    savedPreview=true;prior.textContent='↶ 重选本词';prior.disabled=false;
+    actions.replaceChildren(next);message.textContent=changed?'已修改，筛选统计已更新':'已加入待学词';
     bar.value=decisions.size;
     const count=[...decisions.values()].filter(Boolean).length;
     d.querySelector('.bs-counts').textContent=screeningStats(decisions.size,scope.length,count);
     return
    }
    if(writing)quiet();cursor++;revealed=null;
+   render(changed?'已修改，筛选统计已更新':'');return;
   }
   render()
  }
- catch(e){message.textContent=e.message||'未保存成功，请重试';yes.disabled=no.disabled=false;if(writing&&!revealed){yes.disabled=true;no.textContent='重试保存';no.onclick=()=>answer(known)}}finally{busy=false}}
+ catch(e){message.textContent=e.message||'未保存成功，请重试';yes.disabled=no.disabled=false;prior.disabled=cursor===0&&!revealed;if(writing&&!revealed){yes.disabled=true;no.textContent='重试保存';no.onclick=()=>answer(known)}}finally{busy=false}}
  }
  render();d.showModal();
 }

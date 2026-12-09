@@ -2,3 +2,8 @@
 
 .bs-card .bs-spoken{color:#184f93;background:transparent;font-weight:700;max-width:100%;padding:6px}
 .bs-actions .bs-next{grid-column:1/-1;color:#ad2b38;background:#ffe9ec}
+
+.bs-head h1{flex:1;font-size:clamp(15px,4.6vw,19px)}
+.bs-dialog .bs-prior{flex-shrink:0;min-height:44px;padding:0 10px;border:1px solid #c8ddf4;border-radius:11px;background:#e8f2ff;color:#205d9e;font-size:13px;white-space:nowrap}
+.bs-bookline{display:flex;justify-content:space-between;align-items:center;gap:8px;color:#526f8b}
+.bs-bookline small{white-space:nowrap;font-size:12px}
