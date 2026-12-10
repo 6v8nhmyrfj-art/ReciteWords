@@ -1,6 +1,6 @@
 import {distinctScreenings,downloadCombinedScreening} from './screening-list.mjs?v=combined-1210';
 import {screeningStats} from './screening-stats.mjs';
-import {taskHistory} from './teacher-task-history.mjs';
+import {taskHistory} from './teacher-task-history.mjs?v=self-vocab-1210';
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n};
 export function studentWeek(s,today){
  const tasks=[...s.items.map(i=>({...i,label:i.kind==='form'?i.title:({vocabulary:'学习',review:'复习',transform:'词形转换',test:'单词测试'})[i.kind]+' · '+i.title,unit:'条'})),...s.oral.map(i=>({...i,label:'每日口头抽查',unit:'轮'}))];

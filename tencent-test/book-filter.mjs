@@ -1,5 +1,5 @@
 const E=(tag,text)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;return n};
-export function classifyBook(b){const text=[b.title,b.book].filter(Boolean).join(' ');return {grade:(b.grade==='通用类'?'通用':b.grade)||text.match(/[七八九]年级/)?.[0]||'通用',purpose:/完[型形]/.test(text)?'完型':b.category==='writing'||/写作|作文/.test(text)?'写作':'阅读'}}
+export function classifyBook(b){const text=[b.title,b.book].filter(Boolean).join(' ');return {grade:(b.grade==='通用类'?'通用':b.grade)||text.match(/[七八九]年级/)?.[0]||'通用',purpose:/完[型形]|基础突破词汇手册|进阶提升词汇手册|高分冲刺词汇手册/.test(text)?'完型':b.category==='writing'||/写作|作文/.test(text)?'写作':'阅读'}}
 export function bookFilter({items,container,state={},preferredGrade,render}){
  if(!document.getElementById('book-filter-css')){const l=E('link');l.id='book-filter-css';l.rel='stylesheet';l.href='./book-filter.css?v=book-filter-20261122';document.head.append(l)}
  const root=E('div');root.className='bf-root';container.append(root);

@@ -38,7 +38,7 @@ export function taskHistory(api,student,calendar) {
     states.append(button(name,()=>{status=name;draw()}));
   }
   function mark(group,value){for(const b of group.children)b.setAttribute('aria-pressed',b.textContent===value)}
-  d.append(node('small',student.cohort+' · 按计划日期筛选'),periods,dates,summary,states,list);
+  d.append(button('自主词汇测试',async()=>{const {teacherSelfVocab}=await import('./teacher-self-vocab.mjs?v=self-vocab-1210');await teacherSelfVocab(api,student)}),node('small',student.cohort+' · 按计划日期筛选'),periods,dates,summary,states,list);
   function draw(){
     mark(states,status);list.replaceChildren();
     const done=rows.filter(complete).length;

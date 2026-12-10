@@ -3,23 +3,23 @@ import {speak,quiet} from './reading-audio.mjs';
 import {screeningPhonetic} from './screening-phonetics.mjs';
 import {shortBookTitle} from './book-label.mjs?v=compact-labels-20261129';
 import {partOfSpeech} from './word-context.mjs';
-export async function bookScreening({api,book,onLearn,onClose,indices,finishLabel}){
+export async function bookScreening({api,book,onLearn,onClose,indices,finishLabel,assessment}){
  if(!document.getElementById('book-screening-css')){const l=document.createElement('link');l.id='book-screening-css';l.rel='stylesheet';l.href='./book-screening.css?v=screen-back-1209';document.head.append(l)}
- const call=(action,extra={})=>api('/rest/v1/rpc/rw_screen_book','POST',{p_action:action,p_library:book.id,...extra});
+ const call=assessment?.call||((action,extra={})=>api('/rest/v1/rpc/rw_screen_book','POST',{p_action:action,p_library:book.id,...extra}));
  const writing=book.words[0]?.screen_direction==="zh-en";
  const data=await call('list'),matches=r=>book.words[r.index]?.en===r.word&&book.words[r.index]?.zh===r.meaning;
  const scope=indices??book.words.map((_,i)=>i),allowed=new Set(scope);
  const decisions=new Map(data.rows.filter(r=>allowed.has(r.index)&&r.decided&&matches(r)).map(r=>[r.index,r.familiar]));
  const queue=scope.filter(i=>!decisions.has(i));let cursor=0,revealed=null,busy=false,closed=false;
  const E=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n};
- const d=E('dialog',null,'bs-dialog');d.setAttribute('aria-label','筛选陌生单词');document.body.append(d);
+ const d=E('dialog',null,'bs-dialog');d.setAttribute('aria-label',assessment?'自主词汇测试':'筛选陌生单词');document.body.append(d);
  const close=(notify=true)=>{closed=true;if(writing)quiet();d.close();d.remove();if(notify)onClose?.()};d.addEventListener('cancel',e=>{e.preventDefault();close()});
  const button=(label,fn,cls)=>{const b=E('button',label,cls);b.type='button';b.onclick=fn;return b};
  function render(status=''){if(closed)return;d.replaceChildren();const head=E('header',null,'bs-head');
  const exit=button('‹',()=>close(),'bs-back');exit.setAttribute('aria-label','退出筛词');
  const prior=button(revealed?'↶ 重选本词':'← 上一词',goBack,'bs-prior');
  prior.disabled=cursor===0&&!revealed;
- head.append(exit,E('h1',writing?'中翻英筛词':'筛选陌生单词'),prior);
+ head.append(exit,E('h1',assessment?'自主词汇测试':writing?'中翻英筛词':'筛选陌生单词'),prior);
  const info=E('div',null,'bs-bookline');info.append(E('p',shortBookTitle(book),'bs-book'),E('small',`${cursor<queue.length?scope.indexOf(queue[cursor])+1:scope.length} / ${scope.length}`));
  d.append(head,info);
  let savedPreview=false;
@@ -36,7 +36,18 @@ export async function bookScreening({api,book,onLearn,onClose,indices,finishLabe
  const bar=E('progress');bar.max=scope.length;bar.value=decisions.size;d.append(bar);const known=[...decisions.values()].filter(Boolean).length;
  d.append(E('p',screeningStats(decisions.size,scope.length,known),'bs-counts'));
  const card=E('section',null,'bs-card');d.append(card);
- if(cursor>=queue.length){card.append(E('h2','本轮筛选完成'),E('p',`熟悉 ${known} 个，待学 ${scope.length-known} 个`),E('small','熟悉只影响学习作业，不抵扣测试。'));d.append(button(finishLabel||'开始学习',()=>{close(false);onLearn?.()},'bs-learn'),button('重新筛选本书',()=>{queue.splice(0,queue.length,...scope);cursor=0;revealed=null;render()},'bs-again'));return}
+ if(cursor>=queue.length){
+  card.append(E('h2',assessment?'本轮测试完成':'本轮筛选完成'),E('p',`熟悉 ${known} 个，待学 ${scope.length-known} 个`));
+  if(assessment){
+   const message=E('p',null,'bs-message'),finish=button('保存并查看结果',async()=>{
+    if(busy)return;busy=true;finish.disabled=prior.disabled=true;
+    try{const result=await assessment.finish();close(false);assessment.onResult(result)}
+    catch(error){message.textContent=error.message||'保存失败，请重试';finish.disabled=false;prior.disabled=cursor===0}
+    finally{busy=false}
+   },'bs-learn');d.append(message,finish);return;
+  }
+  card.append(E('small','熟悉只影响学习作业，不抵扣测试。'));d.append(button(finishLabel||'开始学习',()=>{close(false);onLearn?.()},'bs-learn'),button('重新筛选本书',()=>{queue.splice(0,queue.length,...scope);cursor=0;revealed=null;render()},'bs-again'));return
+ }
  const index=queue[cursor],w=book.words[index];card.append(E('h2',writing?w.zh:w.en,'bs-word'));const pos=partOfSpeech(w);if(pos)card.append(E('small',pos,'bs-pos'));
  if(revealed){const meaning=E('div',null,'bs-meaning');meaning.append(E('strong',writing?w.en:revealed.meaning),E('small',writing?'和你想的英文一样吗？':'和你刚才想的意思一样吗？'));card.append(meaning)}else card.append(E('p',writing?'先在心里想出英文':'先在心里想一想它的意思','bs-hint'));
  function readEnglish(){speak([w.en.replace(/\bsb\./gi,'somebody').replace(/\bsth\./gi,'something')])}
@@ -50,7 +61,7 @@ export async function bookScreening({api,book,onLearn,onClose,indices,finishLabe
  }
  if(writing&&revealed)flip();
  const message=E('p',status,'bs-message');message.setAttribute('role','status');d.append(message);
- const actions=E('div',null,'bs-actions');const yes=button(revealed?'和我想的一样':writing?'我想到了':'认识',()=>answer(true),'bs-yes'),no=button(writing?(revealed?'没想对':'想不起来'):'不认识',()=>answer(false),'bs-no');if(writing)actions.append(no,yes);else actions.append(yes,no);d.append(actions,E('p','确认熟悉后，学习任务会跳过；测试仍会出现。','bs-foot'));
+ const actions=E('div',null,'bs-actions');const yes=button(revealed?'和我想的一样':writing?'我想到了':'认识',()=>answer(true),'bs-yes'),no=button(writing?(revealed?'没想对':'想不起来'):'不认识',()=>answer(false),'bs-no');if(writing)actions.append(no,yes);else actions.append(yes,no);d.append(actions,E('p',assessment?'核对词义后如实确认，本次结果单独记录。':'确认熟悉后，学习任务会跳过；测试仍会出现。','bs-foot'));
  async function answer(known){if(busy)return;busy=true;prior.disabled=yes.disabled=no.disabled=true;message.textContent='正在保存…';
  try{
   if(writing&&(!known||!revealed)){flip();readEnglish()}
