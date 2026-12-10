@@ -11,3 +11,24 @@ body.weekly-page>main{min-height:0;padding-bottom:calc(66px + env(safe-area-inse
 .wk-hero .wk-goal-link{display:block;width:100%;background:transparent;color:inherit;border:0;text-align:left;font:inherit;margin:0;padding:5px 0;cursor:pointer}.wk-goal-link:focus-visible{outline:2px solid white}
 
 .wk-root .wk-inbox-entry{display:block;width:100%;padding:13px 15px;margin:9px 0;text-align:left;border:1px solid #cbdcea;border-radius:13px;background:white;color:#275174;font-weight:600}.wk-root .wk-overdue{background:#fff2df;color:#834313;border-color:#e7b575}.wk-inbox{width:min(410px,92vw);box-sizing:border-box}.wk-inbox-list{max-height:55vh;overflow-y:auto;overscroll-behavior:contain}.wk-inbox-list.wk-three{max-height:min(204px,49vh)}.wk-three .wk-task{box-sizing:border-box;height:68px;width:100%;margin:0;display:flex;align-items:center;gap:6px;text-align:left}.wk-three .wk-text{flex:1;min-width:0}.wk-three .wk-text>*{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wk-record{display:block;width:100%;text-align:left;padding:12px;margin:0;border:0;border-bottom:1px solid #dae6f0;background:white}.wk-periods{margin:8px 0}.wk-periods [aria-pressed=true]{background:#dcecff;color:#125798}
+
+/* Makeup inbox: approved white cards, real pinned tasks alone use red. */
+.wk-inbox.wk-makeup{width:min(430px,94vw);padding:16px;background:#fff;color:#193859}
+.wk-makeup>.wk-between{margin-bottom:14px}
+.wk-makeup>.wk-between button{min-height:44px;background:#fff;border:1px solid #cbdff4;color:#193859;font:inherit;padding:7px 12px;flex-shrink:0}
+.wk-makeup .wk-inbox-list.wk-three{display:grid;gap:7px;padding-right:3px;max-height:min(242px,48dvh);scrollbar-width:thin}
+.wk-makeup .wk-three .wk-task{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:8px;height:76px;min-height:76px;width:100%;padding:10px;background:#fff;border:1px solid #dce7f2;border-radius:9px;color:#193859;font:inherit;text-align:left}
+.wk-makeup .wk-three .wk-check{width:18px;height:18px;box-sizing:border-box;border:1.5px solid #b6cce4;border-radius:5px}
+.wk-makeup .wk-text strong{font-size:14px;line-height:1.4;font-weight:600}
+.wk-makeup .wk-text small{font-size:12px;color:#67819b;margin-top:4px}
+.wk-makeup .wk-action{font-size:12px;color:#246bc2}
+.wk-makeup .wk-three .wk-important{background:#fff7f7;border-color:#efc0c4}
+.wk-makeup .wk-important .wk-check{border-color:#d98991}
+.wk-makeup .wk-important-tag{font-style:normal;font-size:11px;line-height:1.45;padding:2px 5px;border-radius:5px;background:#fce4e7;color:#b83447;vertical-align:1px}
+.wk-makeup .wk-important .wk-action{color:#b83447}
+.wk-makeup .wk-makeup-footer{margin:10px 0 0;text-align:center;color:#67819b;font-size:12px}
+@media(max-width:350px){.wk-inbox.wk-makeup{padding:12px}.wk-makeup .wk-three .wk-task{padding:8px;gap:6px}.wk-makeup .wk-text small{font-size:11px}}
+.wk-makeup .wk-text small{display:flex;align-items:baseline}
+.wk-makeup-book{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.wk-makeup-date{flex-shrink:0;white-space:nowrap}
+.wk-editor.wk-makeup>.wk-between>button{background:#fff;color:#193859;border:1px solid #cbdff4}

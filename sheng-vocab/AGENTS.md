@@ -24,6 +24,6 @@
 - Main-site databases are live student records. Back up before data migrations,
   compare source/target deltas, and verify row-level access and preservation.
 
-- 每次布置、改期、撤回或自动生成学生任务，都按 [布置任务与教学概览核对标准](docs/TASK-PUBLICATION.md) 核对学生端和教师教学概览，核对通过后再报告完成。
-- 每次给用户的最终回复都逐项列出本轮及仍在进行的已安排任务，明确已完成、待办、需要用户处理的事项。
+- 每次布置、改期、撤回或自动生成学生任务，都必须先阅读 [布置任务与自动同步标准](docs/TASK-PUBLICATION.md)（发布前计划、发布后对账），核对学生端和教师教学概览通过后再报告完成。
+- 每次对话按 [对话协作与任务进度汇报标准](docs/CONVERSATION-STANDARD.md) 执行；最终回复逐项列出本轮及仍在进行的已安排任务，明确已完成、待办、需要用户处理的事项。明确的新长期规则同时维护仓库标准和对应 Google Drive 文档。
 - 每次布置任务时同步对应班级的有效测试学生任务，确保测试账号能够实际试做并排除在真实学生成绩统计之外。

@@ -2,7 +2,7 @@ import {shortBookTitle,bookDescription,shortInstructions} from './book-label.mjs
 const E=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n};
 const labels={vocabulary:'词汇学习',review:'巩固复习',transform:'词形转换',test:'单词测试'};
 export function weeklySummary(data){const targets=data.targets.map(t=>{const items=data.items.filter(i=>i.target===t.id),total=items.reduce((s,i)=>s+i.total,0),done=items.reduce((s,i)=>s+Math.min(i.done,i.total),0);return {...t,total,done,percent:total?Math.floor(100*done/total):100}});const ids=new Set(targets.map(t=>t.id)),current=data.items.filter(i=>ids.has(i.target));return {targets,total:current.length,done:current.filter(i=>i.done>=i.total).length,days:new Set(current.map(i=>i.date)).size,vocabulary:targets.filter(t=>t.kind==='vocabulary').reduce((s,t)=>s+t.total,0),transform:targets.filter(t=>t.kind==='transform').reduce((s,t)=>s+t.total,0)}}
-function css(){if(document.getElementById('weekly-css'))return;const l=E('link');l.id='weekly-css';l.rel='stylesheet';l.href='./weekly.css?v=task-inbox-1206';document.head.append(l)}
+function css(){if(document.getElementById('weekly-css'))return;const l=E('link');l.id='weekly-css';l.rel='stylesheet';l.href='./weekly.css?v=makeup-cards-1210';document.head.append(l)}
 export async function weeklyStudent({api,app,button,active,refresh,start}){
  css();const [week,pinData,formResponse]=await Promise.all([api('/rest/v1/rpc/rw_weekly','POST',{p_action:'list',p_payload:{}}),api('/rest/v1/rpc/rw_pinned','POST',{p_action:'list',p_payload:{}}),api('/rest/v1/rpc/rw_form_cards','POST',{p_action:'list',p:{upcoming:true,book_goals:true}})]);if(!active())return;
  const forms=formResponse.filter(f=>!f.book_goal),bookGoals=formResponse.filter(f=>f.book_goal);
@@ -113,20 +113,37 @@ export async function weeklyStudent({api,app,button,active,refresh,start}){
  const pinnedHost=E('div',null,'wk-pins');panel.append(pinnedHost);const {pinnedStudent}=await import('./pinned-tasks.mjs?v=goal-links-1206');if(!active())return;await pinnedStudent({api,host:pinnedHost,active,start,drawTask,data:{...pinData,tasks:pins.filter(t=>!t.complete)},onRefresh:refresh});if(!active())return;
  const pendingGroups=todayGroups.map(group=>group.filter(i=>!isDone(i))).filter(group=>group.length);
  if(pendingGroups.length)panel.append(...pendingGroups.map(drawGroup));else if(!pins.some(t=>!t.complete))panel.append(E('p','今天暂无任务','wk-empty'));
- const pastRows=groupHandbooks(data.items.filter(i=>i.date<data.today&&!isDone(i)&&!pinTargets.has(i.target))).map(group=>({date:group[0].date,item:group[0],make:()=>drawGroup(group)}));
+ // Use the task's actual pin, not its book or subject, to determine importance.
+ const pastRows=groupHandbooks(data.items.filter(i=>i.date<data.today&&!isDone(i)&&!pinTargets.has(i.target))).map(group=>({date:group.map(i=>i.date).sort()[0],item:group[0],make:()=>drawGroup(group)}));
+ for(const pin of pins.filter(t=>!t.complete)){
+  if(pin.kind==='weekly'){
+   for(const i of data.items.filter(i=>i.target===pin.target&&i.date<data.today&&!isDone(i)))pastRows.push({date:i.date,item:i,important:true,make:()=>drawTask(i)});
+  }else if(pin.kind==='screening'&&pin.starts_on&&pin.starts_on<data.today&&pin.done<pin.total){
+   const title=pin.library_title?shortBookTitle({title:pin.library_title,word_count:pin.total}):shortBookTitle({title:pin.title,word_count:pin.total});
+   pastRows.push({date:pin.starts_on,item:pin,important:true,make:()=>taskRow({title:'筛选陌生单词',subtitle:title,action:pin.done?'继续':'去完成',complete:false,onClick:()=>openPin(pin)})});
+  }
+ }
+
  const future=data.items.filter(i=>i.date>data.today&&i.kind==='vocabulary'&&i.done<i.total&&!pinTargets.has(i.target)),advance=E('details',null,'wk-details wk-advance');advance.append(E('summary',`提前学习 · ${future.length} 项可提前`));for(const i of future)advance.append(drawTask(i));advance.append(E('p','仅学习任务可提前；复习和检查测试在安排日期当天开放，逾期可补做。','wk-empty'));root.append(advance);
  const history=()=>api('/rest/v1/rpc/rw_form_cards','POST',{p_action:'list',p:{history:'completed'}});
  const oralDates=[...new Set(data.oral_dates||[])].filter(d=>d<=data.today);
  const completedOral=oralDates.length?(await history()).filter(t=>t.kind==='oral'):[];
  if(!active())return;
  for(const date of oralDates.filter(d=>!completedOral.some(t=>t.date===d))){
-  const make=()=>button('口头抽查 · '+date,async()=>{const {dailyOral}=await import('./daily-oral.mjs?v=oral-fix-20261127');await dailyOral(api,date,()=>{if(active())refresh()})},'wk-task');
+  const make=()=>taskRow({title:'口头抽查',subtitle:'每日抽查',action:'去完成',complete:false,onClick:async()=>{const {dailyOral}=await import('./daily-oral.mjs?v=oral-fix-20261127');await dailyOral(api,date,()=>{if(active())refresh()})}});
   if(date===data.today)panel.append(make());else pastRows.push({date,make});
  }
  function entry(text,fn,cls=''){return button(text,fn,'wk-inbox-entry '+cls)}
  const overdue=entry('补做任务　'+pastRows.length+' 项　›',()=>{
-  const {d,list}=popup('补做任务 · '+pastRows.length+' 项');list.classList.add('wk-three');
-  for(const r of pastRows.sort((a,b)=>a.date.localeCompare(b.date))){const row=r.make();row.setAttribute('aria-label',r.date+' '+row.textContent);row.prepend(E('small',r.date.slice(5)));row.addEventListener('click',event=>{
+  const {d,list}=popup('补做任务 · '+pastRows.length+' 项');d.classList.add('wk-makeup');list.classList.add('wk-three');list.setAttribute('role','region');list.setAttribute('aria-label','待补做任务列表');
+  for(const r of pastRows.sort((a,b)=>Number(!!b.important)-Number(!!a.important)||a.date.localeCompare(b.date))){
+   const row=r.make(),subtitle=row.querySelector('.wk-text small'),title=row.querySelector('.wk-text strong'),action=row.querySelector('.wk-action');
+   const date=r.date.split('-').slice(1).map(Number);
+   if(subtitle){const label=E('span',subtitle.textContent,'wk-makeup-book');subtitle.replaceChildren(label,E('span',' · '+date[0]+'月'+date[1]+'日','wk-makeup-date'))}
+   if(r.important){row.classList.add('wk-important');title?.prepend(E('em','重要','wk-important-tag'),' ')}
+   if(action)action.append(' ›');
+   row.title=row.textContent;row.setAttribute('aria-label',r.date+' '+row.textContent);
+   row.addEventListener('click',event=>{
     d.close();
     if(api.readOnly){
      event.stopImmediatePropagation();
@@ -136,7 +153,8 @@ export async function weeklyStudent({api,app,button,active,refresh,start}){
      detail.list.append(E('p','当前为教师只读查看。学生登录自己的账号后可以继续补做。'));
     }
    },{once:true,capture:true});list.append(row)}
-  if(!pastRows.length)list.append(E('p','没有待补任务'));
+  if(!pastRows.length)list.append(E('p','没有待补任务','wk-empty'));
+  if(pastRows.length>3)d.append(E('p','向下滑动查看其余任务　⌄','wk-makeup-footer'));
  },'wk-overdue');hero.after(overdue);
  function records(list,rows){
   list.replaceChildren();
