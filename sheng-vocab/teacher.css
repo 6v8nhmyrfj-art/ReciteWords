@@ -24,3 +24,11 @@
 .task-history .tw-head{position:sticky;top:0;background:white;z-index:1}
 
 #teacher-main .hero{flex-wrap:wrap}#teacher-main .hero details{margin:0;padding:4px;background:transparent}#teacher-main .hero details summary{cursor:pointer;color:#285d95;font-size:14px}
+
+.tw-combined{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;align-items:center;margin:14px 0 4px;padding:12px;background:#eaf3ff;border-radius:12px}
+.tw-combined-info strong{display:block;color:#1b5d9e;font-size:16px}
+.tw-combined-info small{display:block;color:#52718f;font-size:12px}
+.tw-dialog .tw-combined-download{margin:0;padding:10px 12px;min-height:44px;background:#1764c0;color:white;border:1px solid #1764c0;border-radius:10px;font-size:14px;font-weight:600}
+.tw-combined-status{grid-column:1/-1;color:#52718f;font-size:12px}
+.tw-combined-status:empty{display:none}
+@media(max-width:480px){.tw-combined{grid-template-columns:1fr}.tw-dialog .tw-combined-download{width:100%}}

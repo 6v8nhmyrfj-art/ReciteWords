@@ -1,12 +1,12 @@
 import {studentPortal} from './test-students.mjs?v=student-portal-20261129';
 import {shortBookTitle,bookDescription,shortInstructions} from './book-label.mjs?v=compact-labels-20261129';
 import {pinnedTeacher} from './pinned-tasks.mjs?v=weekly-layout-20261129';
-import {teacherWeekly} from './teacher-weekly.mjs?v=weekly-layout-20261129';
+import {teacherWeekly} from './teacher-weekly.mjs?v=combined-1210';
 import {classProgress,classRosterProgress} from './class-progress.mjs?v=class-modes-20261129';
 import {bookFilter} from './book-filter.mjs?v=common-books-20261122';
 import {parseVocabulary} from './vocabulary-import.mjs?v=mastery-20261106';
 export async function teacher(api,logout,enroll){
- const css=document.createElement('link');css.rel='stylesheet';css.href='./teacher.css?v=weekly-layout-20261129';document.head.append(css);
+ const css=document.createElement('link');css.rel='stylesheet';css.href='./teacher.css?v=combined-1210';document.head.append(css);
  const body=document.body,main=document.createElement('main');main.id='teacher-main';body.replaceChildren(main);
  const nav=document.createElement('nav'),v=document.createElement('div'),notice=document.createElement('p');notice.id='msg';notice.setAttribute('role','status');main.append(nav,notice,v);
  const tabs=['教学概览','班级与学生','我的词库','单词书','任务管理'];

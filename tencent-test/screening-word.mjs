@@ -21,7 +21,7 @@ function zip(parts){
 }
 const irregularPlurals = {child:'children',foot:'feet',tooth:'teeth',mouse:'mice',man:'men',woman:'women',person:'people',goose:'geese',ox:'oxen',sheep:'sheep',deer:'deer',fish:'fish',knife:'knives',life:'lives',leaf:'leaves',wolf:'wolves',half:'halves',shelf:'shelves',thief:'thieves',wife:'wives'};
 const escape=s=>String(s??'').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
-export function wordSheet(student,title,words,logo){
+export function wordSheet(student,title,words,logo,groups=null){
  const rel='http://schemas.openxmlformats.org/package/2006/relationships',o='http://schemas.openxmlformats.org/officeDocument/2006/relationships',w='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
  const blue='194A7F', slate='496176';
  const para=(s,{size=20,bold=false,color='172A3B',line=220,after=0,keep=false,breakBefore=false,tight=false,center=false}={})=>
@@ -47,17 +47,23 @@ export function wordSheet(student,title,words,logo){
  }
  const headings=row(['序号 · 单词 / IPA','中文释义','序号 · 单词 / IPA','中文释义'].map((label,i)=>cell(para(label,{size:19,bold:true,color:'FFFFFF',line:345,keep:true}),widths[i],blue)),true);
  const pages=[];
- for(let at=0;at<words.length;at+=50){
-  const slice=words.slice(at,at+50),split=Math.ceil(slice.length/2);
-  const rows=Array.from({length:split},(_,i)=>{
-   const fill=i%2?'FFFFFF':'EDF3F8';
-   return row([...cells(slice[i],0,fill),...cells(slice[i+split],2,fill)]);
-  });
-  const range=slice.length===1?seq(slice[0].n):seq(slice[0].n)+'—'+seq(slice.at(-1).n);
-  pages.push((at?para('',{breakBefore:true,size:2,line:20,keep:true}):'')+
-   para(student+'的'+title+'生词表',{size:42,bold:true,color:blue,line:500,after:65,keep:true,center:true})+
-   para('本页 '+range+'  |  共 '+slice.length+' 个生词',{size:19,color:slate,line:210,after:70,keep:true})+
-   table([headings,...rows],widths));
+ const sections=groups??[{title,words}];
+ const total=sections.reduce((sum,group)=>sum+group.words.length,0);
+ for(const group of sections){
+  for(let at=0;at<group.words.length;at+=50){
+   const slice=group.words.slice(at,at+50),split=Math.ceil(slice.length/2);
+   const rows=Array.from({length:split},(_,i)=>{
+    const fill=i%2?'FFFFFF':'EDF3F8';
+    return row([...cells(slice[i],0,fill),...cells(slice[i+split],2,fill)]);
+   });
+   const range=slice.length===1?seq(slice[0].n):seq(slice[0].n)+'—'+seq(slice.at(-1).n);
+   const heading=groups?para(group.title+'  ·  '+group.words.length+' 个生词',{size:26,bold:true,color:blue,line:300,after:25,keep:true}):'';
+   const caption=groups?'原书序号 '+range+'  |  本页 '+slice.length+' 词  |  全部 '+total+' 词':'本页 '+range+'  |  共 '+slice.length+' 个生词';
+   pages.push((pages.length?para('',{breakBefore:true,size:2,line:20,keep:true}):'')+
+    para(student+'的'+title+'生词表',{size:42,bold:true,color:blue,line:500,after:65,keep:true,center:true})+
+    heading+para(caption,{size:19,color:slate,line:210,after:70,keep:true})+
+    table([headings,...rows],widths));
+  }
  }
  const level=[['基础突破','Level 1'],['进阶提升','Level 2'],['高分冲刺','Level 3']].find(([name])=>title.includes(name));
  const footerLabel=['盛经天 Shane',...(level?[level[1],level[0]]:[title]),'生词表'].join(' · ');
@@ -70,10 +76,10 @@ export function wordSheet(student,title,words,logo){
  const doc='<w:document xmlns:w="'+w+'" xmlns:r="'+o+'" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><w:body>'+pages.join('')+'<w:sectPr><w:footerReference w:type="default" r:id="rFooter"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="620" w:bottom="690" w:footer="300" w:left="1000" w:right="1000"/></w:sectPr></w:body></w:document>';
  return zip({'[Content_Types].xml':'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'+(logo?'<Override PartName="/word/media/brandmark" ContentType="image/png"/>':'')+'<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>','_rels/.rels':'<Relationships xmlns="'+rel+'"><Relationship Id="r1" Type="'+o+'/officeDocument" Target="word/document.xml"/></Relationships>',...(logo?{'word/media/brandmark':logo,'word/_rels/footer1.xml.rels':'<Relationships xmlns="'+rel+'"><Relationship Id="rLogo" Type="'+o+'/image" Target="media/brandmark"/></Relationships>'}:{}),'word/footer1.xml':footer,'word/document.xml':doc,'word/_rels/document.xml.rels':'<Relationships xmlns="'+rel+'"><Relationship Id="r1" Type="'+o+'/styles" Target="styles.xml"/><Relationship Id="rFooter" Type="'+o+'/footer" Target="footer1.xml"/>'+'</Relationships>','word/styles.xml':'<w:styles xmlns:w="'+w+'"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Arial" w:eastAsia="宋体"/><w:sz w:val="22"/></w:rPr></w:rPrDefault></w:docDefaults><w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/><w:rPr><w:b/><w:color w:val="000000"/><w:sz w:val="36"/></w:rPr></w:style></w:styles>'});
 }
-export async function saveSheet(student,title,words){
+export async function saveSheet(student,title,words,groups=null){
  const response=await fetch(new URL('./assets/brand/apple-touch-icon.png',import.meta.url));
  if(!response.ok)throw Error('品牌标志加载失败，请重试');
  const logo=new Uint8Array(await response.arrayBuffer());
- const url=URL.createObjectURL(wordSheet(student,title,words,logo)),a=document.createElement('a');
- a.href=url;a.download=(student+'-'+title+'-生词复习单.docx').replace(/[/\\:*?"<>|]/g,'_');document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+ const url=URL.createObjectURL(wordSheet(student,title,words,logo,groups)),a=document.createElement('a');
+ a.href=url;a.download=(groups?student+'的全部生词表.docx':student+'-'+title+'-生词复习单.docx').replace(/[/\\:*?"<>|]/g,'_');document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
 }

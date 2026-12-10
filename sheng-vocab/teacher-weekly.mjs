@@ -1,3 +1,4 @@
+import {distinctScreenings,downloadCombinedScreening} from './screening-list.mjs?v=combined-1210';
 import {screeningStats} from './screening-stats.mjs';
 import {taskHistory} from './teacher-task-history.mjs';
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n};
@@ -25,9 +26,28 @@ export async function teacherWeekly(api,host,{cohort='',onStudent}={}){
  const pinStatus=t=>t.complete?'✓ 已完成':t.total>0?(t.done?Math.floor(t.done*100/t.total)+'%':'未开始'):t.kind==='note'?'仅提醒':'待核验';
  function pinDetail(s,tasks){
   const d=el('dialog',null,'tw-dialog'),head=el('div',null,'tw-head');head.append(el('h2',s.name+' · 重要任务 '+tasks.length+' 项'),button('关闭',()=>d.close()));d.append(head);
+  const screenings=distinctScreenings(tasks);
+  if(screenings.length){
+   const summary=el('div',null,'tw-combined'),info=el('div',null,'tw-combined-info');
+   const count=el('strong','全部生词 '+screenings.reduce((sum,t)=>sum+Math.max(0,(t.done||0)-(t.familiar||0)),0)+' 个');
+   const books=el('small','共 '+screenings.length+' 本词书'),status=el('small',null,'tw-combined-status');
+   status.setAttribute('role','status');
+   info.append(count,books);
+   const download=button('下载全部生词单（Word）',async()=>{
+    download.disabled=true;status.textContent='正在汇总生词…';
+    try{
+     const result=await downloadCombinedScreening(api,s,screenings);
+     count.textContent='全部生词 '+result.total+' 个';books.textContent='共 '+result.books+' 本词书';
+     status.textContent=result.total?'Word 生词表已生成':'暂无已标记的不熟悉词汇';
+    }catch(e){status.textContent='下载失败：'+(e.message||'请重试')}
+    finally{download.disabled=false}
+   });
+   download.className='tw-combined-download';
+   summary.append(info,download,status);d.append(summary);
+  }
   for(const t of tasks){const item=el('div',null,'tw-detail-row');item.append(el('strong',t.title));
    if(t.total!=null)item.append(el('small',t.kind==='screening'?screeningStats(t.done,t.total,t.familiar):'已完成 '+t.done+' / '+t.total));
-   if(t.kind==='screening')item.append(button('查看已筛选、待筛选',async()=>{const {screeningList}=await import('./screening-list.mjs');await screeningList(api,t,s.id)}));
+   if(t.kind==='screening')item.append(button('查看已筛选、待筛选',async()=>{const {screeningList}=await import('./screening-list.mjs?v=combined-1210');await screeningList(api,t,s.id)}));
    d.append(item);
   }
   d.addEventListener('close',()=>d.remove());document.body.append(d);d.showModal();
