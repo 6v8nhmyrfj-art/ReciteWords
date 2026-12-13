@@ -86,13 +86,22 @@ export async function groupStudy({t,basic,mode,api,me,app,E,button,mix,active,ba
    },'primary');input.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();confirm.click()}};card.append(input,confirm);return;
   }
   if(q)card.append(audible(q.sentence),E('p',q.translation));else card.append(E('p',r.w.zh),E('small','选择正确的英文'));
-  let locked=false;
+  let locked=false,correction=null;
+  const optionButtons=[];
   for(const opt of options(r)){
-   const b=button(opt.w.en,async()=>{if(locked||!active())return;locked=true;prepareChime();
-    state.answers.push({task:r.task,index:r.index,choice:opt.w.en});save();card.querySelectorAll('button').forEach(x=>x.disabled=true);feedback(b,norm(opt.w.en)===norm(r.w.en));
-    card.append(E('small','本机已记录 · 本批结束后保存'));
-    await new Promise(resolve=>setTimeout(resolve,180));if(active())quiz();
-   },'option');card.append(b)
+   const b=button(opt.w.en,async()=>{
+    if(!active())return;
+    if(locked){if(b===correction){correction=null;quiet();quiz()}return}
+    locked=true;prepareChime();
+    const ok=norm(opt.w.en)===norm(r.w.en);
+    state.answers.push({task:r.task,index:r.index,choice:opt.w.en});save();optionButtons.forEach(x=>x.disabled=true);feedback(b,ok);
+    if(ok){card.append(E('small','本机已记录 · 本批结束后保存'));await new Promise(resolve=>setTimeout(resolve,180));if(active())quiz();return}
+    const right=optionButtons.find(x=>norm(x.dataset.answer)===norm(r.w.en));if(!right){locked=false;return quiz()}
+    right.classList.add('right');right.style.background='#e0f5e8';right.style.borderColor='#9fd6b5';right.style.color='#197443';right.disabled=false;correction=right;
+    const ex=example(r.w);card.append(E('p','正确答案：'+r.w.en+' · '+r.w.zh,'wf-ok'));
+    if(ex?.en)card.append(audible(ex.en));if(ex?.zh&&ex.zh!==q?.translation)card.append(E('p',ex.zh));
+    card.append(E('small','看清例句后，点击绿色正确选项继续'));speak([r.w.en]);
+   },'option');b.dataset.answer=opt.w.en;optionButtons.push(b);card.append(b)
   }
  }
  async function submit(){

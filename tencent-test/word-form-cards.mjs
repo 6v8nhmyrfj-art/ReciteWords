@@ -1,6 +1,10 @@
 import {screeningPhonetic} from './screening-phonetics.mjs';
 import {audible,speak,quiet} from './reading-audio.mjs';
 import {contexts} from './word-context.mjs';
+import {muted} from './test-sound.mjs';
+let feedbackAudio;
+function prepareFeedbackSound(){if(muted())return;try{const AC=window.AudioContext||window.webkitAudioContext;if(AC){feedbackAudio??=new AC();if(feedbackAudio.state==='suspended')feedbackAudio.resume().catch(()=>{})}}catch{}}
+function correctChime(){if(muted()||feedbackAudio?.state!=='running')return;try{const o=feedbackAudio.createOscillator(),g=feedbackAudio.createGain(),t=feedbackAudio.currentTime;o.connect(g);g.connect(feedbackAudio.destination);o.frequency.value=880;g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(.07,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+.22);o.start();o.stop(t+.23)}catch{}}
 const bank=[
  ['stress','stressful','形容词','令人有压力的','Exam week can be _____.','stress'],
  ['happy','happiness','名词','幸福','The good news brought us _____.',''],
@@ -12,7 +16,7 @@ const bank=[
 function el(tag,text){const n=document.createElement(tag);if(text!=null)n.textContent=text;return n}
 function button(text,fn){const b=el('button',text);b.type='button';b.onclick=fn;return b}
 function dialog(label,full=false){
- if(!document.querySelector('#form-style')){const css=el('link');css.id='form-style';css.rel='stylesheet';css.href='./word-form-cards.css';document.head.append(css)}
+ if(!document.querySelector('#form-style')){const css=el('link');css.id='form-style';css.rel='stylesheet';css.href='./word-form-cards.css?v=correction-1213';document.head.append(css)}
  const d=el('dialog');d.className=full?'wf wf-full':'wf';d.setAttribute('aria-label',label);document.body.append(d);d.onclose=()=>d.remove();d.showModal();return d
 }
 const rpc=(api,action,p={})=>api('/rest/v1/rpc/rw_form_cards','POST',{p_action:action,p});
@@ -23,8 +27,8 @@ export async function studentForms(api,item,refresh,following=[]){
  const taskName=el('strong',label);header.append(button('‹ 班级任务',()=>d.close()),taskName,counter);form.append(header,bar,card,msg,send);d.append(form);msg.setAttribute('role','status');d.addEventListener('close',()=>{quiet();refresh()},{once:true});
  let current,input,passed=false,pending,busy=false;
  async function load(){
-  current=null;send.hidden=false;send.disabled=true;taskName.textContent=item.cycle?item.title:label;
-  try{current=await rpc(api,'open',{task:item.id,entry:'guided'});passed=false;pending=null;msg.textContent='';card.replaceChildren();if(current.blocked){
+  current=null;card.classList.remove('wf-cloze');send.hidden=false;send.disabled=true;taskName.textContent=item.cycle?item.title:label;
+  try{current=await rpc(api,'open',{task:item.id,entry:'guided'});passed=false;pending=null;msg.textContent='';msg.className='';card.replaceChildren();if(current.blocked){
     counter.textContent='待解锁';card.append(el('h2','先完成本书的学习任务'),el('p','还有 '+current.remaining+' 项未完成。完成后即可进入周测。'));send.textContent='去完成：'+current.next.title;return
    }
    if(current.screen){
@@ -35,27 +39,48 @@ export async function studentForms(api,item,refresh,following=[]){
    counter.textContent=idx==null?'已完成':(idx+1)+' / '+total;
    if(idx==null){card.append(el('h2',current.exam?(first===total?'100 分 · 本书已达标':'本轮完成 · 下周继续'):'✓ 全部完成'),el('p',total?'首次答对 '+first+' / '+(current.original??total)+' 题':'本日没有需要重学的词'));send.textContent='返回班级任务'}
    else if(q.mode==='cloze'){
-    const line=q.example||contexts.get(q.base.toLowerCase())?.en;
+    const context=contexts.get(q.base.toLowerCase()),line=q.example||context?.en;
+    card.classList.add('wf-cloze');
     card.append(el('small',[q.phase,q.pos].filter(Boolean).join(' · ')||'完形复习'),audible(q.base,'wf-word'));
-    if(q.study){const ipa=screeningPhonetic({en:q.base,phonetic:q.phonetic});if(ipa)card.append(el('small',ipa));if(d.open)speak([q.base]);}
+    const ipa=screeningPhonetic({en:q.base,phonetic:q.phonetic});if(ipa)card.append(el('small',ipa));
+    if(q.study&&d.open)speak([q.base]);
     if(line)card.append(audible(line,'wf-example'));
     const options=el('div');options.className='wf-options';send.hidden=true;
-    let request;
+    const feedback=el('div');feedback.className='wf-feedback';feedback.setAttribute('role','status');card.append(options,feedback);
+    let request,confirmation=null;
+    const mark=(b,cls,sign)=>{b.classList.add(cls);b.querySelector('.wf-mark').textContent=sign};
+    async function next(){quiet();if(d.open)await load()}
     const choose=async(b,value)=>{
-     if(busy||!d.open)return;busy=true;
+     if(busy||!d.open)return;
+     // An acknowledged correction is not a second scored answer if the server already advanced.
+     if(confirmation){
+      if(b!==confirmation.button)return;
+      const advanced=confirmation.advance;confirmation=null;
+      if(advanced){busy=true;try{b.disabled=true;await next()}finally{busy=false}return}
+     }
+     busy=true;prepareFeedbackSound();
      request??={task:item.id,idx,id:crypto.randomUUID(),answer:value};
      for(const option of options.children)option.disabled=true;
      try{
-      const result=await rpc(api,'answer',request);request=null;
-      b.classList.add(result.ok?'right':'wrong');
-      msg.textContent=result.ok?'✓ 正确':result.advance?'正确释义：'+result.word:'再看一眼，重新选择';
-      if(result.ok||result.advance){await new Promise(resolve=>setTimeout(resolve,result.ok?400:850));if(d.open)await load()}
-      else for(const option of options.children)option.disabled=option.classList.contains('wrong');
-     }catch(error){msg.textContent='保存失败，点刚才的选项重试';b.disabled=false}
+      const result=await rpc(api,'answer',request);request=null;if(!d.open)return;msg.textContent='';
+      if(result.ok){
+       mark(b,'right','✓');feedback.replaceChildren(el('strong','✓ 正确'));feedback.className='wf-feedback wf-ok';
+       correctChime();await new Promise(resolve=>setTimeout(resolve,400));await next();return
+      }
+      mark(b,'wrong','×');const right=[...options.children].find(o=>o.dataset.value===result.word);
+      if(!right)throw Error('正确答案未匹配，请重新进入任务');
+      mark(right,'right','✓');right.disabled=false;
+      const correct=el('strong','正确答案：'+result.word);correct.className='wf-ok';
+      feedback.className='wf-feedback';feedback.replaceChildren(correct);
+      const translation=result.feedback_example===line?result.feedback_translation:(context?.en===line?context?.zh:null);
+      if(translation)feedback.append(el('p',translation));
+      if(result.feedback_example&&result.feedback_example!==line){feedback.append(audible(result.feedback_example,'wf-feedback-example'));if(result.feedback_translation)feedback.append(el('p',result.feedback_translation))}
+      const hint=el('small','看清例句后，点击绿色正确选项继续');hint.className='wf-correction-hint';feedback.append(hint);
+      confirmation={button:right,advance:result.advance===true};speak([q.base]);
+     }catch(error){msg.textContent=request?'保存失败，点刚才的选项重试':error.message;if(request)b.disabled=false;else{send.hidden=false;send.textContent='重新进入任务';passed=true}}
      finally{busy=false}
     };
-    for(const [i,value] of q.options.entries()){const b=button('ABCD'[i]+'　'+value,()=>choose(b,value));options.append(b)}
-    card.append(options);
+    for(const [i,value] of q.options.entries()){const b=button('',()=>choose(b,value));b.dataset.value=value;const letter=el('span','ABCD'[i]+'.'),meaning=el('span',value),mark=el('span');letter.className='wf-letter';mark.className='wf-mark';b.append(letter,meaning,mark);options.append(b)}
    }else{input=el('input');input.autocomplete='off';input.autocapitalize='none';input.spellcheck=false;input.maxLength=128;input.placeholder=q.mode==='dictation'?'请输入'+q.pos:q.stem?'补全后缀':'填写完整单词';input.setAttribute('aria-label',input.placeholder);
     const field=el('label');field.append(el('b',q.stem),input);if(q.mode==='dictation')card.append(el('small','看中文，写'+q.pos),el('h1',q.meaning),field);else card.append(el('small','原词'),el('h1',q.base),el('strong','写出表示“'+q.meaning+'”的'+q.pos+'。'),el('p',q.sentence),field);send.textContent='检查答案'}
   }catch(e){msg.textContent=e.message;send.textContent='重试读取'}finally{send.disabled=false}

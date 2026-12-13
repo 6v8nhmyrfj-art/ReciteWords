@@ -17,7 +17,7 @@ const {chromium}=require('playwright'),fs=require('fs'),assert=require('node:ass
  const button=(text,fn,cls)=>{const n=document.createElement('button');n.textContent=text;n.className=cls||'';n.onclick=fn;return n};
  await weeklyStudent({api,app,button,start:()=>{},active:()=>true,refresh:()=>{}});
  });
- await p.getByRole('button',{name:/补做任务.*5 项/}).click();
+ assert.equal(await p.locator('.wk-today .wk-overdue').count(),1);await p.getByRole('button',{name:/补做任务.*5 项/}).click();
  const dialog=p.locator('.wk-makeup'),list=dialog.locator('.wk-three');await list.waitFor();
  assert.equal(await list.locator('.wk-task').count(),5);assert.equal(await list.locator('.wk-important').count(),1);assert.equal(await list.locator('.wk-important-tag').first().textContent(),'重要');
  await p.waitForFunction(()=>getComputedStyle(document.querySelector('.wk-makeup')).backgroundColor==='rgb(255, 255, 255)');

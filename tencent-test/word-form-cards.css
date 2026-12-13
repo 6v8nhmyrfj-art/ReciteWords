@@ -1,3 +1,27 @@
 .wf{background:#f2f7fd;color:#193b60;width:min(94vw,600px);max-height:90dvh;padding:18px;border:1px solid #c8d9eb;border-radius:18px}.wf::backdrop{background:#19385988}.wf header{display:flex;justify-content:space-between;align-items:center}.wf label{display:block}.wf input[type=checkbox]{display:inline;width:auto;margin-right:8px}.wf-full{box-sizing:border-box;position:fixed;inset:0;margin:0;width:100%;max-width:none;height:100dvh;max-height:none;border:0;border-radius:0;padding:max(10px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom))}.wf-full form{max-width:650px;margin:auto;height:100%;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto auto;gap:8px}.wf-full progress{width:100%;height:5px}.wf-full article{background:white;border:1px solid #d8e5f0;border-radius:20px;margin:0;overflow:auto;display:flex;flex-direction:column;justify-content:safe center;padding:clamp(18px,5vw,40px)}.wf-full h1{font-size:clamp(32px,7vw,48px);margin:0 0 10px}.wf-full article label{display:flex;align-items:baseline;font-size:24px;border-bottom:2px solid #347cbb}.wf-full article input{min-width:0;font:inherit;border:0;background:#f5f9fd}.wf-full form>button{background:#206aba;color:white;min-height:48px}.wf-full form>p{margin:0}.wf-ok{color:#187245}.wf-error{color:#af3538}
 
 .wf-options{display:grid;gap:8px}.wf-options button{border:1px solid #bdd3ec;background:#f5faff;color:#183853;text-align:left;padding:10px 14px;min-height:44px;border-radius:12px}.wf-options button:disabled{opacity:1}.wf-options .right{background:#daf7e7;color:#165e37}.wf-options .wrong{background:#ffebeb;color:#993744;animation:wf-shake .22s}.wf-word{font-size:clamp(30px,6vh,44px);font-weight:bold}.wf-example{font-size:17px}.wf-full button[hidden]{display:none}@keyframes wf-shake{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+
+/* Approved cloze correction: no timer, no extra button; green answer is the confirmation. */
+.wf-full .wf-cloze{text-align:center;padding:clamp(13px,4vw,24px);gap:4px;justify-content:safe center}
+.wf-cloze>.wf-word{font-size:clamp(28px,6.5vw,36px);font-weight:650;line-height:1.2;min-height:44px}
+.wf-cloze>.wf-example{font-size:16px;line-height:1.45;min-height:44px;margin-bottom:8px}
+.wf-cloze>small{color:#587694}
+.wf-cloze .wf-options{gap:8px}
+.wf-cloze .wf-options button{display:grid;grid-template-columns:22px minmax(0,1fr) 24px;align-items:center;gap:8px;min-height:48px;padding:10px 12px;font-size:15px}
+.wf-cloze .wf-letter{font-size:12px;color:inherit;opacity:.8}
+.wf-cloze .wf-mark{text-align:right;font-size:14px}
+.wf-cloze .wf-options .right{background:#e0f5e8;color:#197443;border-color:#9fd6b5}
+.wf-cloze .wf-options .right:not(:disabled){box-shadow:0 0 0 1px #7ebf99}
+.wf-cloze .wf-options .wrong{background:#ffeded;color:#ae3e48;border-color:#edb9bd}
+.wf-cloze .wf-feedback{text-align:left;min-height:66px;display:grid;gap:5px;align-content:start;padding-top:7px;font-size:13px}
+.wf-feedback>p{margin:0;line-height:1.5;color:#193b60}
+.wf-feedback .wf-feedback-example{font-size:13px!important;text-align:left;margin-inline:0!important;padding:0!important}
+.wf-correction-hint{font-size:12px;color:#197443}
+@media(max-width:350px){.wf-full .wf-cloze{padding:12px}.wf-cloze .wf-options button{padding:8px 9px;min-height:44px;gap:5px;font-size:14px}}
+@media(prefers-reduced-motion:reduce){.wf-options .wrong{animation:none}}
+.wf-full .wf-cloze{align-self:start;max-height:100%;justify-content:flex-start;padding-top:clamp(18px,4vh,34px)}
+.wf-full header>button{border:0;color:#246aba;background:transparent;min-height:44px;padding:4px 5px}
+.wf-full header>strong{font-size:14px;max-width:52%;text-align:center;overflow-wrap:anywhere}
+.wf-full header>small{color:#587694;white-space:nowrap}
+.wf-full progress{accent-color:#246aba}
