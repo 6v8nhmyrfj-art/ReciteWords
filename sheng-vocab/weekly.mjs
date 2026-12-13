@@ -61,15 +61,16 @@ export async function weeklyStudent({api,app,button,active,refresh,start}){
  const currentGoals=bookGoals.filter(g=>g.week===data.week),scheduledGoals=bookGoals.filter(g=>g.week>data.week);
  const knownGoals=currentGoals.filter(g=>g.practice_total!=null&&!g.practice_pending);
  const vocabularyTotal=knownGoals.reduce((n,g)=>n+Number(g.practice_total||0),0),vocabularyDone=knownGoals.reduce((n,g)=>n+Math.min(Number(g.practice_total||0),Number(g.practice_done||0)),0);
- const pendingGoals=currentGoals.length-knownGoals.length,wordRate=vocabularyTotal?Math.floor(100*vocabularyDone/vocabularyTotal):knownGoals.length&&knownGoals.every(g=>g.complete)?100:0;
- const weekMetric=E('div',null,'wk-word-metric'),amount=E('div'),percentage=E('b',pendingGoals&&!knownGoals.length?'待筛词':wordRate+'%','wk-word-rate');
+ const pendingGoals=currentGoals.length-knownGoals.length;
+ const weekCountsFallback=[...new Map([...data.items,...forms.filter(f=>f.upcoming)].filter(i=>i.date>=data.week&&i.date<=weekEnd.toISOString().slice(0,10)).map(i=>[i.id,i])).values()];
+ const taskTotal=weekCounts?.task_total??weekCountsFallback.length,taskDone=weekCounts?.task_done??weekCountsFallback.filter(i=>!i.upcoming&&isDone(i)).length;
+ const taskRate=taskTotal>0?Math.min(100,Math.max(0,Math.floor(100*taskDone/taskTotal))):0;
+ const weekMetric=E('div',null,'wk-word-metric'),amount=E('div'),percentage=E('b',taskRate+'%','wk-word-rate');
  if(!knownGoals.length&&pendingGoals)amount.append(E('span','复习量待筛词后确定'));
  else{amount.append(E('strong',String(vocabularyDone)),E('span',' / '+vocabularyTotal+' 词'+(pendingGoals?'（已确定）':'')))}
  weekMetric.append(amount,percentage);hero.append(weekMetric);
- const progress=E('progress');progress.max=100;progress.value=wordRate;progress.setAttribute('aria-label','已确定词汇任务进度');hero.append(progress);
+ const progress=E('progress');progress.max=100;progress.value=taskRate;progress.setAttribute('aria-label','本周任务完成进度');hero.append(progress);
  const taskFoot=E('div',null,'wk-week-count');hero.append(taskFoot);
- const weekCountsFallback=[...new Map([...data.items,...forms.filter(f=>f.upcoming)].filter(i=>i.date>=data.week&&i.date<=weekEnd.toISOString().slice(0,10)).map(i=>[i.id,i])).values()];
- const taskTotal=weekCounts?.task_total??weekCountsFallback.length,taskDone=weekCounts?.task_done??weekCountsFallback.filter(i=>!i.upcoming&&isDone(i)).length;
  taskFoot.append(E('span','任务 '+taskDone+' / '+taskTotal+' 项已完成'),E('span',pendingGoals?pendingGoals+' 本待筛词':'剩余 '+(vocabularyTotal-vocabularyDone)+' 词'));
  for(const g of [...currentGoals].sort((a,b)=>Number(a.complete)-Number(b.complete)))bookLine(g,ol);
  // Include other current goals not represented by a word-book workload.
