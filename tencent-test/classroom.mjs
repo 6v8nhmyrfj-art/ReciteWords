@@ -1,7 +1,7 @@
 import {muted} from './test-sound.mjs';
 import {shortBookTitle,bookDescription,shortInstructions} from './book-label.mjs?v=compact-labels-20261129';
 import {oralAnswer} from './oral-answer.mjs?v=oral-text-20261122';
-import {speak,quiet} from './reading-audio.mjs';
+import {speak,quiet,audible} from './reading-audio.mjs';
 import {partOfSpeech,example,norm as wordNorm} from './word-context.mjs?v=books-periods-20261106';
 import {backendConfig} from './backend-config.mjs?v=oral-text-20261122';
 const modeName=m=>({reading:'巩固复习 · 英译中',writing:'巩固复习 · 中译英',learning:'词汇学习 · 意思＋发音',transform:'单词变形'})[m]||m;
@@ -109,8 +109,12 @@ disposeOral();quiet();main.className='cr-main cr-test';main.replaceChildren(top(
   const batch=currentBatch(),q=batch[run.answers.length],w=q.word,writing=['writing','transform'].includes(session.mode),panel=E('section',null,'cr-test-card');main.append(panel);
   panel.append(E('small',session.assessment_version===2?`抽查 ${run.answers.length+1}/${batch.length} 题 · 至少答对 ${Math.ceil(batch.length*.9)} 题过关`:`第 ${Math.floor(run.offset/5)+1} 组 · ${run.answers.length+1}/${batch.length} 题 · 总进度 ${run.offset+run.answers.length}/${session.questions.length}`));
   const progress=E('progress');progress.max=session.questions.length;progress.value=run.offset+run.answers.length;panel.append(progress);
-  panel.append(E('h1',session.mode==='transform'?(w.transform_prompt||w.zh):writing?w.zh:w.en),E('small',partOfSpeech(w)));
-  const ex=example(w),sentence=session.mode==='transform'?null:writing?(w.test_translation||w.translation||ex?.zh):(w.test_example||w.example||ex?.en);if(sentence)panel.append(E('p',sentence,'cr-sentence'));
+  const clozePractice=!writing&&session.assessment_version!==2&&session.response_mode!=='oral'&&/完[型形]|基础突破|进阶提升|高分冲刺/.test([run.title,options.title].join(' '));
+  const term=clozePractice?audible(w.en,'cr-word'):E('h1',session.mode==='transform'?(w.transform_prompt||w.zh):writing?w.zh:w.en);
+  if(clozePractice)term.dataset.speak='true';
+  panel.append(term,E('small',partOfSpeech(w)));
+  const ex=example(w),sentence=session.mode==='transform'?null:writing?(w.test_translation||w.translation||ex?.zh):(w.test_example||w.example||ex?.en);
+  if(sentence){const line=clozePractice?audible(sentence,'cr-sentence'):E('p',sentence,'cr-sentence');if(clozePractice)line.dataset.speak='true';panel.append(line)}
   if(!writing&&session.response_mode==='oral'){
    const draft=run,current=session.id;let recordingId=null,typedAttempt=null;const call=p=>api('/functions/v1/rw-oral','POST',{session:current,index:q.index,...p});
    const save=async value=>{if(closed||run!==draft||session?.id!==current)return;const previous=[...run.answers];run.answers.push(value);try{persist()}catch(e){run.answers=previous;throw e}drawTest()};
@@ -119,12 +123,15 @@ disposeOral();quiet();main.className='cr-main cr-test';main.replaceChildren(top(
    },onSkip:()=>save('')});
    return;
   }
-  const hint=E('p',null,'cr-status');hint.setAttribute('role','status');let busy=false;
-  const choose=async(value,b)=>{if(busy)return;const current=session.id;busy=true;chime();quiet();const ok=[w.en,...(writing&&Array.isArray(w.alternatives)?w.alternatives:[])].some(x=>norm(x)===norm(value)&&norm(value)!=='');
-   try{const previous=[...run.answers];run.answers.push(value);try{persist()}catch(e){run.answers=previous;throw e}panel.querySelectorAll('button,input').forEach(n=>n.disabled=true);feedback(b,ok);hint.textContent=ok?'答对！本轮结束后统一判定过关。':'正确答案：'+w.en+' · '+w.zh+'；本轮结束后查看结果。';await new Promise(r=>setTimeout(r,ok?220:850));if(!closed&&session?.id===current)drawTest()}catch(e){busy=false;hint.textContent=e.message}
+  const hint=E('p',null,'cr-status');hint.setAttribute('role','status');let busy=false,correction=null;
+  const choose=async(value,b)=>{if(busy){if(correction===b){correction=null;quiet();if(!closed&&session)drawTest()}return}const current=session.id;busy=true;chime();quiet();const ok=[w.en,...(writing&&Array.isArray(w.alternatives)?w.alternatives:[])].some(x=>norm(x)===norm(value)&&norm(value)!=='');
+   try{const previous=[...run.answers];run.answers.push(value);try{persist()}catch(e){run.answers=previous;throw e}panel.querySelectorAll('button,input').forEach(n=>n.disabled=!n.dataset.speak);feedback(b,ok);
+    hint.textContent=ok?'答对！本轮结束后统一判定过关。':'正确答案：'+w.en+' · '+w.zh+'；本轮结束后查看结果。';
+    if(!ok&&clozePractice){const right=[...panel.querySelectorAll('.cr-option')].find(o=>norm(o.dataset.answer)===norm(w.en));if(right){right.classList.add('cr-correct');right.disabled=false;correction=right;hint.replaceChildren(E('strong','正确答案：'+w.en+' · '+w.zh));if(ex?.zh)hint.append(E('p',ex.zh));hint.append(E('small','看清例句后，点击绿色正确选项继续'));speak([w.en]);return}}
+    await new Promise(r=>setTimeout(r,ok?220:850));if(!closed&&session?.id===current)drawTest()}catch(e){busy=false;hint.textContent=e.message}
   };
   if(writing){const input=E('input');input.placeholder=session.mode==='transform'?'填写要求的单词形式':'输入英文';input.setAttribute('aria-label','英文答案');input.autocomplete='off';input.autocapitalize='none';input.spellcheck=false;input.maxLength=1000;const b=btn('确认答案',()=>{if(!input.value.trim()){hint.textContent='请输入英文，或选择想不起来';return}return choose(input.value.trim(),b)},'cr-primary');input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();b.click()}};panel.append(input,b)}
-  else for(const o of q.options){const b=btn(o.zh,()=>choose(o.en,b),'cr-option');panel.append(b)}
+  else for(const o of q.options){const b=btn(o.zh,()=>choose(o.en,b),'cr-option');b.dataset.answer=o.en;panel.append(b)}
   const skip=btn('想不起来',()=>choose('',skip),'cr-link');panel.append(skip,hint);main.append(btn('结束本轮（保留已过关词）',()=>{forget();return load()},'cr-link'));
  }
  async function submit(){const draft=run,current=session.id;main.replaceChildren(top(session.assessment_version===2?'正在结算抽查':'正在保存本组',leaveTest),E('p','已记录答案，正在确认过关…'));try{run.pending??=crypto.randomUUID();persist();const r=await rpc('submit',{id:run.pending,session:session.id,offset:run.offset,answers:run.answers});if(run!==draft)return;run.result=r;persist();if(!closed&&session?.id===current)drawTest()}catch(e){if(closed||run!==draft||session?.id!==current)return;main.replaceChildren(top('保存尚未完成',leaveTest),E('p',e.message,'cr-error'),btn('重试保存',submit,'cr-primary'),E('p','答案已保留；网络恢复后使用相同编号重试。','cr-sub'))}}

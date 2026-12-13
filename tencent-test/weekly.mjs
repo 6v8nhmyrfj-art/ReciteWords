@@ -99,7 +99,7 @@ export async function weeklyStudent({api,app,button,active,refresh,start}){
   }
   const allowed=!early||i.kind==='vocabulary';
   const onClick=async()=>{if(complete||!allowed)return;
-  const enter=async()=>{const {classroom}=await import('./classroom.mjs?v=weekly-layout-20261129');await classroom(api,{weeklyItem:i.id,screeningKey:i.screening_signature,title:labels[i.kind]+' · '+i.title,onClose:()=>{if(active())refresh()}})};
+  const enter=async()=>{const {classroom}=await import('./classroom.mjs?v=cloze-correction-1213');await classroom(api,{weeklyItem:i.id,screeningKey:i.screening_signature,title:labels[i.kind]+' · '+i.title,onClose:()=>{if(active())refresh()}})};
   if(i.kind==='vocabulary'){const {weeklyPronunciation}=await import('./weekly-pronunciation.mjs?v=class-modes-20261129');await weeklyPronunciation(api,i.id,enter)}else await enter();
  };
   return taskRow({title:`${labels[i.kind]} · 第 ${i.start}–${i.end} ${i.kind==='transform'?'组':'词'}`,
