@@ -2,7 +2,7 @@
 begin;
 set constraints all deferred;
 do $$
-declare u uuid; grp text; lib1 uuid; lib2 uuid; old uuid; fresh uuid:=gen_random_uuid();
+declare u uuid; grp text; lib1 uuid; lib2 uuid; old uuid; fresh uuid:=gen_random_uuid();paired uuid:=gen_random_uuid();
  t uuid; today date:=(now() at time zone 'Asia/Shanghai')::date; first_day date; k int;
 begin
  select user_id into strict t from public.rw_members where role='teacher';
@@ -27,7 +27,16 @@ begin
  select u,lib1,rw_private.screen_signature(w),n-1,true,true from public.rw_libraries l cross join lateral jsonb_array_elements(l.words) with ordinality e(w,n)
  where l.id=lib1 and n between 2 and 511;
  if rw_private.assign_next_handbook(u,lib1) then raise exception 'advanced early';end if;
+ -- A pre-assigned second screening with its own reviews blocks duplicate auto-publication.
+ insert into public.rw_pinned_tasks(id,recipient,title,cohort,kind,library,starts_on,ends_on,created_by)
+ values(paired,u,'进阶提升243 · 再次筛词',grp,'screening',lib2,today,first_day+6,t);
+ perform rw_private.ensure_screen_review_tasks(paired);
  perform public.rw_screen_book('unknown',lib1,511);
+ if (select count(*) from rw_private.personal_batches where screening_review_pin=paired)<>3
+   or exists(select from public.rw_pinned_tasks where recipient=u and active and library=lib2 and id<>paired)
+ then raise exception 'Paired book duplicated or reviews missing';end if;
+ update public.rw_pinned_tasks set active=false where id=paired;
+ if not rw_private.assign_next_handbook(u,lib1) then raise exception 'Missing follow-up after withdrawal';end if;
  if rw_private.assign_next_handbook(u,lib1) then raise exception 'duplicate';end if;
  select count(*) into k from rw_private.cycle_runs r join rw_private.personal_batches b on b.run=r.id
  join public.rw_pinned_tasks p on p.id=b.pin where r.lib=lib2 and r.student=u and r.anchor=first_day and b.handbook_plan and p.active and p.recipient=u;
