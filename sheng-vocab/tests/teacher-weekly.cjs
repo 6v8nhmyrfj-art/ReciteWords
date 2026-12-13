@@ -34,7 +34,7 @@ const {chromium}=require('playwright'),assert=require('assert'),fs=require('fs')
   await p.setViewportSize({width,height:844});
   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&[...document.querySelectorAll('.to-group,.to-actions button,.to-result')].every(n=>n.scrollWidth<=n.clientWidth+1)),'overflow '+width);
  }
- await p.setViewportSize({width:390,height:844});assert(await p.locator('nav').evaluate(n=>n.children.length===5&&getComputedStyle(n).position==='fixed'&&Math.abs(n.getBoundingClientRect().bottom-innerHeight)<2));
+ await p.setViewportSize({width:390,height:844});assert(await p.locator('nav').evaluate(n=>n.children.length===4&&getComputedStyle(n).position==='fixed'&&Math.abs(n.getBoundingClientRect().bottom-innerHeight)<2));
  await nav.click();assert(await tools.isHidden());assert.equal(await p.evaluate(()=>calls),1);
  const group=p.locator('.to-group').filter({has:p.getByRole('button',{name:'七年级',exact:true})});
  const daily=group.locator('.to-checkin');assert.equal(await daily.innerText(),'今日打卡 1 / 11');

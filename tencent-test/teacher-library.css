@@ -1,0 +1,94 @@
+
+#shane-library{color-scheme:light;display:grid;grid-template-columns:minmax(0,1fr);justify-items:stretch;padding:8px 0;font:14px/1.45 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+#shane-library *{box-sizing:border-box}
+#shane-library{--ink:#183653;--soft:#5b7490;--brand:#2168bb;--wash:#e6f1ff;--sheet:#fff;--sky:#eff5fc;--edge:#d6e4f3;--line:#e9eff7;--radius:13px;--row:58px;width:100%;color:var(--ink);padding:12px 0 0;min-width:0}
+#shane-library :is(h1,h2,h3,p){margin:0;letter-spacing:normal;line-height:1.4;color:inherit}
+#shane-library h1{font-size:21px;font-weight:700}#shane-library h2{font-size:16px;font-weight:650}
+#shane-library small{font-size:12px;color:var(--soft);font-variant-numeric:tabular-nums}
+#shane-library :is(button,input,textarea,select){margin:0;font:inherit;color:inherit;min-width:0}
+#shane-library button{border:0;padding:0;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:38px;touch-action:manipulation}
+#shane-library button:active{filter:brightness(.94)}
+#shane-library :is(.sl-head,.sl-line,.sl-brand,.sl-search,.sl-footer){display:flex;align-items:center;gap:8px}
+#shane-library :is(.sl-head,.sl-line){justify-content:space-between}
+#shane-library .sl-brand b{font:bold italic 31px/1 Arial,sans-serif;transform:skew(-10deg);color:var(--brand);margin-right:2px}
+#shane-library .sl-primary{background:#2168bc;color:#fff;border-radius:9px;font-size:13px;font-weight:600;padding:9px 13px}
+#shane-library .sl-link{color:var(--brand);font-weight:550;font-size:13px}
+#shane-library .sl-search{background:var(--sheet);border:1px solid var(--edge);border-radius:11px;margin-top:13px;padding:0 12px;color:var(--soft)}
+#shane-library .sl-search input{background:transparent;border:0;width:100%;height:42px;padding:0;color:var(--ink);font-size:14px}
+#shane-library input::placeholder{color:var(--soft)}
+#shane-library .sl-content>.sl-line{margin:16px 1px 10px}
+#shane-library .sl-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#shane-library .sl-folder{display:grid;grid-template-columns:1fr auto;gap:10px;text-align:left;padding:14px;border:1px solid var(--edge);background:var(--sheet);border-radius:var(--radius);color:var(--ink)}
+#shane-library .sl-folder:hover,#shane-library .sl-book:hover{background:var(--wash)}
+#shane-library .sl-icon{display:inline-grid;place-items:center;background:var(--wash);color:var(--brand);border-radius:9px;width:34px;height:32px}
+#shane-library .sl-folder .sl-icon svg{width:20px;height:20px}
+#shane-library .sl-folder>.sl-next{color:var(--soft);justify-self:end}
+#shane-library .sl-folder strong{font-size:16px;line-height:1.4}
+#shane-library .sl-folder small{align-self:center;white-space:nowrap}
+#shane-library .sl-folder small b{font-size:17px;margin-right:3px;color:var(--brand)}
+#shane-library .sl-books{border:1px solid var(--edge);background:var(--sheet);border-radius:var(--radius);overflow:hidden}
+#shane-library .sl-book{display:grid;width:100%;min-height:var(--row);padding:9px 12px;grid-template-columns:auto minmax(0,1fr) auto auto;gap:10px;text-align:left;border-radius:0}
+#shane-library .sl-book+.sl-book{border-top:1px solid var(--line)}
+#shane-library .sl-book .sl-icon{width:30px;height:36px;border-radius:5px;border-left:3px solid var(--brand)}
+#shane-library .sl-book.sl-write .sl-icon{background:#e5f5ee;color:#20745e;border-color:currentColor}
+#shane-library .sl-book strong{display:block;font-size:14px;font-weight:600;overflow-wrap:anywhere}
+#shane-library .sl-book small{display:block;margin-top:2px;font-size:11.5px}
+#shane-library .sl-count{font-size:13px;color:var(--soft);white-space:nowrap}
+#shane-library .sl-next{display:inline-flex;color:var(--soft)}
+#shane-library .sl-chips{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0 13px}
+#shane-library .sl-chips button{padding:6px 11px;border:1px solid var(--edge);border-radius:8px;background:var(--sheet);font-size:13px;color:var(--soft);min-height:34px}
+#shane-library .sl-chips button[aria-pressed=true]{background:var(--wash);border-color:var(--brand);color:var(--brand);font-weight:600}
+#shane-library .sl-back{font-size:17px;font-weight:650;gap:3px}
+#shane-library .sl-sub{margin:13px 0 7px;font-size:13px;font-weight:600;color:var(--soft)}
+#shane-library .sl-empty{padding:26px 0;text-align:center;color:var(--soft);font-size:14px}
+#shane-library dialog{width:min(94%,520px);padding:15px;border:1px solid var(--edge);border-radius:16px;background:var(--sheet);color:var(--ink);max-height:90vh;max-height:90dvh;overflow:auto;margin:auto}
+#shane-library dialog::backdrop{background:rgba(12,34,62,.42)}
+#shane-library dialog h2{overflow-wrap:anywhere}
+#shane-library dialog .sl-link{flex:none}
+#shane-library .sl-info{background:var(--wash);color:var(--brand);padding:11px;border-radius:9px;margin:8px 0 12px;font-size:13px}
+#shane-library .sl-footer{margin-top:14px;flex-wrap:wrap}
+#shane-library .sl-footer button{flex:1;min-height:42px;font-size:13px;white-space:nowrap}
+#shane-library .sl-secondary{border:1px solid var(--edge);border-radius:9px;color:var(--brand);padding:7px 9px}
+#shane-library table{width:100%;border-collapse:collapse;font-size:13px;text-align:left}
+#shane-library :is(td,th){padding:9px 5px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+#shane-library th{font-size:12px;color:var(--soft);font-weight:500}
+#shane-library td small{display:block;font-size:11px}
+#shane-library td:first-child{width:40px;color:var(--soft)}
+#shane-library label{display:grid;gap:5px;flex:1;min-width:0;font-size:13px;margin-top:10px}
+#shane-library label :is(input,textarea,select){width:100%;padding:9px;border:1px solid var(--edge);border-radius:8px;background:var(--sheet);font-size:14px}
+#shane-library .sl-fields{display:flex;gap:10px}
+@media(max-width:370px){#shane-library .sl-folder{padding:11px;gap:8px}#shane-library .sl-book{gap:7px;padding:9px}#shane-library .sl-grid{gap:8px}#shane-library .sl-folder strong{font-size:15px}#shane-library .sl-chips button{padding-inline:8px}}
+@media(pointer:coarse){#shane-library :is(button,.sl-chips button,.sl-footer button){min-height:44px}#shane-library :is(input,select,textarea,.sl-search input,label input,label textarea,label select){font-size:16px}}
+#shane-library th:first-child{white-space:nowrap}
+#shane-library .sl-info span{display:inline-block;white-space:nowrap}
+#shane-library .sl-info span+span{margin-left:8px}
+@media(max-width:400px){
+ #shane-library dialog{padding:11px}
+ #shane-library dialog h2{font-size:15px}
+ #shane-library .sl-info{padding:8px;font-size:12px;margin:6px 0 8px}
+ #shane-library :is(td,th){padding:6px 3px}
+ #shane-library td:first-child{width:32px}
+ #shane-library .sl-footer{margin-top:9px}
+}
+#shane-library svg{height:17px;width:17px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#shane-library .sl-folder>svg{color:var(--soft);justify-self:end}
+#shane-library .sl-folder small{text-align:right}
+#shane-library .sl-book>span{min-width:0;overflow-wrap:anywhere}
+#shane-library .sl-book .sl-count{font-variant-numeric:tabular-nums}
+#shane-library dialog>.sl-line{position:sticky;top:-15px;z-index:2;background:white;padding-block:4px}
+#shane-library .sl-footer{position:sticky;bottom:-15px;z-index:2;background:white;padding:9px 0 12px;border-top:1px solid var(--edge)}
+#shane-library .sl-page{display:flex;align-items:center;justify-content:space-between}
+#shane-library .sl-message{color:#a34127;font-size:13px;overflow-wrap:anywhere}
+#shane-library .sl-full{font-size:13px;color:var(--soft);overflow-wrap:anywhere}
+#shane-library .sl-preview{font-size:13px;overflow-wrap:anywhere}
+#shane-library .sl-match{background:var(--wash)}
+#shane-library table{table-layout:fixed}
+#shane-library th:nth-child(2){width:36%}
+#shane-library th:nth-child(3){width:17%}
+#shane-library td details{margin:0;padding:0;background:none}
+#shane-library details summary{cursor:pointer;color:var(--brand);font-size:13px;font-weight:600}
+#shane-library details p{font-size:13px}
+#shane-library input[type=file]{width:100%;font-size:13px}
+#shane-library button:disabled{opacity:.45}
+@media(max-width:400px){#shane-library .sl-footer{bottom:-11px}#shane-library dialog>.sl-line{top:-11px}}
+@media(min-width:800px){#shane-library .sl-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}

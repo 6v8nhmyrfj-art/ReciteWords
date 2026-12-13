@@ -14,7 +14,10 @@ function rows(text,delimiter){
  if(cell||row.length){row.push(clean(cell));result.push({line:start,cells:row})}
  return result
 }
-export function parseVocabulary(text){
+// Preserve the identity, order and extended fields of untouched legacy rows.
+export const vocabularyFields=['en','pos','zh','example','translation','difficulty','test_example','test_translation'];
+export function parseVocabulary(text,{originalWords=[]}={}){
+ const retainedRows=new Map(originalWords.map(w=>[JSON.stringify(vocabularyFields.map(k=>clean(w[k]))),w]));
  text=clean(text.replace(/^\uFEFF/,''));
  if(text.length>1000000)throw Error('一次请导入不超过 1 MB 的文本。');
  const first=text.split(/\r?\n/).find(x=>x.trim())||'';
@@ -28,6 +31,12 @@ export function parseVocabulary(text){
    const m=cells[0].match(/^(.+?)\s+((?:n|v|vi|vt|adj|adv|prep|conj|pron|num|art|det|aux|int)\.)\s*(.+)$/i);
    if(m){const tail=m[3].match(/^(.+?)\s+([A-Za-z].*)$/);cells=[m[1],m[2],tail?tail[1]:m[3],tail?tail[2]:'']}
    else{const split=cells[0].search(/[\u3400-\u9fff]/);if(split>0)cells=[cells[0].slice(0,split).trim(),cells[0].slice(split).trim()]}
+  }
+  const retained=retainedRows.get(JSON.stringify(cells));
+  if(retained){
+   const key=clean(retained.en).toLowerCase().replace(/\s+/g,' ');
+   if(seen.has(key)){errors.push('第 '+line+' 行英文重复，请核对词条');continue}
+   seen.set(key,retained);words.push(retained);continue
   }
   const en=clean(cells[0]);let pos='',zh='',example='',translation='';
   if(isWord(en)){
@@ -54,3 +63,4 @@ export function parseVocabulary(text){
  if(!words.length&&!errors.length)errors.push('请先粘贴词汇或选择文件。');
  return {words,errors,duplicates}
 }
+

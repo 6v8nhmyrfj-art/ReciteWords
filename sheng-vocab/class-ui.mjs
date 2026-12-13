@@ -1,6 +1,6 @@
 import {configureSpeechMedia} from './media-playback.mjs?v=media-volume-1213';
 import {mountAccountSecurity} from './account-security.mjs?v=recovery-20261127';
-import {createDataClient} from './data-client.mjs?v=media-volume-1213';
+import {createDataClient} from './data-client.mjs?v=library-1213';
 import {backendConfig} from './backend-config.mjs?v=media-volume-1213';
 import {createClassClient,loginIdentity} from './class-api.mjs?v=media-volume-1213';
 const el=id=>document.getElementById(id);
@@ -21,6 +21,7 @@ const raw=createClassClient(async (url,{method,headers,body})=>{
  const controller=new AbortController();
  const timer=setTimeout(()=>controller.abort(),url.includes('/functions/v1/')?45000:15000);
  try{
+  if(method==='PATCH'&&url.includes('/rest/v1/rw_libraries?select=id&'))headers.Prefer='return=representation';
   const r=await fetch(url,{method,headers,body:body?JSON.stringify(body):undefined,signal:controller.signal});
   const t=await r.text();return {status:r.status,data:t?JSON.parse(t):null};
  }catch{throw Error('无法连接服务器，请检查网络后重试。未确认保存的作答会保留。')}
@@ -49,7 +50,7 @@ async function loadRoom(){
  loginPassword='';
  dataClient=createDataClient(api,realView?me.id+':teacher-view':me.id,{storage:realView?sessionStorage:localStorage});
  dataClient.readOnly=realView;
- if(member.role==='teacher'){const {teacher}=await import('./teacher.mjs?v=overview-1213');const signout=el('logout');await teacher(dataClient,()=>signout.click(),el('enroll'));const portal=new URLSearchParams(location.search).get('portal');if(['test','real'].includes(portal)){const {studentPortal}=await import('./test-students.mjs?v=media-volume-1213');await studentPortal(dataClient,portal)}return}
+ if(member.role==='teacher'){const {teacher}=await import('./teacher.mjs?v=library-1213');const signout=el('logout');await teacher(dataClient,()=>signout.click(),el('enroll'),me.id);const portal=new URLSearchParams(location.search).get('portal');if(['test','real'].includes(portal)){const {studentPortal}=await import('./test-students.mjs?v=media-volume-1213');await studentPortal(dataClient,portal)}return}
  const {student}=await import('./student.mjs?v=screen-audio-1213');const signout=el('logout');await student(dataClient,me,member,basic,()=>signout.click());
  if(previewMode){const banner=document.createElement('div');banner.style.cssText='position:sticky;top:0;z-index:50;padding:8px 12px;background:#dceeff;color:#174e83;font-size:13px;display:flex;align-items:center;justify-content:space-between;gap:8px';const text=document.createElement('span');text.textContent=(realView?'学生端查看（只读） · ':'测试预览 · ')+member.cohort+' · '+member.display_name;const back=document.createElement('button');back.textContent='返回教师端';back.onclick=()=>signout.click();banner.append(text,back);document.body.prepend(banner)}
 }
