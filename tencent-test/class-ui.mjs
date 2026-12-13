@@ -1,6 +1,6 @@
 import {configureSpeechMedia} from './media-playback.mjs?v=media-volume-1213';
 import {mountAccountSecurity} from './account-security.mjs?v=recovery-20261127';
-import {createDataClient} from './data-client.mjs?v=library-1213';
+import {createDataClient} from './data-client.mjs?v=enrollment-1213';
 import {backendConfig} from './backend-config.mjs?v=media-volume-1213';
 import {createClassClient,loginIdentity} from './class-api.mjs?v=media-volume-1213';
 const el=id=>document.getElementById(id);
@@ -50,7 +50,7 @@ async function loadRoom(){
  loginPassword='';
  dataClient=createDataClient(api,realView?me.id+':teacher-view':me.id,{storage:realView?sessionStorage:localStorage});
  dataClient.readOnly=realView;
- if(member.role==='teacher'){const {teacher}=await import('./teacher.mjs?v=library-1213');const signout=el('logout');await teacher(dataClient,()=>signout.click(),el('enroll'),me.id);const portal=new URLSearchParams(location.search).get('portal');if(['test','real'].includes(portal)){const {studentPortal}=await import('./test-students.mjs?v=media-volume-1213');await studentPortal(dataClient,portal)}return}
+ if(member.role==='teacher'){const {teacher}=await import('./teacher.mjs?v=enrollment-1213');const signout=el('logout');await teacher(dataClient,()=>signout.click(),el('enroll'),me.id);const portal=new URLSearchParams(location.search).get('portal');if(['test','real'].includes(portal)){const {studentPortal}=await import('./test-students.mjs?v=media-volume-1213');await studentPortal(dataClient,portal)}return}
  const {student}=await import('./student.mjs?v=screen-audio-1213');const signout=el('logout');await student(dataClient,me,member,basic,()=>signout.click());
  if(previewMode){const banner=document.createElement('div');banner.style.cssText='position:sticky;top:0;z-index:50;padding:8px 12px;background:#dceeff;color:#174e83;font-size:13px;display:flex;align-items:center;justify-content:space-between;gap:8px';const text=document.createElement('span');text.textContent=(realView?'学生端查看（只读） · ':'测试预览 · ')+member.cohort+' · '+member.display_name;const back=document.createElement('button');back.textContent='返回教师端';back.onclick=()=>signout.click();banner.append(text,back);document.body.prepend(banner)}
 }

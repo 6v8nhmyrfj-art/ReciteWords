@@ -5,9 +5,13 @@ do $$declare teacher uuid;overview jsonb;st jsonb;u uuid;forms jsonb;week jsonb;
 select user_id into strict teacher from public.rw_members where role='teacher';
 perform set_config('request.jwt.claim.sub',teacher::text,true);
 overview:=public.rw_teacher_weekly();tp:=public.rw_teacher_pinned();today_check:=public.rw_today_checkin();
+if exists(select from jsonb_array_elements(tp->'students') x where not rw_private.in_class((x->>'id')::uuid))
+ or exists(select from jsonb_array_elements_text(today_check) x where not rw_private.in_class(x::uuid))
+ or exists(select from jsonb_array_elements(public.rw_dashboard()->'members') x where not rw_private.in_class((x->>'user_id')::uuid))
+then raise exception 'Paused or archived student included';end if;
 for st in select value from jsonb_array_elements(overview->'students') loop
  u:=(st->>'id')::uuid;
- if exists(select 1 from public.rw_members where user_id=u and is_test) then raise exception 'Test included';end if;
+ if exists(select 1 from public.rw_members where user_id=u and (is_test or not rw_private.in_class(user_id))) then raise exception 'Non-active or test student included';end if;
  perform set_config('request.jwt.claim.sub',teacher::text,true);
  week:=public.rw_student_view(u,'/rest/v1/rpc/rw_weekly','POST','{}','{"p_action":"list","p_payload":{}}');
  forms:=public.rw_student_view(u,'/rest/v1/rpc/rw_form_cards','POST','{}','{"p_action":"list","p":{"upcoming":true,"book_goals":true}}');
@@ -30,7 +34,7 @@ for st in select value from jsonb_array_elements(overview->'students') loop
  if jsonb_array_length(coalesce(sp->'tasks','[]'))<>jsonb_array_length(coalesce(pins->'tasks','[]')) then mis_pin:=mis_pin+1;end if;
  n:=n+1;
 end loop;
-if n<>(select count(*) from public.rw_members where role='student' and not is_test) then raise exception 'Teacher overview roster mismatch';end if;
+if n<>(select count(*) from public.rw_members where role='student' and not is_test and rw_private.in_class(user_id)) then raise exception 'Teacher overview roster mismatch';end if;
 for test_member in select user_id,cohort from public.rw_members where role='student' and is_test and test_active loop
  if exists(select from jsonb_array_elements(overview->'students') x where x->>'id'=test_member.user_id::text)
  or exists(select from jsonb_array_elements(tp->'students') x where x->>'id'=test_member.user_id::text)
@@ -40,7 +44,7 @@ for test_member in select user_id,cohort from public.rw_members where role='stud
  -- Every active real handbook plan's book must be represented on the test account.
  for goal in
   select to_jsonb(r.lib) from rw_private.cycle_runs r join rw_private.personal_batches b on b.run=r.id and b.handbook_plan
-  join public.rw_members m on m.user_id=r.student and m.cohort=test_member.cohort and not m.is_test
+  join public.rw_members m on m.user_id=r.student and m.cohort=test_member.cohort and not m.is_test and rw_private.in_class(m.user_id)
   join public.rw_pinned_tasks pin on pin.id=b.pin and pin.active
   where r.anchor between (overview->>'week')::date and (overview->>'end')::date
    and not exists(select from rw_private.retired_assignment a where a.id=r.id::text)
