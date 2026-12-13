@@ -15,9 +15,11 @@ Deno.serve(async req=>{
   const privileged={apikey:admin,Authorization:'Bearer '+admin,'Content-Type':'application/json'}
   const member=await fetch(base+'/rest/v1/rw_members?user_id=eq.'+encodeURIComponent(id)+'&role=eq.teacher&select=user_id',{headers:{apikey:admin,Authorization:authorization}})
   if(!member.ok||(await member.json()).length!==1)return reply('仅教师可创建账号',403)
-  const {number,name,password}=await req.json()
-  if(typeof number!=='string'||!/^[a-z0-9_-]{1,24}$/.test(number)||typeof name!=='string'||!name.trim()||name.length>30||typeof password!=='string'||password.length<10||password.length>72)return reply('请检查学号、姓名和密码长度',400)
-  const result=await fetch(base+'/auth/v1/admin/users',{method:'POST',headers:privileged,body:JSON.stringify({email:number+'@students.recitewords.invalid',password,email_confirm:true,app_metadata:{rw_student_name:name.trim()}})})
+  const {number,name,password,cohort}=await req.json()
+  if(typeof number!=='string'||!/^[a-z0-9_-]{1,24}$/.test(number)||typeof name!=='string'||!name.trim()||name.length>30||typeof password!=='string'||password.length<6||password.length>72)return reply('请检查学号、姓名和密码长度',400)
+  if(cohort!==undefined&&(typeof cohort!=='string'||!cohort.trim()||cohort.length>80))return reply('请选择有效班级',400)
+  const result=await fetch(base+'/auth/v1/admin/users',{method:'POST',headers:privileged,body:JSON.stringify({email:number+'@students.recitewords.invalid',password,email_confirm:true,app_metadata:{rw_student_name:name.trim(),...(cohort?{rw_student_cohort:cohort.trim()}:{})}})})
   if(!result.ok)return reply('创建失败，请检查学号是否已使用及密码强度',result.status===422?409:400)
-  return reply('学生账号已创建',201)
+  const created=await result.json();
+  return new Response(JSON.stringify({message:'学生账号已创建',id:created.id}),{status:201,headers})
 })
