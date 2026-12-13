@@ -1,4 +1,4 @@
-import {backendConfig} from './backend-config.mjs';
+import {backendConfig} from './backend-config.mjs?v=media-volume-1213';
 const E=(tag,text)=>{const n=document.createElement(tag);if(text)n.textContent=text;return n};
 export async function openStudentPreview(api,s,mode){
  const child=window.open('about:blank','_blank');const target=child||window;if(child)child.document.body.textContent='正在打开学生页面…';

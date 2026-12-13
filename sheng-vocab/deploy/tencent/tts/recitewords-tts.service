@@ -1,0 +1,21 @@
+[Unit]
+Description=ReciteWords local bilingual pronunciation media
+After=network.target
+
+[Service]
+Type=simple
+User=ubuntu
+Group=ubuntu
+WorkingDirectory=/home/ubuntu/recitewords-tts
+Environment=RW_TTS_ROOT=/home/ubuntu/recitewords-tts
+ExecStart=/home/ubuntu/recitewords-tts/venv/bin/python /home/ubuntu/recitewords-tts/tts-server.py
+Restart=on-failure
+RestartSec=2
+Nice=5
+CPUQuota=100%
+MemoryMax=850M
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

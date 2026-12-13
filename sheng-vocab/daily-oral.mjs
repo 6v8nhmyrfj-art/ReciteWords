@@ -1,4 +1,5 @@
-import {pronunciationRecorder} from './pronunciation-recorder.mjs?v=oral-fix-20261127';
+import {beginMicrophone} from './media-session.mjs?v=media-volume-1213';
+import {pronunciationRecorder} from './pronunciation-recorder.mjs?v=media-volume-1213';
 export async function dailyOral(api,day,onClose){
  for(const [id,href] of [['classroom-css','./classroom.css?v=oral-text-20261122'],['pronunciation-css','./pronunciation.css'],['daily-oral-css','./daily-oral.css?v=oral-fix-20261127']])if(!document.getElementById(id)){const l=document.createElement('link');l.id=id;l.rel='stylesheet';l.href=href;document.head.append(l)}
  const root=document.createElement('div');root.className='cr-root do-root';root.innerHTML='<main class="cr-main cr-test"></main>';document.body.append(root);const main=root.firstChild;let state,recorder,closed=false,busy=false,recordingBusy=false;const old=document.body.style.overflow;document.body.style.overflow='hidden';
@@ -18,8 +19,8 @@ export async function dailyOral(api,day,onClose){
  let text='';const confirm=button('提交答案',async()=>{if(!text)return;message.textContent='正在保存答案…';const prev=state, index=prev.offset_index;state=await call('answer',{session:prev.id,round:prev.round,offset:index,attempt:prev.attempt,text,input:useLocal?'local':'cloud'});if(closed)return;draw()});confirm.hidden=true;
  const ready=t=>{text=t.trim();heard.textContent=text?'识别结果：'+text:'没有听清，请重新录音';confirm.hidden=!text};
  if(useLocal){
-  let recognition;const b=button('开始说英文',async()=>{text='';confirm.hidden=true;heard.textContent='';recognition?.abort();const R=window.SpeechRecognition||window.webkitSpeechRecognition;recognition=new R();recognition.lang='en-US';recognition.processLocally=true;recognition.onresult=e=>{recordingBusy=false;ready(e.results[0][0].transcript)};recognition.onerror=()=>{recordingBusy=false;message.textContent='本地识别不可用，可改用云端录音';fallback.hidden=false};recognition.onend=()=>{recordingBusy=false};recognition.start();recordingBusy=true;message.textContent='正在听，请说英文…'});actions.append(b);
-  recorder={dispose(){recognition?.abort()}};
+  let recognition,endMic;const release=()=>{endMic?.();endMic=null};const b=button('开始说英文',async()=>{text='';confirm.hidden=true;heard.textContent='';recognition?.abort();release();const R=window.SpeechRecognition||window.webkitSpeechRecognition;recognition=new R();recognition.lang='en-US';recognition.processLocally=true;recognition.onresult=e=>{recordingBusy=false;ready(e.results[0][0].transcript)};recognition.onerror=()=>{release();recordingBusy=false;message.textContent='本地识别不可用，可改用云端录音';fallback.hidden=false};recognition.onend=()=>{release();recordingBusy=false};endMic=beginMicrophone();try{recognition.start()}catch(e){release();throw e};recordingBusy=true;message.textContent='正在听，请说英文…'});actions.append(b);
+  recorder={dispose(){recognition?.abort();release()}};
   const fallback=button('改用云端录音',()=>{useLocal=false;draw()});fallback.hidden=true;actions.append(fallback);
  }else{
   const enableCloud=()=>{cloudConsented=true;consent.remove();message.textContent='录音将发送至 Cloudflare 识别英文';

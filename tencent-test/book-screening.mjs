@@ -1,5 +1,5 @@
 import {screeningStats} from './screening-stats.mjs';
-import {speak,quiet} from './reading-audio.mjs';
+import {speak,quiet} from './reading-audio.mjs?v=media-volume-1213';
 import {screeningPhonetic} from './screening-phonetics.mjs';
 import {shortBookTitle} from './book-label.mjs?v=compact-labels-20261129';
 import {partOfSpeech} from './word-context.mjs';

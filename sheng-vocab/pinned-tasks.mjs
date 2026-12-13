@@ -14,10 +14,10 @@ export async function pinnedStudent({api,host,active,start,drawTask,data:provide
  if(t.kind==='note')card.append(E('small','按老师要求完成 · 持续显示至老师取消或到期'));
  else card.append(button(t.kind==='weekly'?'查看任务与进度':'去完成',async()=>{
  if(t.kind==='weekly'){const d=await rpc(api,'items',{id:t.id});if(!active())return;body.replaceChildren(...d.items.map(i=>drawTask(i,d.today)));if(!d.items.length)body.append(E('p','暂无每日任务'));return}
- if(t.kind==='classroom'){const {classroom}=await import('./classroom.mjs?v=compact-labels-20261129');return classroom(api)}
+ if(t.kind==='classroom'){const {classroom}=await import('./classroom.mjs?v=media-volume-1213');return classroom(api)}
  const book=await api.loadBook('library',{id:t.library});if(!active())return;
  if(t.kind==='library')return start(book,'self');
- const {bookScreening}=await import('./book-screening.mjs?v=weekly-layout-20261129');return bookScreening({api,book,finishLabel:t.recipient?'返回班级任务':undefined,onLearn:()=>t.recipient?onRefresh?.():start(book,'self'),onClose:()=>{if(active())onRefresh?.()}});
+ const {bookScreening}=await import('./book-screening.mjs?v=media-volume-1213');return bookScreening({api,book,finishLabel:t.recipient?'返回班级任务':undefined,onLearn:()=>t.recipient?onRefresh?.():start(book,'self'),onClose:()=>{if(active())onRefresh?.()}});
  },local));if(t.kind==='screening')card.append(button('查看筛词与下载生词单',async()=>{const {screeningList}=await import('./screening-list.mjs');await screeningList(api,t)},local));card.append(local,body);host.append(card)}
  }catch(e){if(!active())return;status.textContent='置顶任务加载失败：'+e.message;host.append(button('重试置顶任务',load,status))}}
  await load();

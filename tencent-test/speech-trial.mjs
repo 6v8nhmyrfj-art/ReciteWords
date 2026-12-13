@@ -1,4 +1,4 @@
-import {weeklyPronunciation} from './weekly-pronunciation.mjs?v=speech-trial-1202';
+import {weeklyPronunciation} from './weekly-pronunciation.mjs?v=media-volume-1213';
 export async function speechTrial(api){
  const dialog=document.createElement('dialog');dialog.className='tw-dialog';
  const title=document.createElement('h2');title.textContent='发音过关 · 10个单词';

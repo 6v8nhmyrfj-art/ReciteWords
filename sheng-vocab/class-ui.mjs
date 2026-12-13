@@ -1,7 +1,8 @@
+import {configureSpeechMedia} from './media-playback.mjs?v=media-volume-1213';
 import {mountAccountSecurity} from './account-security.mjs?v=recovery-20261127';
-import {createDataClient} from './data-client.mjs?v=classes-1213';
-import {backendConfig} from './backend-config.mjs?v=oral-text-20261122';
-import {createClassClient,loginIdentity} from './class-api.mjs?v=oral-fix-20261127';
+import {createDataClient} from './data-client.mjs?v=media-volume-1213';
+import {backendConfig} from './backend-config.mjs?v=media-volume-1213';
+import {createClassClient,loginIdentity} from './class-api.mjs?v=media-volume-1213';
 const el=id=>document.getElementById(id);
 const viewStudent=new URLSearchParams(location.search).get('studentView');
 const realView=!!viewStudent;
@@ -39,6 +40,7 @@ async function api(path,method,body){
 }
 function guard(fn){return async e=>{e?.preventDefault();try{await fn(e)}catch(err){el('msg').textContent=err.message}}}
 async function loadRoom(){
+ configureSpeechMedia(()=>token);
  const me=await api('/auth/v1/user');memberId=me.id;accountEmail=me.email;
  [member]=await api('/rest/v1/rw_members?user_id=eq.'+encodeURIComponent(me.id)+'&select=display_name,role,password_changed,cohort,is_test,test_active');
  if(!member)throw Error('此账号尚未加入班级，请联系老师。');
@@ -47,8 +49,8 @@ async function loadRoom(){
  loginPassword='';
  dataClient=createDataClient(api,realView?me.id+':teacher-view':me.id,{storage:realView?sessionStorage:localStorage});
  dataClient.readOnly=realView;
- if(member.role==='teacher'){const {teacher}=await import('./teacher.mjs?v=classes-1213');const signout=el('logout');await teacher(dataClient,()=>signout.click(),el('enroll'));const portal=new URLSearchParams(location.search).get('portal');if(['test','real'].includes(portal)){const {studentPortal}=await import('./test-students.mjs?v=classes-1213');await studentPortal(dataClient,portal)}return}
- const {student}=await import('./student.mjs?v=task-ratio-1213');const signout=el('logout');await student(dataClient,me,member,basic,()=>signout.click());
+ if(member.role==='teacher'){const {teacher}=await import('./teacher.mjs?v=media-volume-1213');const signout=el('logout');await teacher(dataClient,()=>signout.click(),el('enroll'));const portal=new URLSearchParams(location.search).get('portal');if(['test','real'].includes(portal)){const {studentPortal}=await import('./test-students.mjs?v=media-volume-1213');await studentPortal(dataClient,portal)}return}
+ const {student}=await import('./student.mjs?v=media-volume-1213');const signout=el('logout');await student(dataClient,me,member,basic,()=>signout.click());
  if(previewMode){const banner=document.createElement('div');banner.style.cssText='position:sticky;top:0;z-index:50;padding:8px 12px;background:#dceeff;color:#174e83;font-size:13px;display:flex;align-items:center;justify-content:space-between;gap:8px';const text=document.createElement('span');text.textContent=(realView?'学生端查看（只读） · ':'测试预览 · ')+member.cohort+' · '+member.display_name;const back=document.createElement('button');back.textContent='返回教师端';back.onclick=()=>signout.click();banner.append(text,back);document.body.prepend(banner)}
 }
 el('login').onsubmit=guard(async e=>{token='';const data=Object.fromEntries(new FormData(e.target));data.email=loginIdentity(data.email);const session=await api('/auth/v1/token?grant_type=password','POST',data);remember(session);loginPassword=data.password;e.target.reset();await loadRoom()});

@@ -1,7 +1,7 @@
 import {shortBookTitle,bookDescription,shortInstructions} from './book-label.mjs?v=compact-labels-20261129';
-import {bookScreening} from './book-screening.mjs?v=compact-labels-20261129';
-import {selfVocab,bookName,percentage,testCount,dateLabel,startSelfVocab,attachVocabStyles} from './self-vocab.mjs?v=self-vocab-1210';
-import {vocabularyList} from './vocab-detail.mjs?v=self-vocab-1210';
+import {bookScreening} from './book-screening.mjs?v=media-volume-1213';
+import {selfVocab,bookName,percentage,testCount,dateLabel,startSelfVocab,attachVocabStyles} from './self-vocab.mjs?v=media-volume-1213';
+import {vocabularyList} from './vocab-detail.mjs?v=media-volume-1213';
 import {bookFilter} from './book-filter.mjs?v=self-vocab-1210';
 export async function shelf({api,app,E,button,row,active,start,basic,due,review,preferredGrade}){
  const [catalog,saved,initial]=await Promise.all([

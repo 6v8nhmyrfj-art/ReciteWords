@@ -1,9 +1,9 @@
-import {muted} from './test-sound.mjs';
+import {prepareFeedbackSound as chime,correctChime} from './media-playback.mjs?v=media-volume-1213';
 import {shortBookTitle,bookDescription,shortInstructions} from './book-label.mjs?v=compact-labels-20261129';
-import {oralAnswer} from './oral-answer.mjs?v=oral-text-20261122';
-import {speak,quiet,audible} from './reading-audio.mjs';
+import {oralAnswer} from './oral-answer.mjs?v=media-volume-1213';
+import {speak,quiet,audible} from './reading-audio.mjs?v=media-volume-1213';
 import {partOfSpeech,example,norm as wordNorm} from './word-context.mjs?v=books-periods-20261106';
-import {backendConfig} from './backend-config.mjs?v=oral-text-20261122';
+import {backendConfig} from './backend-config.mjs?v=media-volume-1213';
 const modeName=m=>({reading:'巩固复习 · 英译中',writing:'巩固复习 · 中译英',learning:'词汇学习 · 意思＋发音',transform:'单词变形'})[m]||m;
 const norm=s=>wordNorm(s).replace(/[’‘]/g,"'");
 const E=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n};
@@ -22,7 +22,7 @@ export async function classroom(api,options={}){
  const root=E('div',null,'cr-root'),main=E('div',null,'cr-main');root.setAttribute('role','dialog');root.setAttribute('aria-label','课堂过关');root.setAttribute('aria-modal','true');root.append(main);document.body.append(root);
  const oldOverflow=document.body.style.overflow;document.body.style.overflow='hidden';const focused=document.activeElement;
  let catalog,teacher=false,cohort='',student='',library='',goal,detail,mode='reading',size='10',from=1,to=10,seq=0,closed=false,working=false;
- let session=null,run=null,storageKey='',audio,notice,oralWidget;
+ let session=null,run=null,storageKey='',notice,oralWidget;
  const disposeOral=()=>{oralWidget?.dispose();oralWidget=null};
  const rpc=(action,p={})=>api('/rest/v1/rpc/rw_classroom','POST',{p_action:action,p_payload:p});
  const btn=(text,fn,cls='cr-soft')=>{const b=E('button',text,cls);b.type='button';b.onclick=async()=>{if(b.disabled)return;b.disabled=true;try{await fn()}catch(e){showError(e)}finally{if(b.isConnected)b.disabled=false}};return b};
@@ -32,8 +32,7 @@ export async function classroom(api,options={}){
  function status(){notice=E('p',null,'cr-status');notice.setAttribute('role','status');return notice}
  function persist(){try{localStorage.setItem(storageKey,JSON.stringify(run))}catch{throw Error('本机无法保存测试进度，请释放存储空间后重试；已确认的云端过关不会丢失。')}}
  function forget(){try{localStorage.removeItem(storageKey)}catch{}run=null;session=null}
- function feedback(b,ok){b.classList.add(ok?'cr-correct':'cr-wrong');if(!ok)b.classList.add('cr-shake');else if(!muted()&&audio?.state==='running'){const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime;o.connect(g);g.connect(audio.destination);o.frequency.value=880;g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(.09,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+.22);o.start();o.stop(t+.23)}}
- function chime(){try{const C=window.AudioContext||window.webkitAudioContext;if(C){audio??=new C();audio.resume().catch(()=>{})}}catch{}}
+ function feedback(b,ok){b.classList.add(ok?'cr-correct':'cr-wrong');if(!ok)b.classList.add('cr-shake');else correctChime()}
  async function init(){main.replaceChildren(top('课堂过关'),E('p','正在加载课堂数据…'));catalog=await rpc('catalog');if(closed)return;teacher=catalog.role==='teacher';storageKey='rw-classroom-v1:'+backendConfig.environment+':'+catalog.member.user_id+(options.weeklyItem?':weekly:'+options.weeklyItem:'')+(options.screeningKey?':screen:'+options.screeningKey:'');
   try{run=JSON.parse(localStorage.getItem(storageKey));if(!run?.session)run=null}catch{run=null}
   if(options.weeklyItem){if(run){await resumeRun();return}session=await api('/rest/v1/rpc/rw_weekly','POST',{p_action:'begin',p_payload:{id:crypto.randomUUID(),item:options.weeklyItem}});run={session:session.id,offset:session.next_offset,answers:[],pending:null,result:null,title:options.title||'班级任务',studentName:catalog.member.display_name};persist();drawTest();return}
@@ -99,7 +98,7 @@ export async function classroom(api,options={}){
  async function changeTarget(){disposeOral();quiet();forget();if(options.weeklyItem)return close();await load();main.querySelector('select')?.focus();}
  function leaveTest(){disposeOral();quiet();session=null;return load()}
  function currentBatch(){return session.assessment_version===2?session.questions:session.questions.slice(run.offset,run.offset+5)}
- async function openSpeech(){const {weeklyPronunciation}=await import('./weekly-pronunciation.mjs?v=class-modes-20261129');await weeklyPronunciation(api,{session:session.id},()=>{run.speechReady=true;persist();drawTest()})}
+ async function openSpeech(){const {weeklyPronunciation}=await import('./weekly-pronunciation.mjs?v=media-volume-1213');await weeklyPronunciation(api,{session:session.id},()=>{run.speechReady=true;persist();drawTest()})}
  function drawTest(){if(closed||!session||!run)return;
  if(session.mode==='learning'&&!run.speechReady&&!run.result){disposeOral();quiet();main.className='cr-main';main.replaceChildren(top(run.studentName+' · 词汇学习',leaveTest),E('h2','① 发音过关 → ② 词义测试'),E('p','先逐词朗读；已通过的词不重复测，错词听示范、跟读后重测。'),btn('开始 / 继续发音过关',openSpeech,'cr-primary'),btn('更换测试目标',changeTarget,'cr-link'));return}
 disposeOral();quiet();main.className='cr-main cr-test';main.replaceChildren(top(run.studentName+' · '+shortBookTitle({title:run.title}),leaveTest));

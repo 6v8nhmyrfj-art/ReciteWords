@@ -1,10 +1,7 @@
 import {screeningPhonetic} from './screening-phonetics.mjs';
-import {audible,speak,quiet} from './reading-audio.mjs';
+import {audible,speak,quiet} from './reading-audio.mjs?v=media-volume-1213';
 import {contexts} from './word-context.mjs';
-import {muted} from './test-sound.mjs';
-let feedbackAudio;
-function prepareFeedbackSound(){if(muted())return;try{const AC=window.AudioContext||window.webkitAudioContext;if(AC){feedbackAudio??=new AC();if(feedbackAudio.state==='suspended')feedbackAudio.resume().catch(()=>{})}}catch{}}
-function correctChime(){if(muted()||feedbackAudio?.state!=='running')return;try{const o=feedbackAudio.createOscillator(),g=feedbackAudio.createGain(),t=feedbackAudio.currentTime;o.connect(g);g.connect(feedbackAudio.destination);o.frequency.value=880;g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(.07,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+.22);o.start();o.stop(t+.23)}catch{}}
+import {prepareFeedbackSound,correctChime} from './media-playback.mjs?v=media-volume-1213';
 const bank=[
  ['stress','stressful','形容词','令人有压力的','Exam week can be _____.','stress'],
  ['happy','happiness','名词','幸福','The good news brought us _____.',''],
@@ -85,7 +82,7 @@ export async function studentForms(api,item,refresh,following=[]){
     const field=el('label');field.append(el('b',q.stem),input);if(q.mode==='dictation')card.append(el('small','看中文，写'+q.pos),el('h1',q.meaning),field);else card.append(el('small','原词'),el('h1',q.base),el('strong','写出表示“'+q.meaning+'”的'+q.pos+'。'),el('p',q.sentence),field);send.textContent='检查答案'}
   }catch(e){msg.textContent=e.message;send.textContent='重试读取'}finally{send.disabled=false}
  }
- form.onsubmit=async e=>{e.preventDefault();if(busy||send.hidden)return;if(!current||passed){await load();return}if(current.blocked){queue.unshift(item);item=current.next;await load();return}if(current.screen){busy=true;try{const book=await api.loadBook('library',{id:current.library});const {bookScreening}=await import('./book-screening.mjs');await bookScreening({api,book,indices:current.screen,onLearn:load,onClose:load})}catch(e){msg.textContent=e.message}finally{busy=false}return}
+ form.onsubmit=async e=>{e.preventDefault();if(busy||send.hidden)return;if(!current||passed){await load();return}if(current.blocked){queue.unshift(item);item=current.next;await load();return}if(current.screen){busy=true;try{const book=await api.loadBook('library',{id:current.library});const {bookScreening}=await import('./book-screening.mjs?v=media-volume-1213');await bookScreening({api,book,indices:current.screen,onLearn:load,onClose:load})}catch(e){msg.textContent=e.message}finally{busy=false}return}
  if(current.idx==null){d.close();return}
  const answer=input.value.trim();if(!answer)return input.focus();busy=true;send.disabled=input.disabled=true;
  try{pending??={task:item.id,idx:current.idx,id:crypto.randomUUID(),answer};const r=await rpc(api,'answer',pending);pending=null;passed=r.ok||r.advance;msg.textContent=r.ok?'✓ 正确　'+r.word:r.advance?'本题未通过 · 正确答案：'+r.word:item.cycle&&r.word?'参考答案：'+r.word+'，请再写一次。':current.question.mode==='dictation'?'再试一次，检查拼写和空格。':'再试一次，注意目标词性和拼写。';msg.className=r.ok?'wf-ok':'wf-error';send.textContent=passed?(current.idx+1===current.total?'查看结果':'下一题'):'重新提交';if(!passed){input.disabled=false;input.select?.()}}
