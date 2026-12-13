@@ -1,4 +1,4 @@
-import {selfVocab,bookName,percentage,dateLabel,attachVocabStyles} from './self-vocab.mjs?v=media-volume-1213';
+import {selfVocab,bookName,percentage,dateLabel,attachVocabStyles} from './self-vocab.mjs?v=exam-pack-1213';
 const node=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n};
 export async function teacherSelfVocab(api,student){
  attachVocabStyles();

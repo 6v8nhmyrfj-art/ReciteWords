@@ -1,5 +1,5 @@
 import {prepareFeedbackSound as chime,correctChime} from './media-playback.mjs?v=media-volume-1213';
-import {shortBookTitle,bookDescription,shortInstructions} from './book-label.mjs?v=compact-labels-20261129';
+import {shortBookTitle,bookDescription,shortInstructions} from './book-label.mjs?v=exam-pack-1213';
 import {oralAnswer} from './oral-answer.mjs?v=media-volume-1213';
 import {speak,quiet,audible} from './reading-audio.mjs?v=media-volume-1213';
 import {partOfSpeech,example,norm as wordNorm} from './word-context.mjs?v=books-periods-20261106';

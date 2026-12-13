@@ -1,4 +1,4 @@
-import {shortBookTitle} from './book-label.mjs';
+import {shortBookTitle} from './book-label.mjs?v=exam-pack-1213';
 import {studentPortal,openStudentPreview} from './test-students.mjs?v=media-volume-1213';
 const E=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n};
 const num=x=>Math.max(0,Number(x)||0), title=b=>shortBookTitle(b).replace('词汇手册','');

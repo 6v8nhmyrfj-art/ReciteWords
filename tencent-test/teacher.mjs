@@ -1,12 +1,12 @@
 import {studentPortal} from './test-students.mjs?v=media-volume-1213';
-import {shortBookTitle,bookDescription,shortInstructions} from './book-label.mjs?v=compact-labels-20261129';
-import {pinnedTeacher} from './pinned-tasks.mjs?v=media-volume-1213';
-import {teacherWeekly} from './teacher-weekly.mjs?v=media-volume-1213';
+import {shortBookTitle,bookDescription,shortInstructions} from './book-label.mjs?v=exam-pack-1213';
+import {pinnedTeacher} from './pinned-tasks.mjs?v=exam-pack-1213';
+import {teacherWeekly} from './teacher-weekly.mjs?v=exam-pack-1213';
 import {classProgress} from './class-progress.mjs?v=class-modes-20261129';
-import {bookFilter} from './book-filter.mjs?v=self-vocab-1210';
+import {bookFilter} from './book-filter.mjs?v=exam-pack-1213';
 import {parseVocabulary} from './vocabulary-import.mjs?v=mastery-20261106';
-import {teacherClasses} from './teacher-classes.mjs?v=media-volume-1213';
-import {taskHistory} from './teacher-task-history.mjs?v=media-volume-1213';
+import {teacherClasses} from './teacher-classes.mjs?v=exam-pack-1213';
+import {taskHistory} from './teacher-task-history.mjs?v=exam-pack-1213';
 export async function teacher(api,logout,enroll){
  const css=document.createElement('link');css.rel='stylesheet';css.href='./teacher.css?v=classes-1213';document.head.append(css);
  const body=document.body,main=document.createElement('main');main.id='teacher-main';body.replaceChildren(main);
@@ -41,8 +41,8 @@ export async function teacher(api,logout,enroll){
 
  async function library(l){
   l=await api.loadBook('library',l);
-  const {vocabularyList}=await import('./vocab-detail.mjs?v=media-volume-1213');
-  const {attachVocabStyles,bookName}=await import('./self-vocab.mjs?v=media-volume-1213');
+  const {vocabularyList}=await import('./vocab-detail.mjs?v=exam-pack-1213');
+  const {attachVocabStyles,bookName}=await import('./self-vocab.mjs?v=exam-pack-1213');
   attachVocabStyles();page(2,'');v.append(btn('‹ 我的词库',()=>open(2)));
   const overview=E('section',null,'vd-overview'),actions=E('div',null,'vd-actions');
   actions.append(btn('布置任务',()=>publish(l.id),'accent'),btn('编辑词书',()=>create(l)));
@@ -106,11 +106,11 @@ export async function teacher(api,logout,enroll){
   }
   const timer=setInterval(update,30000);checkinTimer=timer;void update();
  }
- function open(i){page(i,i&&i!==1?tabs[i]:'');if(!i){const hero=E('section',null,'hero');const brand=E('img');brand.src='./assets/brand/logo-s-blue.svg';brand.alt='S 品牌标志';brand.width=36;brand.height=29;hero.append(brand,E('h1','教学概览'),btn('发音过关 · 10词',async()=>{const {speechTrial}=await import('./speech-trial.mjs?v=media-volume-1213');await speechTrial(api)}),btn('学生端',()=>studentPortal(api)),btn('置顶任务',()=>pinnedTeacher(api),'accent'),btn('单词测试',async()=>{const {publishWordTest}=await import('./weekly.mjs?v=media-volume-1213');await publishWordTest(api)},'accent'),btn('每周任务',async()=>{const {weeklyTeacher}=await import('./weekly.mjs?v=media-volume-1213');await weeklyTeacher(api)},'accent'),btn('课堂过关',async()=>{const {classroom}=await import('./classroom.mjs?v=media-volume-1213');await classroom(api)},'accent'),btn('＋ 布置任务',()=>publish()));const more=E('details'),toggle=E('summary','更多功能');more.append(toggle);for(const b of [...hero.querySelectorAll('button')])if(!['课堂过关','＋ 布置任务'].includes(b.textContent))more.append(b);hero.append(btn('词形考查',async()=>{const {teacherForms}=await import('./word-form-cards.mjs?v=media-volume-1213');await teacherForms(api,groups,()=>weeklyHost.dispatchEvent(new Event("weekly-refresh")))},'accent'),more);const overviewStats=stats([['今日打卡',checked(data.members)+' / '+data.members.length],['本周测验正确率',acc(data.answers)],['累计已学词数',new Set(data.learned.map(r=>r.word)).size]]);v.append(hero,overviewStats);const classCards=[];const box=E('section'),grid=E('div',null,'grid');box.append(E('h2','我的班级'),grid);for(const g of groups){const ms=members(g),b=btn('',()=>roster(g),'tile');b.append(E('small',ms.length+' 名学生'),E('h3',g),E('div','今日打卡 '+checked(ms)+' / '+ms.length+'　›'));const bar=E('span',null,'bar'),fill=E('i');fill.style.width=(100*checked(ms)/Math.max(ms.length,1))+'%';bar.append(fill);b.insertBefore(bar,b.lastChild);classCards.push({group:g,fill,label:b.lastChild});grid.append(b)}v.append(box);
+ function open(i){page(i,i&&i!==1?tabs[i]:'');if(!i){const hero=E('section',null,'hero');const brand=E('img');brand.src='./assets/brand/logo-s-blue.svg';brand.alt='S 品牌标志';brand.width=36;brand.height=29;hero.append(brand,E('h1','教学概览'),btn('发音过关 · 10词',async()=>{const {speechTrial}=await import('./speech-trial.mjs?v=media-volume-1213');await speechTrial(api)}),btn('学生端',()=>studentPortal(api)),btn('置顶任务',()=>pinnedTeacher(api),'accent'),btn('单词测试',async()=>{const {publishWordTest}=await import('./weekly.mjs?v=exam-pack-1213');await publishWordTest(api)},'accent'),btn('每周任务',async()=>{const {weeklyTeacher}=await import('./weekly.mjs?v=exam-pack-1213');await weeklyTeacher(api)},'accent'),btn('课堂过关',async()=>{const {classroom}=await import('./classroom.mjs?v=exam-pack-1213');await classroom(api)},'accent'),btn('＋ 布置任务',()=>publish()));const more=E('details'),toggle=E('summary','更多功能');more.append(toggle);for(const b of [...hero.querySelectorAll('button')])if(!['课堂过关','＋ 布置任务'].includes(b.textContent))more.append(b);hero.append(btn('词形考查',async()=>{const {teacherForms}=await import('./word-form-cards.mjs?v=exam-pack-1213');await teacherForms(api,groups,()=>weeklyHost.dispatchEvent(new Event("weekly-refresh")))},'accent'),more);const overviewStats=stats([['今日打卡',checked(data.members)+' / '+data.members.length],['本周测验正确率',acc(data.answers)],['累计已学词数',new Set(data.learned.map(r=>r.word)).size]]);v.append(hero,overviewStats);const classCards=[];const box=E('section'),grid=E('div',null,'grid');box.append(E('h2','我的班级'),grid);for(const g of groups){const ms=members(g),b=btn('',()=>roster(g),'tile');b.append(E('small',ms.length+' 名学生'),E('h3',g),E('div','今日打卡 '+checked(ms)+' / '+ms.length+'　›'));const bar=E('span',null,'bar'),fill=E('i');fill.style.width=(100*checked(ms)/Math.max(ms.length,1))+'%';bar.append(fill);b.insertBefore(bar,b.lastChild);classCards.push({group:g,fill,label:b.lastChild});grid.append(b)}v.append(box);
     watchCheckin(overviewStats,classCards);const weeklyHost=E('div');v.insertBefore(weeklyHost,box);teacherWeekly(api,weeklyHost,{onStudent:(_id,g)=>roster(g)});const weak=new Map();for(const a of data.answers){const r=weak.get(a.word)||{n:0,hits:0};r.n+=Number(a.n);r.hits+=Number(a.hits);weak.set(a.word,r)}if(weak.size){const details=E('details'),summary=E('summary','本周易错词');details.append(summary);for(const [word,r] of [...weak].filter(([,r])=>r.hits<r.n).sort((a,b)=>a[1].hits/a[1].n-b[1].hits/b[1].n).slice(0,10))details.append(E('p',word+'　答对 '+r.hits+' / '+r.n));v.append(details)}v.append(btn('刷新数据',async()=>{api.invalidate?.();await sync();open(0)}),btn('退出登录',logout));return}
  if(i===1){showClasses();return}
  if(i===2||i===3){v.append(btn(i===2?'＋ 新建词库':'＋ 制作 / 导入词书',create,'accent'));bookFilter({items:libs,container:v,state:bookFilters,render:(visible,list)=>{for(const l of visible)list.append(btn(shortBookTitle(l),()=>library(l),'line'))}});return}
- v.append(btn('置顶任务',()=>pinnedTeacher(api),'accent'),btn('单词测试',async()=>{const {publishWordTest}=await import('./weekly.mjs?v=media-volume-1213');await publishWordTest(api)},'accent'),btn('课堂过关',async()=>{const {classroom}=await import('./classroom.mjs?v=media-volume-1213');await classroom(api)},'accent'),btn('＋ 布置任务',()=>publish()));for(const t of tasks){const d=E('details');d.append(E('summary',t.title+' · '+(t.cohort||'全部班级')),E('p',t.word_count+' 个词'),btn('查看词汇',async()=>{const book=await api.loadBook('task',t);d.append(E('p',book.words.map(w=>w.en).join(' · ')))}));v.append(d)}}
+ v.append(btn('置顶任务',()=>pinnedTeacher(api),'accent'),btn('单词测试',async()=>{const {publishWordTest}=await import('./weekly.mjs?v=exam-pack-1213');await publishWordTest(api)},'accent'),btn('课堂过关',async()=>{const {classroom}=await import('./classroom.mjs?v=exam-pack-1213');await classroom(api)},'accent'),btn('＋ 布置任务',()=>publish()));for(const t of tasks){const d=E('details');d.append(E('summary',t.title+' · '+(t.cohort||'全部班级')),E('p',t.word_count+' 个词'),btn('查看词汇',async()=>{const book=await api.loadBook('task',t);d.append(E('p',book.words.map(w=>w.en).join(' · ')))}));v.append(d)}}
  try{await sync();open(0)}catch(e){notice.textContent=e.message;v.append(btn('重新加载',()=>location.reload()),btn('退出登录',logout))}
 }
 

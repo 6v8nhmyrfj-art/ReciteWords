@@ -1,7 +1,7 @@
 import {screeningStats} from './screening-stats.mjs';
 import {speak,quiet} from './reading-audio.mjs?v=media-volume-1213';
 import {screeningPhonetic} from './screening-phonetics.mjs';
-import {shortBookTitle} from './book-label.mjs?v=compact-labels-20261129';
+import {shortBookTitle} from './book-label.mjs?v=exam-pack-1213';
 import {partOfSpeech} from './word-context.mjs';
 export async function bookScreening({api,book,onLearn,onClose,indices,finishLabel,assessment}){
  if(!document.getElementById('book-screening-css')){const l=document.createElement('link');l.id='book-screening-css';l.rel='stylesheet';l.href='./book-screening.css?v=screen-back-1209';document.head.append(l)}

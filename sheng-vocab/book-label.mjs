@@ -1,5 +1,11 @@
 // Display-only names: retain authoritative titles, IDs, editions and progress keys.
+// Explicit three-level library path: 年级｜用途｜资料包. Existing libre-text book fields remain unchanged.
+export function bookSubcategory(b={}){
+ const parts=String(b.book||'').split('｜').map(x=>x.trim());
+ return parts.length>=3&&/^[七八九]年级$/.test(parts[0])&&/^(?:完[型形](?:填空)?|阅读(?:理解)?|写作|作文)$/.test(parts[1])?parts.slice(2).join('｜'):'';
+}
 export function shortBookTitle(b={}){
+ if(bookSubcategory(b)||/期中.*完[型形].*\d+[%％]词汇/.test(b.title||''))return b.title||b.book;
  if(/词汇手册\d+$/.test(b.title||''))return b.title;
  const full=[b.title,b.book].filter(Boolean).join(' '),grade=({'七年级':'G7','八年级':'G8','九年级':'G9'})[b.grade||full.match(/[七八九]年级/)?.[0]]||full.match(/\bG[789]\b/i)?.[0]?.toUpperCase()||'通用';
  const explicit=b.word_count??b.count??b.words?.length??b.summary?.total;

@@ -1,4 +1,4 @@
-import {shortBookTitle,bookDescription,shortInstructions} from './book-label.mjs?v=compact-labels-20261129';
+import {shortBookTitle,bookDescription,shortInstructions} from './book-label.mjs?v=exam-pack-1213';
 const E=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n};
 const labels={vocabulary:'词汇学习',review:'巩固复习',transform:'词形转换',test:'单词测试'};
 export function weeklySummary(data){const targets=data.targets.map(t=>{const items=data.items.filter(i=>i.target===t.id),total=items.reduce((s,i)=>s+i.total,0),done=items.reduce((s,i)=>s+Math.min(i.done,i.total),0);return {...t,total,done,percent:total?Math.floor(100*done/total):100}});const ids=new Set(targets.map(t=>t.id)),current=data.items.filter(i=>ids.has(i.target));return {targets,total:current.length,done:current.filter(i=>i.done>=i.total).length,days:new Set(current.map(i=>i.date)).size,vocabulary:targets.filter(t=>t.kind==='vocabulary').reduce((s,t)=>s+t.total,0),transform:targets.filter(t=>t.kind==='transform').reduce((s,t)=>s+t.total,0)}}
@@ -94,13 +94,13 @@ export async function weeklyStudent({api,app,button,active,refresh,start}){
   if(i.kind==='form'){
    return taskRow({title:i.title,subtitle:i.cycle&&i.planned?'按个人记录准备题目':`${i.cycle?'个人周期任务':i.title.startsWith('作文默写 ·')?'中译英默写':'词形考查'} · 已完成 ${i.done}/${i.total} 题`,
     action:complete?'查看结果':i.done?'继续作答':'去完成',complete,onClick:async()=>{
-     const {studentForms}=await import('./word-form-cards.mjs?v=media-volume-1213');
+     const {studentForms}=await import('./word-form-cards.mjs?v=exam-pack-1213');
      await studentForms(api,i,()=>{if(active())refresh()});
     }});
   }
   const allowed=!early||i.kind==='vocabulary';
   const onClick=async()=>{if(complete||!allowed)return;
-  const enter=async()=>{const {classroom}=await import('./classroom.mjs?v=media-volume-1213');await classroom(api,{weeklyItem:i.id,screeningKey:i.screening_signature,title:labels[i.kind]+' · '+i.title,onClose:()=>{if(active())refresh()}})};
+  const enter=async()=>{const {classroom}=await import('./classroom.mjs?v=exam-pack-1213');await classroom(api,{weeklyItem:i.id,screeningKey:i.screening_signature,title:labels[i.kind]+' · '+i.title,onClose:()=>{if(active())refresh()}})};
   if(i.kind==='vocabulary'){const {weeklyPronunciation}=await import('./weekly-pronunciation.mjs?v=media-volume-1213');await weeklyPronunciation(api,i.id,enter)}else await enter();
  };
   return taskRow({title:`${labels[i.kind]} · 第 ${i.start}–${i.end} ${i.kind==='transform'?'组':'词'}`,
@@ -120,15 +120,15 @@ export async function weeklyStudent({api,app,button,active,refresh,start}){
  function drawGroup(items){
   if(!items[0].handbook_type)return drawTask(items[0]);
   const title=items[0].handbook_type==='study'?'词汇学习':'巩固复习';
-  const books=new Set(items.map(i=>i.book_level)).size;
+  const books=new Set(items.map(i=>i.book_id||i.book_level)).size;
   return taskRow({title,subtitle:books+' 本词书 · '+items.length+' 段待完成',action:items.some(i=>i.done)?'继续':'去完成',complete:false,onClick:async()=>{
-   const {studentForms}=await import('./word-form-cards.mjs?v=media-volume-1213');
+   const {studentForms}=await import('./word-form-cards.mjs?v=exam-pack-1213');
    if(active())await studentForms(api,items[0],()=>{if(active())refresh()},items.slice(1));
   }});
  }
  const todayGroups=groupHandbooks(data.items.filter(i=>i.date===data.today&&!pinTargets.has(i.target))),panel=E('section',null,'wk-today'),todayHead=E('div',null,'wk-between wk-today-heading'),todayCount=E('strong','0'),todayStat=E('div',null,'wk-today-stat');
  todayStat.append(todayCount,E('span',' 项待完成'));todayHead.append(E('h2','今日任务'),todayStat);panel.append(todayHead);root.append(panel);
- const pinnedHost=E('div',null,'wk-pins');panel.append(pinnedHost);const {pinnedStudent}=await import('./pinned-tasks.mjs?v=media-volume-1213');if(!active())return;await pinnedStudent({api,host:pinnedHost,active,start,drawTask,data:{...pinData,tasks:pins.filter(t=>!t.complete)},onRefresh:refresh});if(!active())return;
+ const pinnedHost=E('div',null,'wk-pins');panel.append(pinnedHost);const {pinnedStudent}=await import('./pinned-tasks.mjs?v=exam-pack-1213');if(!active())return;await pinnedStudent({api,host:pinnedHost,active,start,drawTask,data:{...pinData,tasks:pins.filter(t=>!t.complete)},onRefresh:refresh});if(!active())return;
  const pendingGroups=todayGroups.map(group=>group.filter(i=>!isDone(i))).filter(group=>group.length);
  if(pendingGroups.length)panel.append(...pendingGroups.map(drawGroup));
  // Use the task's actual pin, not its book or subject, to determine importance.

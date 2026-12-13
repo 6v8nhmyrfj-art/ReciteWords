@@ -1,5 +1,5 @@
-import {shortBookTitle,bookDescription,shortInstructions} from './book-label.mjs?v=compact-labels-20261129';
-import {bookFilter} from './book-filter.mjs?v=common-books-20261122';
+import {shortBookTitle,bookDescription,shortInstructions} from './book-label.mjs?v=exam-pack-1213';
+import {bookFilter} from './book-filter.mjs?v=exam-pack-1213';
 import {speak,quiet} from './reading-audio.mjs?v=media-volume-1213';
 import {example,partOfSpeech} from './word-context.mjs?v=books-periods-20261106';
 const norm=s=>String(s||'').trim().toLowerCase().replace(/[’‘]/g,"'").replace(/\s+/g,' ');
