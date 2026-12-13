@@ -1,4 +1,4 @@
-import {bookScreening} from './book-screening.mjs?v=exam-pack-1213';
+import {bookScreening} from './book-screening.mjs?v=screen-audio-1213';
 import {shortBookTitle} from './book-label.mjs?v=exam-pack-1213';
 export const selfVocab=(api,action,extra={})=>api('/rest/v1/rpc/rw_self_vocab','POST',{p_action:action,...extra});
 export const bookName=b=>shortBookTitle(b).replace('词汇手册','');

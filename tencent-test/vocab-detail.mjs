@@ -1,7 +1,7 @@
 import {speak} from './reading-audio.mjs?v=media-volume-1213';
 import {screeningPhonetic} from './screening-phonetics.mjs';
 import {partOfSpeech} from './word-context.mjs';
-import {attachVocabStyles} from './self-vocab.mjs?v=exam-pack-1213';
+import {attachVocabStyles} from './self-vocab.mjs?v=screen-audio-1213';
 const node=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n};
 export function vocabularyList(host,words,decisions=null){
  attachVocabStyles();

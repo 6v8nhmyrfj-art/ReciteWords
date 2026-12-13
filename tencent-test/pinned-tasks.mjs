@@ -17,7 +17,7 @@ export async function pinnedStudent({api,host,active,start,drawTask,data:provide
  if(t.kind==='classroom'){const {classroom}=await import('./classroom.mjs?v=exam-pack-1213');return classroom(api)}
  const book=await api.loadBook('library',{id:t.library});if(!active())return;
  if(t.kind==='library')return start(book,'self');
- const {bookScreening}=await import('./book-screening.mjs?v=exam-pack-1213');return bookScreening({api,book,finishLabel:t.recipient?'返回班级任务':undefined,onLearn:()=>t.recipient?onRefresh?.():start(book,'self'),onClose:()=>{if(active())onRefresh?.()}});
+ const {bookScreening}=await import('./book-screening.mjs?v=screen-audio-1213');return bookScreening({api,book,finishLabel:t.recipient?'返回班级任务':undefined,onLearn:()=>t.recipient?onRefresh?.():start(book,'self'),onClose:()=>{if(active())onRefresh?.()}});
  },local));if(t.kind==='screening')card.append(button('查看筛词与下载生词单',async()=>{const {screeningList}=await import('./screening-list.mjs');await screeningList(api,t)},local));card.append(local,body);host.append(card)}
  }catch(e){if(!active())return;status.textContent='置顶任务加载失败：'+e.message;host.append(button('重试置顶任务',load,status))}}
  await load();
