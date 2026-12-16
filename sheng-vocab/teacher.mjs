@@ -55,7 +55,7 @@ export async function teacher(api,logout,enroll,accountId){
   toggle.onclick=()=>{tools.hidden=!tools.hidden;toggle.setAttribute('aria-expanded',String(!tools.hidden))};
   heading.append(brand,toggle);
   tools.append(
-   btn('生词口答',async()=>{const {teacherRecall}=await import('./teacher-recall.mjs?v=recall-1216');await teacherRecall(api,data.members,groups)},'to-recall'),
+   btn('生词口答',async()=>{const {teacherRecall}=await import('./teacher-recall.mjs?v=recall-range-1216');await teacherRecall(api,data.members,groups)},'to-recall'),
    btn('课堂默写',async()=>{const {dictation}=await import('./teacher-dictation.mjs?v=dict-1216');await dictation(api)}),
    btn('课堂过关',async()=>{const {classroom}=await import('./classroom.mjs?v=exam-pack-1213');await classroom(api)}),
    btn('词形考查',async()=>{const {teacherForms}=await import('./word-form-cards.mjs?v=screen-audio-1213');await teacherForms(api,groups,()=>weeklyHost.dispatchEvent(new Event('weekly-refresh')))}),

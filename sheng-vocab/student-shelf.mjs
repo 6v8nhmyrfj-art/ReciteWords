@@ -1,7 +1,7 @@
 import {printBookButton} from './book-print.mjs?v=book-print-1216';
 import {shortBookTitle,bookDescription,shortInstructions} from './book-label.mjs?v=exam-pack-1213';
 import {bookScreening} from './book-screening.mjs?v=screen-audio-1213';
-import {selfVocab,bookName,percentage,testCount,dateLabel,startSelfVocab,attachVocabStyles} from './self-vocab.mjs?v=screen-audio-1213';
+import {selfVocab,bookName,percentage,testCount,dateLabel,startSelfVocab,attachVocabStyles} from './self-vocab.mjs?v=recall-range-1216';
 import {vocabularyList} from './vocab-detail.mjs?v=screen-audio-1213';
 import {bookFilter} from './book-filter.mjs?v=exam-pack-1213';
 export async function shelf({api,app,E,button,row,active,start,basic,due,review,preferredGrade}){
@@ -22,7 +22,14 @@ export async function shelf({api,app,E,button,row,active,start,basic,due,review,
   const top=E('div',null,'vd-top');top.append(E('h1','我的词库'),button('＋ 添加词书',picker));
   const entry=button('',()=>testPicker(),'vd-entry'),label=E('span');label.append(E('strong','测试我的词汇'),E('small','自选词书，查看学习进步'));
   entry.append(label,E('b','›'));
-  app.replaceChildren(top,entry,E('h3','我的词书'));
+  const oral=button('',async()=>{
+   const {studentRecall}=await import('./teacher-recall.mjs?v=recall-range-1216');
+   if(active())await studentRecall(api);
+  },'vd-entry vd-oral');
+  const oralCopy=E('span');oralCopy.append(E('strong','生词口答'),E('small','本周生词 · 按词书练习'));
+  oral.append(oralCopy,E('b','›'));
+  const shortcuts=E('div',null,'vd-shortcuts');shortcuts.append(entry,oral);
+  app.replaceChildren(top,shortcuts,E('h3','我的词书'));
   const visible=books();
   if(!visible.length)app.append(E('p','从老师制作的词书中选择，添加后就能开始学习。'));
   else bookFilter({items:visible,container:app,state:filters,preferredGrade,render:(visible,list)=>{for(const b of visible){

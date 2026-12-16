@@ -7,7 +7,7 @@ export const testCount=b=>b.unknown+Math.ceil(b.known*.2);
 export const dateLabel=at=>new Date(at).toLocaleDateString('zh-CN',{timeZone:'Asia/Shanghai'});
 export function attachVocabStyles(){
  if(document.getElementById('vocab-detail-css'))return;
- const l=document.createElement('link');l.id='vocab-detail-css';l.rel='stylesheet';l.href='./vocab-detail.css?v=self-vocab-1210';document.head.append(l);
+ const l=document.createElement('link');l.id='vocab-detail-css';l.rel='stylesheet';l.href='./vocab-detail.css?v=recall-range-1216';document.head.append(l);
 }
 export async function startSelfVocab(api,book,onResult,onClose){
  const session=await selfVocab(api,'begin',{p_library:book.id});

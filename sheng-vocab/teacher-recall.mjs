@@ -3,18 +3,13 @@ import {matchesRecall,recallPrompt} from './recall-match.mjs?v=recall-1216';
 import {startLocalSpeech} from './recall-speech.mjs?v=recall-1216';
 
 // No answer writes or student session switching. The teacher sees a snapshot.
+import {recallSource,rangeTemplate} from './recall-source.mjs?v=recall-range-1216';
 const template=`
-<main><header><button id="leave">‹ 概览</button><b>本周生词口答</b><button id="choose">全部分组 ›</button></header>
+<main><header><button id="leave">‹ 概览</button><b>生词口答</b><button id="choose">全部分组 ›</button></header>
 <button id="who"></button>
 <div id="setup">
-  <h2>选择口答词单</h2>
-  <p>教师试用 · 不发布任务，不计入学生成绩</p>
-  <label>班级<select id="groupSelect"></select></label>
-  <label>学生<select id="studentSelect"></select></label>
-  <div id="volume" role="status"></div>
-  <button class="blue" id="start">开始试练</button>
-  <small>每组 10 词，末组按实际数量。可使用手机键盘听写，或选择本机录音。网页录音仅在本机识别。</small>
-</div>
+<div id="roster"><label>班级<select id="groupSelect"></select></label><label>学生<select id="studentSelect"></select></label></div>
+${rangeTemplate}
 <div id="quiz" hidden>
 <nav><button id="cn">看中文 · 说英文</button><button id="en">看英文 · 说中文</button></nav>
 <section><div class="row"><b id="group"></b><small id="count"></small></div><div id="bars"></div>
@@ -26,22 +21,27 @@ const template=`
 <div id="result" hidden><div id="feedback" role="status"><div id="message"></div><b id="answer"></b></div><button id="advance" class="blue">下一题</button></div></div>
 <div id="end" hidden><h2 id="headline"></h2><p id="stats"></p><div id="errors"></div><button id="retry">只练错词</button><button id="again">重练本组</button><button id="next" class="blue">下一组</button></div>
 </section>
-<div class="summary"><span>本周已练<b id="week"></b></span><span>答对<b class="green" id="right"></b></span><span>待巩固<b class="orange" id="wrong"></b></span></div>
-<div class="note">教师试练 · 关闭后不保存</div></div>
+<div class="summary"><span><span id="scope">本周已练</span><b id="week"></b></span><span>答对<b class="green" id="right"></b></span><span>待巩固<b class="orange" id="wrong"></b></span></div>
+<div class="note" id="trial">教师试练 · 关闭后不保存</div></div>
 <dialog id="permission"><h2>启用本机录音</h2><p>浏览器支持时使用设备自带的离线识别。否则首次下载本地语音包，英文约 40 MB，中文约 42 MB，建议使用 Wi-Fi。</p><p>首次授权后开始录音，说完点结束。识别文字可以修改，提交后才判分。录音不上传。</p><div class="row"><button id="keyboard">用键盘</button><button class="blue" id="enable">继续</button></div></dialog>
 <dialog id="dialog"><div class="row"><b id="caption"></b><button id="closeDialog">关闭</button></div><div id="groups"></div><small>每组 10 词，最后一组按实际数量练习。两个方向分别记录。</small></dialog></main>
 `;
 const languages=['en-US','zh-CN'];
+export const studentRecall=api=>openRecall(api,null);
 export async function teacherRecall(api,members,groups){
  const tests=await api('/rest/v1/rpc/rw_test_roster','POST',{});
+ return openRecall(api,{members,groups,tests});
+}
+async function openRecall(api,teacher){
+ if(document.getElementById('teacher-recall'))return;
  const host=document.createElement('div'),root=host.attachShadow({mode:'open'});
  host.id='teacher-recall';
- host.setAttribute('role','dialog');host.setAttribute('aria-label','本周生词口答');
+ host.setAttribute('role','dialog');host.setAttribute('aria-label','生词口答');
  host.setAttribute('aria-modal','true');
  const style=document.createElement('link');
- style.rel='stylesheet';style.href='./teacher-recall.css?v=recall-1216';
+ style.rel='stylesheet';style.href='./teacher-recall.css?v=recall-range-1216';
  root.innerHTML=template;
- const previous=document.activeElement,main=document.getElementById('teacher-main'),overflow=document.body.style.overflow;
+ const previous=document.activeElement,main=teacher?document.getElementById('teacher-main'):document.querySelector('main'),overflow=document.body.style.overflow;
  host.hidden=true;root.prepend(style);
  const styled=new Promise((resolve,reject)=>{style.onload=resolve;style.onerror=()=>reject(Error('口答界面加载失败，请刷新重试'))});
  document.body.append(host);
@@ -50,18 +50,21 @@ export async function teacherRecall(api,members,groups){
  if(main)main.inert=true;
  document.body.style.overflow='hidden';
  const $=id=>root.getElementById(id),life=new AbortController();
- let dir=0,g=0,composing=false,timer,sets,data=[],request=0,capture=null,keyboardMode=true;
+ let dir=0,g=0,composing=false,timer,sets,data=[],session,capture=null,keyboardMode=true;
  const consent=new Set(),classBox=$('groupSelect'),studentBox=$('studentSelect'),field=$('input');
  const modelBase=new URL(backendConfig.localSpeechPath,backendConfig.baseUrl).href;
  function exit(){
-  clearTimeout(timer);request++;cancelMic();life.abort();host.remove();
+  clearTimeout(timer);cancelMic();life.abort();host.remove();
   if(main)main.inert=false;
   document.body.style.overflow=overflow;
   if(previous?.isConnected)previous.focus({preventScroll:true})
  }
- $('leave').onclick=exit;
+ $('leave').onclick=()=>{if($('quiz').hidden)exit();else setup()};
+ $('roster').hidden=!teacher;
+ $('setup').querySelector('.note').textContent=teacher?'教师试练 · 不发布任务，不计入成绩':'自主练习 · 不计入作业成绩';
+ if(!teacher)$('trial').textContent='自主练习 · 关闭后不保存';
  root.addEventListener('keydown',e=>{
-  if(e.key!=='Escape'||e.isComposing||$('dialog').open||$('permission').open)return;
+  if(e.key!=='Escape'||e.isComposing||root.querySelector('dialog[open]'))return;
   e.preventDefault();
   if(capture)cancelMic();else if(!$('quiz').hidden)setup();else exit()
  });
@@ -69,9 +72,13 @@ export async function teacherRecall(api,members,groups){
   clearTimeout(timer);cancelMic();
   $('who').hidden=$('choose').hidden=$('quiz').hidden=true;
   $('setup').hidden=false;host.scrollTop=0;
-  classBox.focus({preventScroll:true});
+  $('leave').textContent=teacher?'‹ 概览':'‹ 词库';
+  if(session)source.refresh();
+  if(teacher)classBox.focus({preventScroll:true});
  }
  $('who').onclick=setup;
+ const source=recallSource({$,api,teacher,signal:life.signal,launch});
+ function initRoster({members,groups,tests}){
  const roster=groups.map(group=>({
   group,students:[
    ...(tests.groups.find(t=>t.cohort===group)?.students||[]).map(m=>({id:m.id,name:'测试学生 · '+m.name})),
@@ -81,37 +88,24 @@ export async function teacherRecall(api,members,groups){
  classBox.replaceChildren(...roster.map(c=>new Option(c.group,c.group)));
  classBox.onchange=()=>{
   studentBox.replaceChildren(...(roster[classBox.selectedIndex]?.students||[]).map(m=>new Option(m.name,m.id)));
-  load()
+  source.change(studentBox.value)
  };
- studentBox.onchange=load;
- async function load(){
-  const id=++request,student=studentBox.value;
-  data=[];$('start').disabled=true;$('start').textContent='开始试练';
-  if(!student){$('volume').textContent='暂无可选学生';return}
-  $('volume').textContent='正在读取本周词单…';
-  try{
-   const r=await api('/rest/v1/rpc/rw_teacher_recall','POST',{p_student:student});
-   if(id!==request)return;
-   data=r.words;
-   if(!data.length){$('volume').textContent='该学生本周暂无已安排的生词，请选择其他学生。';return}
-   $('volume').textContent=r.week+' 起 · '+data.length+' 词 · '+Math.ceil(data.length/10)+' 组'+(r.extra?'（含加量 '+r.extra+' 词）':'');
-   sets=languages.map(()=>Array.from({length:Math.ceil(data.length/10)},(_,j)=>{
-    const ids=data.slice(j*10,j*10+10).map((_,i)=>i+10*j);
-    return {ids,queue:ids,at:0,status:{},draft:'',feedback:null}
-   }));
-   dir=0;g=0;
-   $('start').disabled=false;
-  }catch(e){
-   if(id!==request)return;
-   $('volume').textContent='词单读取失败，请重试。';$('start').textContent='重新读取';$('start').disabled=false;
-  }
+ studentBox.onchange=()=>source.change(studentBox.value);
+ classBox.onchange();
  }
- $('start').onclick=()=>{
-  if(!data.length)return load();
-  $('who').textContent=classBox.value+' · '+studentBox.selectedOptions[0].textContent+'　切换 ›';
+ function launch(words,run,description,byBook){
+  session=run;data=words;
+  sets=run.sets??=languages.map(()=>Array.from({length:Math.ceil(data.length/10)},(_,j)=>{
+   const ids=data.slice(j*10,j*10+10).map((_,i)=>i+10*j);
+   return {ids,queue:ids,at:0,status:{},draft:'',feedback:null}
+  }));
+  keyboardMode=true;dir=run.dir;g=run.groups[dir];
+  $('scope').textContent=byBook?'本次已练':'本周已练';
+  $('who').textContent=(teacher?studentBox.selectedOptions[0].textContent+' · ':'')+description+'　更换 ›';
+  $('leave').textContent='‹ 选词';
   $('who').hidden=$('choose').hidden=$('quiz').hidden=false;
   $('setup').hidden=true;host.scrollTop=0;paint()
- };
+ }
  const state=()=>sets[dir][g],bad=s=>s.ids.filter(i=>s.status[i]===false);
  const label=()=>dir?'中文':'英文';
  function fit(){
@@ -174,6 +168,7 @@ export async function teacherRecall(api,members,groups){
  $('enable').onclick=()=>{consent.add(dir);$('permission').close();record()};
  $('keyboard').onclick=()=>{$('permission').close();keyboardMode=true;aim()};
  function paint(){
+  session.dir=dir;session.groups[dir]=g;
   clearTimeout(timer);cancelMic();$('success').hidden=true;composing=false;
   const s=state(),n=s.queue.length,done=s.at>=n,i=s.queue[s.at],a=sets[dir].flatMap(x=>Object.values(x.status));
   $('week').textContent=a.length+' / '+data.length;$('right').textContent=a.filter(Boolean).length;$('wrong').textContent=a.filter(v=>!v).length;
@@ -189,7 +184,7 @@ export async function teacherRecall(api,members,groups){
     const row=document.createElement('div'),en=document.createElement('b');
     row.className='row';en.textContent=data[j].en;row.append(en,data[j].zh);return row
    }));
-   $('retry').hidden=!misses.length;$('next').textContent=g===sets[dir].length-1?'查看本周进度':'下一组';return
+   $('retry').hidden=!misses.length;$('next').textContent=g===sets[dir].length-1?'查看分组进度':'下一组';return
   }
   const word=data[i],prompt=recallPrompt(word,languages[dir]);
   $('word').textContent=prompt;$('word').classList.toggle('long',prompt.length>(dir?14:8));
@@ -229,10 +224,10 @@ export async function teacherRecall(api,members,groups){
  $('form').onsubmit=e=>{e.preventDefault();if(!$('send').disabled)check(field.value)};
  $('advance').onclick=()=>{const s=state();if(!s.feedback)return;s.at++;s.feedback=null;paint()};
  $('skip').onclick=()=>check('');
- $('cn').onclick=()=>{dir=0;paint()};$('en').onclick=()=>{dir=1;paint()};
+ $('cn').onclick=()=>{dir=0;g=session.groups[0];paint()};$('en').onclick=()=>{dir=1;g=session.groups[1];paint()};
  $('choose').onclick=()=>{
   cancelMic();clearTimeout(timer);
-  $('caption').textContent=(dir?'英译中':'中译英')+' · 本周 '+data.length+' 词';
+  $('caption').textContent=(dir?'英译中':'中译英')+' · '+data.length+' 词';
   $('groups').replaceChildren(...sets[dir].map((s,k)=>{
    const b=document.createElement('button');
    b.textContent='第 '+(k+1)+' 组 · 已练 '+Object.keys(s.status).length+'/'+s.ids.length+' · 待巩固 '+bad(s).length+' ›';
@@ -245,5 +240,5 @@ export async function teacherRecall(api,members,groups){
  $('next').onclick=()=>{if(g+1<sets[dir].length){g++;paint()}else $('choose').click()};
  function reset(all){const s=state();s.queue=all?s.ids:bad(s);s.at=0;s.draft='';s.feedback=null;if(all)s.status={};paint()}
  $('retry').onclick=()=>reset(false);$('again').onclick=()=>reset(true);
- setup();classBox.onchange()
+ setup();if(teacher)initRoster(teacher);else source.change(null)
 }

@@ -23,11 +23,16 @@ const audio=process.env.RECALL_AUDIO;
     const action=path.split('/').pop();
     if(action==='rw_dashboard')return {members:[{user_id:'1',display_name:'示例同学',cohort:'七年级青云班'}],answers:[],checked:[]};
     if(action==='rw_test_roster')return {groups:[{cohort:'七年级青云班',students:[{id:'2',name:'七青'}]}]};
-    if(action==='rw_teacher_recall')return {week:'2026-12-14',extra:0,words:body.p_student==='2'?
+    if(action==='rw_recall_source'&&body.p_mode==='catalog')return [
+     {id:'a',title:'基础突破',word_count:25,done:24,unknown:12},
+     {id:'b',title:'进阶提升',word_count:25,done:0,unknown:0}
+    ];
+    if(action==='rw_recall_source'&&body.p_mode==='book')return {title:body.p_library==='a'?'基础突破':'进阶提升',words:Array.from({length:25},(_,i)=>({n:i+1,en:i?'environment':'protect',zh:i?'环境':'保护',familiar:body.p_student==='2'&&body.p_library==='a'&&i<24?i%2===1:null}))};
+    if(action==='rw_recall_source'&&body.p_mode==='week')return {week:'2026-12-14',extra:0,words:body.p_student==='2'?
       Array.from({length:23},(_,i)=>({en:i?'environment':'protect',zh:i?'环境':'保护',pos:i?'n.':'v.'})):[]};
     return []
    };
-   await teacher(api)
+   window.fixture=api;await teacher(api)
   });
   const click=sel=>width<900?p.tap(sel):p.click(sel);
   await click('.to-title');await click('.to-recall');
@@ -85,7 +90,45 @@ const audio=process.env.RECALL_AUDIO;
   assert.equal(await q('bars').locator('i').count(),3);
   for(let i=0;i<3;i++){await tap('skip');await tap('advance')}
   await tap('retry');assert(await q('entry').isVisible());
-  await tap('leave');assert.equal(await ui.count(),0);
+    await tap('leave');await tap('bookTab');await q('pick').waitFor();
+  assert.match(await q('numbers').innerText(),/12 词/);
+  if(process.env.SHOTS)await p.screenshot({path:'/tmp/rw-books'+width+'.png'});
+  await tap('peek');assert.equal(await q('wordlist').locator('.row').count(),12);
+  await q('details').locator('button').click();
+  await q('lo').fill('2');await q('hi').fill('10');
+  assert.match(await q('numbers').innerText(),/4 词/);
+  await tap('all');assert.match(await q('numbers').innerText(),/9 词/);
+  await q('lo').fill('11');assert(await q('start').isDisabled());
+  await tap('whole');await tap('mine');await tap('start');await focus();
+  await q('input').fill('protect');await tap('send');assert.match(await q('count').innerText(),/2 \/ 10/);
+  await tap('leave');await tap('all');await tap('start');assert.match(await q('count').innerText(),/1 \/ 10/);
+  await tap('leave');await tap('mine');await tap('start');assert.match(await q('count').innerText(),/2 \/ 10/);
+  await tap('leave');await tap('pick');await q('search').fill('进阶');await q('catalog').locator('button').click();
+  await q('pick').waitFor();assert(await q('start').isDisabled());
+  await tap('all');assert.match(await q('numbers').innerText(),/25 词/);
+  await q('studentSelect').selectOption('1');await q('pick').waitFor();
+  assert(await q('start').isDisabled());
+  await tap('leave');await ui.waitFor({state:'detached'});
+  await p.evaluate(async()=>{
+   const {shelf}=await import('./student-shelf.mjs');
+   document.body.innerHTML='<main></main>';
+   const E=(tag,text,cls)=>{const n=document.createElement(tag);n.textContent=text||'';n.className=cls||'';return n};
+   const button=(text,fn,cls)=>{const b=E('button',text,cls);b.onclick=fn;return b};
+   await shelf({api:async(path,method,body)=>{
+    if(path.endsWith('rw_recall_source')){
+     if(body.p_student!==null)throw Error('Unexpected student selection');
+     return window.fixture(path,method,{...body,p_student:'2'});
+    }
+    return [];
+   },app:document.querySelector('main'),E,button,row:()=>E('div'),active:()=>true,basic:{words:[],title:'基础词汇'},due:[]})
+  });
+  await click('.vd-oral');await q('start').waitFor();assert(await q('roster').isHidden());
+  await tap('bookTab');await q('pick').waitFor();
+  if(process.env.SHOTS)await p.screenshot({path:'/tmp/rw-student-books'+width+'.png'});
+  await q('hi').fill('1');await tap('start');await focus();assert.match(await q('group').innerText(),/1 \/ 1/);
+  await tap('skip');await tap('advance');await tap('retry');await q('input').fill('protect');await tap('send');
+  assert.match(await q('headline').innerText(),/全部答对/);
+  await tap('leave');await tap('leave');await ui.waitFor({state:'detached'});
   assert.deepEqual(writes,[]);assert.deepEqual(errors,[]);console.log('PASS',width,height);
   await p.close()
  }

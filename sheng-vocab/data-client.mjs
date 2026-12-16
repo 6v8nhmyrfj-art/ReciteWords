@@ -30,6 +30,7 @@ export function createDataClient(transport,userId,{storage=globalThis.localStora
   if(key)writes.set(key,promise);return promise;
  }
  async function call(path,method='GET',body){
+  if(path==='/rest/v1/rpc/rw_recall_source')return transport(path,method,body);
   if(path==='/rest/v1/rpc/rw_class_word_sheets'||path==='/rest/v1/rpc/rw_teacher_recall'||path==='/rest/v1/rpc/rw_teacher_dictation'||path==='/functions/v1/rw-oral'||path==='/rest/v1/rpc/rw_class_progress'||path==='/rest/v1/rpc/rw_today_checkin'||path==='/rest/v1/rpc/rw_teacher_class_students')return transport(path,method,body);
   // Classroom reads must see a teacher's latest recognition/range without invalidating other tabs.
   if(path==='/rest/v1/rpc/rw_pinned'&&['list','catalog','items'].includes(body?.p_action))return transport(path,method,body);
