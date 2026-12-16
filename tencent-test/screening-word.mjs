@@ -21,6 +21,12 @@ function zip(parts,type='application/vnd.openxmlformats-officedocument.wordproce
 }
 const irregularPlurals = {child:'children',foot:'feet',tooth:'teeth',mouse:'mice',man:'men',woman:'women',person:'people',goose:'geese',ox:'oxen',sheep:'sheep',deer:'deer',fish:'fish',knife:'knives',life:'lives',leaf:'leaves',wolf:'wolves',half:'halves',shelf:'shelves',thief:'thieves',wife:'wives'};
 const escape=s=>String(s??'').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+export function wordChanges(v){
+  const key=v.en.trim().toLowerCase();
+  const f={...(/(?:^|[\s/])v[.\s/]|^verb$/.test(v.pos||'')?irregularVerbs[key]:null),plural:/(?:^|[\s/])n[.\s/]|^noun$/.test(v.pos||'')?irregularPlurals[key]:null,...v.forms};
+  const verb=[f.past,f.past_participle].filter(Boolean).join('–');
+  return [verb,f.plural&&'复数 '+f.plural].filter(Boolean).join(' · ');
+}
 export function wordSheet(student,title,words,logo,groups=null,batch=false){
  const rel='http://schemas.openxmlformats.org/package/2006/relationships',o='http://schemas.openxmlformats.org/officeDocument/2006/relationships',w='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
  const blue='194A7F', slate='496176';
@@ -36,10 +42,7 @@ export function wordSheet(student,title,words,logo,groups=null,batch=false){
  const widths=[2240,2710,2240,2710];
  function cells(v,i,fill){
   if(!v)return [cell(para(''),widths[i],fill),cell(para(''),widths[i+1],fill)];
-  const key=v.en.trim().toLowerCase();
-  const f={...(/(?:^|[\s/])v[.\s/]|^verb$/.test(v.pos||'')?irregularVerbs[key]:null),plural:/(?:^|[\s/])n[.\s/]|^noun$/.test(v.pos||'')?irregularPlurals[key]:null,...v.forms};
-  const verb=[f.past,f.past_participle].filter(Boolean).join('–');
-  const changes=[verb,f.plural&&'复数 '+f.plural].filter(Boolean).join(' · ');
+  const changes=wordChanges(v);
   const word=para(seq(v.n)+'  '+v.en,{bold:true,size:20,line:195,tight:true})
    +(v.phonetic?para(v.phonetic,{size:17,color:slate,line:165,tight:true}):'')
    +(changes?para(changes,{size:16,color:slate,line:158,tight:true}):'');

@@ -1,3 +1,4 @@
+import {printBookButton} from './book-print.mjs?v=book-print-1216';
 import {shortBookTitle,bookDescription,shortInstructions} from './book-label.mjs?v=exam-pack-1213';
 import {bookScreening} from './book-screening.mjs?v=screen-audio-1213';
 import {selfVocab,bookName,percentage,testCount,dateLabel,startSelfVocab,attachVocabStyles} from './self-vocab.mjs?v=screen-audio-1213';
@@ -28,7 +29,9 @@ export async function shelf({api,app,E,button,row,active,start,basic,due,review,
    list.append(row(bookName(b),b.word_count+' 词 · 生词 '+b.unknown+' 个',()=>detail(b)));
   }}});
   if(due.length)app.append(row('到期复习',due.length+' 词待巩固',review));
-  app.append(row(basic.title,'内置练习 · '+basic.words.length+' 词',()=>start(basic,'self')))
+  const practice=E('div',null,'bp-heading');
+  practice.append(row(basic.title,'内置练习 · '+basic.words.length+' 词',()=>start(basic,'self')),printBookButton(basic.title,basic.words));
+  app.append(practice)
  }
  async function refreshHome(){await reload();home()}
  function result(book,r){
@@ -69,11 +72,19 @@ export async function shelf({api,app,E,button,row,active,start,basic,due,review,
   const decisions=new Map(screen.rows.filter(r=>r.decided&&book.words[r.index]?.en===r.word&&book.words[r.index]?.zh===r.meaning).map(r=>[r.index,r.familiar]));
   const known=[...decisions.values()].filter(Boolean).length,unknown=decisions.size-known,pending=book.words.length-decisions.size;
   const overview=E('section',null,'vd-overview'),metrics=E('div',null,'vd-metrics'),actions=E('div',null,'vd-actions');
-  overview.append(E('h2',bookName(book)),E('p',book.words.length+' 个学习条目'));
+  const heading=E('div',null,'bp-heading'),summary=E('div');
+  summary.append(E('h2',bookName(book)),E('small',book.words.length+' 个学习条目'));
+  heading.append(summary,printBookButton(bookName(book),book.words,decisions));
+  overview.append(heading);
   for(const [title,value] of [['熟悉',known],['生词',unknown],['待筛选',pending]]){
    const block=E('div',null,title==='生词'?'vd-unknown':'');block.append(E('b',value),E('small',title));metrics.append(block)
   }
-  const bar=E('progress');bar.max=book.words.length||1;bar.value=decisions.size;bar.style.width='100%';
+  const bar=E('div',null,'bp-progress'),knownBar=E('i'),unknownBar=E('span');
+  bar.setAttribute('role','progressbar');bar.setAttribute('aria-label','已筛选');
+  bar.setAttribute('aria-valuemax',book.words.length||1);bar.setAttribute('aria-valuenow',decisions.size);
+  knownBar.style.width=known*100/(book.words.length||1)+'%';
+  unknownBar.style.width=unknown*100/(book.words.length||1)+'%';bar.append(knownBar,unknownBar);
+  overview.classList.add('bp-overview');
   const learn=button('学习生词',()=>start(book,'self'),'primary');
   const test=button('测试词汇',()=>testPicker(book.id));
   const screenButton=button('筛词',()=>bookScreening({api,book,finishLabel:'返回词书',onLearn:async()=>{await reload();if(active())await detail(lookup(book.id)||b)},onClose:async()=>{await reload();if(active())await detail(lookup(book.id)||b)}}));

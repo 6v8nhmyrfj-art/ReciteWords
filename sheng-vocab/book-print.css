@@ -1,0 +1,82 @@
+/* Shared book detail action and print sheet. Keep rules out of other dialogs. */
+.bp-overview .vd-metrics{margin:17px 0 12px}
+.bp-overview .vd-metrics b{line-height:1.25;color:#193655}
+.bp-overview .vd-unknown b{color:#c3621c}
+.bp-overview .vd-metrics small{font-size:12px}
+.bp-progress{display:flex;height:6px;border-radius:4px;background:#e9eff6;overflow:hidden;margin-bottom:16px}
+.bp-progress i{background:#458be0}
+.bp-progress span{background:#ffb664}
+.bp-overview .vd-actions{gap:8px}
+.bp-overview .vd-actions button{margin:0;min-height:39px;min-width:0;padding:0 3px;white-space:nowrap;border-radius:10px;border:1px solid #cddff4;background:white;color:#1868c5;font-size:14px;font-weight:600}
+.bp-overview .vd-actions button.primary{background:#1868c5;color:white;flex:1.35;border-color:#1868c5;box-shadow:none}
+.bp-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.bp-heading>:first-child{min-width:0;flex:1;overflow-wrap:anywhere}
+.bp-heading h2{font-size:19px;margin:0 0 2px}
+.bp-heading small{font-size:12px;color:#5d748e}
+#shane-library #sl-title{flex:1;min-width:0}
+#shane-library button.bp-print,button.bp-print,#bp button{font:600 14px/1.45 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;min-height:39px;display:inline-flex;justify-content:center;align-items:center;text-align:center;gap:6px;margin:0;border-radius:11px;padding:0 13px;background:white;color:#1868c5;border:1px solid #cddff4;cursor:pointer;width:auto}
+#shane-library button.bp-print,button.bp-print{flex:none;white-space:nowrap;background:#eaf4ff;border-color:#b6d7ff}
+#shane-library button.bp-print svg,button.bp-print svg,#bp button svg{width:19px;height:19px}
+#bp{--blue:#1868c5;--line:#dce7f3;--muted:#5d748e;font:14px/1.45 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:#193655;margin:auto;max-height:96vh;border:0;background:#f2f6fc;padding:0;max-height:96dvh;width:min(100%,630px);max-width:100%;border-radius:21px;overscroll-behavior:contain}
+#bp::backdrop{background:#0f284c66}
+body.bp-active{overflow:hidden}
+#bp .bp-bar,#bp .pager,#bp .foot{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#bp .controls h1{font:700 21px/1.45 -apple-system,"PingFang SC",sans-serif;letter-spacing:normal;margin:0}
+#bp .controls h3{font-size:14px}
+#bp .controls small,#bp .foot small{color:var(--muted);font-size:12px;overflow-wrap:anywhere}
+#bp button:disabled{opacity:.44;cursor:default}
+#bp button.solid{background:var(--blue);color:white;border-color:var(--blue)}
+#bp .pager{color:#56708d;font-size:13px}
+#bp .pager button{min-height:33px;font-size:13px}
+#bp .seg{display:flex;gap:3px;border-radius:11px;background:#ecf2f9;padding:4px}
+#bp .seg button{border:none;background:none;color:#506883;flex:1;font-size:13px;white-space:nowrap;min-height:34px;border-radius:8px;padding:0 5px}
+#bp .seg .on{background:white;color:var(--blue);box-shadow:0 1px 5px #193e7120}
+
+#bp .controls{padding:16px;background:white;max-width:none;border-bottom:1px solid var(--line)}
+#bp .controls h3{margin:14px 0 7px}
+#bp button.close{padding:0;width:34px;min-height:34px;background:#f0f4f9;border:0;color:#516b88;border-radius:50%}
+#bp .ranges{display:flex;align-items:center;gap:9px;margin:10px 0 0}
+#bp .ranges input{font:inherit;margin:0;padding:0 4px;color:inherit;width:0;flex:1;min-height:39px;background:white;border:1px solid #ccdcef;border-radius:9px;text-align:center;font-size:16px}
+#bp .err{color:#b9372d;font-size:13px;margin-top:9px}
+#bp .err:empty,#bp [hidden]{display:none!important}
+#bp .preview{padding:11px 15px 15px}
+#bp .preview .pager{margin:0 0 10px}
+#bp .preview .pager span{flex:1;text-align:left}
+#bp .foot{background:white;border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom));position:sticky;bottom:0}
+#bp .foot button{min-height:44px;padding-inline:22px;font-size:15px}
+#bp .foot small{display:block}
+#bp .frame{overflow:hidden;display:block;cursor:zoom-in;box-shadow:0 3px 14px #25477518;border-radius:3px;background:white;margin:auto}
+#bp .frame.zoom{overflow:auto;cursor:zoom-out;max-height:65dvh}
+
+.bp-pages{display:none}
+.bp-paper{margin:0;border:0;border-radius:0;overflow-wrap:anywhere;letter-spacing:normal;text-align:left;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.bp-paper{background:white;width:210mm;height:296mm;transform-origin:top left;padding:11mm 11mm 9mm;position:relative;color:#162941;font:10pt/1.2 "Times New Roman","PingFang SC",sans-serif}
+.bp-paper h1{margin:0;line-height:1.2;letter-spacing:normal;text-align:center;font-size:17pt;color:#15477c}
+.bp-paper .desc{color:#54708c;font-size:9pt;margin:2mm 0 3mm;text-align:center}
+.bp-paper table{margin:0;font:inherit;border-collapse:collapse;table-layout:fixed;width:100%}
+.bp-paper th{background:#194f86;color:white;text-align:left;height:7mm}
+.bp-paper th,.bp-paper td{border:0;vertical-align:middle;padding:0 1.6mm}
+.bp-paper td{height:9.32mm}
+.bp-paper tr:nth-child(odd) td{background:#f0f5fa}
+.bp-paper td b{font-size:10.5pt}
+.bp-paper td em{color:#66809a;font:8pt Arial;margin-right:1.5mm}
+.bp-paper td small{display:block;font:8pt Arial;color:#475f76}
+.bp-paper footer{position:absolute;bottom:7mm;left:11mm;right:11mm;display:flex;justify-content:space-between;align-items:center;color:#59718a;font:9pt -apple-system,sans-serif}
+.bp-paper footer svg{width:7mm;height:6mm}
+.bp-paper .blank{display:block;border-bottom:1px solid #8596a8;margin:1mm 0 0;flex:1}
+.bp-paper .line{display:flex;align-items:center}
+
+
+.bp-paper td small{overflow-wrap:anywhere}
+.bp-paper .sentence .blank{height:9mm}
+.bp-probe{position:fixed;top:0;left:0;pointer-events:none;visibility:hidden;overflow:hidden;height:0;width:0}
+@media(max-width:480px){#bp{margin:auto auto 0;border-radius:21px 21px 0 0}.bp-heading h2{font-size:18px}}
+@media(max-width:355px){#bp .controls{padding:11px}#shane-library button.bp-print,button.bp-print{padding-inline:8px;font-size:13px}#bp .seg button{font-size:12px}.bp-heading h2{font-size:16px}}
+@media print{
+ body.bp-active{background:white!important;overflow:visible!important;margin:0!important;padding:0!important;display:block!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body.bp-active>:not(.bp-pages){display:none!important}
+ body.bp-active dialog::backdrop{background:none!important}
+ body.bp-active>.bp-pages{display:block}
+ .bp-paper{break-after:page;page-break-after:always}
+ .bp-paper:last-child{break-after:auto;page-break-after:auto}
+}

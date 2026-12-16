@@ -1,3 +1,4 @@
+import {printBookButton} from './book-print.mjs?v=book-print-1216';
 import {backendConfig} from './backend-config.mjs?v=media-volume-1213';
 import {screeningPhonetic} from './screening-phonetics.mjs';
 import {parseVocabulary,vocabularyFields as keys} from './vocabulary-import.mjs?v=library-1213';
@@ -49,7 +50,7 @@ export function teacherLibrary({api,host,accountId,state,groups,items,onSaved}){
   try{if(accountId)localStorage.setItem(storageKey,JSON.stringify(state.recent))}catch{}
  }
  function show(label){
-  title.textContent=label;body.replaceChildren();if(!d.open)d.showModal();d.scrollTop=0;
+  heading.querySelector('.bp-print')?.remove();title.textContent=label;body.replaceChildren();if(!d.open)d.showModal();d.scrollTop=0;
  }
  function jump(g=''){grade=g;purpose='';search.value='';draw()}
  function line(l,r){const row=el('div',null,'sl-line');row.append(l,el('small',r));main.append(row)}
@@ -126,6 +127,7 @@ export function teacherLibrary({api,host,accountId,state,groups,items,onSaved}){
  }
  function detail(b,hit){
   show(b.name);
+  close.before(printBookButton(b.name,b.words));
   const words=b.words,info=el('div',null,'sl-info'),table=el('table'),pager=el('div',null,'sl-page');
   const counts={word:0,phrase:0,sentence:0};
   for(const w of words)counts[Object.hasOwn(counts,w.kind)?w.kind:/\s/.test(w.en)?'phrase':'word']++;
