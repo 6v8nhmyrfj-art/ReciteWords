@@ -1,43 +1,41 @@
--- Threshold regression: test student only, all changes roll back.
+-- Exercise only test identities and discard all writes.
 begin;
-do $$declare pupil uuid; l1 uuid;l2 uuid;l3 uuid;st int; result int; remaining int;begin
-select user_id into strict pupil from public.rw_members where is_test and test_active order by user_id limit 1;
-select id into strict l1 from public.rw_libraries where title='基础突破词汇手册512';
-select id into strict l2 from public.rw_libraries where title='进阶提升词汇手册243';
-select id into strict l3 from public.rw_libraries where title='高分冲刺词汇手册178';
--- Use only an existing test identity and roll back every change.
-delete from public.rw_book_screening where student=pupil and library in(l1,l2,l3);
-insert into public.rw_book_screening(student,library,signature,word_index,familiar,decided)
-select pupil,l.id,rw_private.screen_signature(w),n-1,n>99,true
-from public.rw_libraries l cross join lateral jsonb_array_elements(l.words) with ordinality e(w,n) where l.id=l1;
-select max(level) into result from rw_private.handbook_screen_path(pupil);
-if result<>2 then raise exception '99 unfamiliar should advance to tier 2: %',result;end if;
-update public.rw_book_screening set familiar=false where student=pupil and library=l1 and word_index=99;
-select max(level) into result from rw_private.handbook_screen_path(pupil);
-if result<>1 then raise exception '100 should stop: %',result;end if;
-update public.rw_book_screening set familiar=false where student=pupil and library=l1 and word_index=100;
-select max(level) into result from rw_private.handbook_screen_path(pupil);
-if result<>1 then raise exception '101 should stop: %',result;end if;
-update public.rw_book_screening set familiar=word_index>=98 where student=pupil and library=l1;
-insert into public.rw_book_screening(student,library,signature,word_index,familiar,decided)
-select pupil,l.id,rw_private.screen_signature(w),n-1,n>1,true
-from public.rw_libraries l cross join lateral jsonb_array_elements(l.words) with ordinality e(w,n) where l.id=l2 and n<243;
-select max(level) into result from rw_private.handbook_screen_path(pupil);
-if result<>2 then raise exception 'Unfinished tier 2 must not jump to tier 3: %',result;end if;
-insert into public.rw_book_screening(student,library,signature,word_index,familiar,decided)
-select pupil,l.id,rw_private.screen_signature(w),n-1,true,true
-from public.rw_libraries l cross join lateral jsonb_array_elements(l.words) with ordinality e(w,n) where l.id=l2 and n=243;
-select max(level) into result from rw_private.handbook_screen_path(pupil);
-if result<>3 then raise exception 'Cumulative 99 should advance to tier 3: %',result;end if;
-update public.rw_book_screening set familiar=false where student=pupil and library=l2 and word_index=1;
-select max(level) into result from rw_private.handbook_screen_path(pupil);
-if result<>2 then raise exception 'Cumulative 100 should stop at tier 2: %',result;end if;
-update public.rw_book_screening set familiar=true where student=pupil and library=l2 and word_index=1;
-insert into public.rw_book_screening(student,library,signature,word_index,familiar,decided)
-select pupil,l.id,rw_private.screen_signature(w),n-1,true,true
-from public.rw_libraries l cross join lateral jsonb_array_elements(l.words) with ordinality e(w,n) where l.id=l3;
-select max(level),sum(jsonb_array_length(p.remaining)) into result,remaining from rw_private.handbook_screen_path(pupil) p;
-if result<>3 or remaining<>0 then raise exception 'Exhausted series should finish: %, %',result,remaining;end if;
-raise notice 'Series path: 99/100/101, unfinished second book, cumulative threshold, all three done passed';
-end $$;
+do $$declare
+ pupil uuid; item record; tier_no int; l1 uuid; l2 uuid; total int; report int; actual int;grade_no int;pin_id uuid;
+begin
+ for grade_no in 7..9 loop
+  select user_id into strict pupil from public.rw_members where is_test and test_active and cohort=case grade_no when 7 then '七年级青云班' when 8 then '八年级青云班' else '九年级强化班' end;
+  delete from public.rw_book_screening where student=pupil and library in (select library from rw_private.series_catalog);
+  select library into strict l1 from rw_private.series_catalog where grade=grade_no and tier=1;
+  select library into strict l2 from rw_private.series_catalog where grade=grade_no and tier=2;
+  for tier_no in 1..6 loop
+   select * into strict item from rw_private.series_catalog where grade=grade_no and tier=tier_no;
+   select max(level) into report from rw_private.handbook_screen_path(pupil);
+   if report is distinct from tier_no then raise exception 'Expected tier %, got %',tier_no,report;end if;
+   if not exists(select from rw_private.handbook_screen_path(pupil) where level=tier_no and lib=item.library and remaining<>'[]') then raise exception 'Wrong grade or scope';end if;
+   insert into public.rw_book_screening(student,library,signature,word_index,familiar,decided)
+   select pupil,l.id,rw_private.screen_signature(w),n-1,case when tier_no=1 then n>148 when tier_no=2 then n>1 else true end,true
+   from public.rw_libraries l cross join lateral jsonb_array_elements(l.words) with ordinality e(w,n)
+   where l.id=item.library and n<jsonb_array_length(l.words);
+   if (select max(level) from rw_private.handbook_screen_path(pupil)) is distinct from tier_no then raise exception 'Incomplete book skipped';end if;
+   insert into public.rw_book_screening(student,library,signature,word_index,familiar,decided)
+    select pupil,l.id,rw_private.screen_signature(l.words->-1),jsonb_array_length(words)-1,true,true from public.rw_libraries l where l.id=item.library;
+   if tier_no=1 then
+    foreach total in array array[149,150,151,148] loop
+     update public.rw_book_screening set familiar=word_index>=total where student=pupil and library=l1;
+     select max(level) into report from rw_private.handbook_screen_path(pupil);
+     if report is distinct from (case when total<150 then 2 else 1 end) then raise exception 'Threshold % failed',total;end if;
+    end loop;
+   elsif tier_no=2 then
+    update public.rw_book_screening set familiar=false where student=pupil and library=l2 and word_index=1;
+    if (select max(level) from rw_private.handbook_screen_path(pupil)) is distinct from 2 then raise exception 'Cumulative 150 must stop';end if;
+    update public.rw_book_screening set familiar=true where student=pupil and library=l2 and word_index=1;
+   end if;
+  end loop;
+  select count(*),sum(jsonb_array_length(remaining)) into report,actual from rw_private.handbook_screen_path(pupil);
+  if report<>6 or actual<>0 then raise exception 'Exhaustion failed';end if;
+ end loop;
+ if exists(select from rw_private.handbook_screen_path((select user_id from public.rw_members where cohort='MySelf' limit 1))) then raise exception 'Personal account assigned';end if;
+ raise notice 'G7-G9, 149/150/151, partial, cumulative and exhausted paths passed';
+end$$;
 rollback;

@@ -128,7 +128,7 @@ export async function weeklyStudent({api,app,button,active,refresh,start}){
  }
  const todayGroups=groupHandbooks(data.items.filter(i=>i.date===data.today&&!pinTargets.has(i.target))),panel=E('section',null,'wk-today'),todayHead=E('div',null,'wk-between wk-today-heading'),todayCount=E('strong','0'),todayStat=E('div',null,'wk-today-stat');
  todayStat.append(todayCount,E('span',' 项待完成'));todayHead.append(E('h2','今日任务'),todayStat);panel.append(todayHead);root.append(panel);
- const pinnedHost=E('div',null,'wk-pins');panel.append(pinnedHost);const {pinnedStudent}=await import('./pinned-tasks.mjs?v=screen-audio-1213');if(!active())return;await pinnedStudent({api,host:pinnedHost,active,start,drawTask,data:{...pinData,tasks:pins.filter(t=>!t.complete)},onRefresh:refresh});if(!active())return;
+ const pinnedHost=E('div',null,'wk-pins');panel.append(pinnedHost);const {pinnedStudent}=await import('./pinned-tasks.mjs?v=path-1216');if(!active())return;await pinnedStudent({api,host:pinnedHost,active,start,drawTask,data:{...pinData,tasks:pins.filter(t=>!t.complete)},onRefresh:refresh});if(!active())return;
  const pendingGroups=todayGroups.map(group=>group.filter(i=>!isDone(i))).filter(group=>group.length);
  if(pendingGroups.length)panel.append(...pendingGroups.map(drawGroup));
  // Use the task's actual pin, not its book or subject, to determine importance.

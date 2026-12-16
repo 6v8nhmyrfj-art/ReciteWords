@@ -7,6 +7,23 @@ function css(){if(document.getElementById('pinned-css'))return;const l=E('link')
 function button(text,fn,status){const b=E('button',text);b.type='button';b.onclick=async()=>{b.disabled=true;status.textContent='';try{await fn()}catch(e){status.textContent=e.message||'操作失败，请重试'}finally{b.disabled=false}};return b}
 export async function pinnedStudent({api,host,active,start,drawTask,data:provided,onRefresh}){
  css();const status=E('p',null,'pin-status');status.setAttribute('role','status');
+ async function openScreen(pin,book){
+  const {bookScreening}=await import('./book-screening.mjs?v=path-1216');
+  if(!active())return;
+  const refresh=()=>{if(active())return onRefresh?.()};
+  return bookScreening({api,book,finishLabel:pin.recipient?'返回班级任务':undefined,
+   onLearn:()=>pin.recipient?refresh():start(book,'self'),onClose:refresh,
+   nextScreen:pin.recipient?async()=>{
+    const data=await rpc(api,'list');
+    const next=data.tasks.filter(x=>x.kind==='screening'&&x.library!==pin.library&&!x.complete&&x.done<x.total)
+     .sort((a,b)=>Number(b.instructions?.startsWith('接续筛词')||false)-Number(a.instructions?.startsWith('接续筛词')||false))[0];
+    if(!next)return null;
+    return {title:next.title.split(' · ')[0],open:async()=>{
+     const nextBook=await api.loadBook('library',{id:next.library});
+     if(active())return openScreen(next,nextBook);
+    }};
+   }:undefined});
+ }
  async function load(){host.replaceChildren(status);try{const data=provided||await rpc(api,'list');if(!active())return;if(!data.tasks.length){host.replaceChildren();return}
  for(const t of data.tasks){const card=E('details',null,'pin-compact'),summary=E('summary'),state=t.complete?'✓ 已完成':t.total>0?Math.floor((t.done||0)*100/t.total)+'%':t.kind==='note'?'仅提醒':'待核验';card.dataset.pinId=t.id;summary.append(E('b','重要','pin-red'),E('span',shortInstructions(t.title,24),'pin-title'),E('small',state+' ›'));card.append(summary);
  if(t.kind==='note'&&t.instructions)card.append(E('p',t.instructions));if(t.total>0)card.append(E('small',t.kind==='screening'?screeningStats(t.done,t.total,t.familiar):`${t.done||0}/${t.total} 项已完成`));
@@ -17,7 +34,7 @@ export async function pinnedStudent({api,host,active,start,drawTask,data:provide
  if(t.kind==='classroom'){const {classroom}=await import('./classroom.mjs?v=exam-pack-1213');return classroom(api)}
  const book=await api.loadBook('library',{id:t.library});if(!active())return;
  if(t.kind==='library')return start(book,'self');
- const {bookScreening}=await import('./book-screening.mjs?v=screen-audio-1213');return bookScreening({api,book,finishLabel:t.recipient?'返回班级任务':undefined,onLearn:()=>t.recipient?onRefresh?.():start(book,'self'),onClose:()=>{if(active())onRefresh?.()}});
+ return openScreen(t,book);
  },local));if(t.kind==='screening')card.append(button('查看筛词与下载生词单',async()=>{const {screeningList}=await import('./screening-list.mjs');await screeningList(api,t)},local));card.append(local,body);host.append(card)}
  }catch(e){if(!active())return;status.textContent='置顶任务加载失败：'+e.message;host.append(button('重试置顶任务',load,status))}}
  await load();

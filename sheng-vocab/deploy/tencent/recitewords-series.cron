@@ -1,0 +1,2 @@
+# The RPC advances immediately. Hourly catch-up includes the Monday 10:00 Shanghai rollover.
+0 * * * * root /usr/bin/docker exec rw-db psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres -c "select rw_private.continue_series()" >/dev/null

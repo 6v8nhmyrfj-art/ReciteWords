@@ -3,7 +3,7 @@ import {speak,quiet} from './reading-audio.mjs?v=media-volume-1213';
 import {screeningPhonetic} from './screening-phonetics.mjs';
 import {shortBookTitle} from './book-label.mjs?v=exam-pack-1213';
 import {partOfSpeech} from './word-context.mjs';
-export async function bookScreening({api,book,onLearn,onClose,indices,finishLabel,assessment}){
+export async function bookScreening({api,book,onLearn,onClose,indices,finishLabel,assessment,nextScreen}){
  if(!document.getElementById('book-screening-css')){const l=document.createElement('link');l.id='book-screening-css';l.rel='stylesheet';l.href='./book-screening.css?v=screen-back-1209';document.head.append(l)}
  const call=assessment?.call||((action,extra={})=>api('/rest/v1/rpc/rw_screen_book','POST',{p_action:action,p_library:book.id,...extra}));
  const writing=book.category==="writing"||book.words[0]?.screen_direction==="zh-en";
@@ -13,7 +13,7 @@ export async function bookScreening({api,book,onLearn,onClose,indices,finishLabe
  const queue=scope.filter(i=>!decisions.has(i));let cursor=0,revealed=null,busy=false,closed=false,lastSpokenIndex=null;
  const E=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n};
  const d=E('dialog',null,'bs-dialog');d.setAttribute('aria-label',assessment?'自主词汇测试':'筛选陌生单词');document.body.append(d);
- const close=(notify=true)=>{closed=true;quiet();d.close();d.remove();if(notify)onClose?.()};d.addEventListener('cancel',e=>{e.preventDefault();close()});
+ const close=(notify=true)=>{closed=true;quiet();d.close();d.remove();if(notify)onClose?.()};d.addEventListener('cancel',e=>{e.preventDefault();if(!busy)close()});
  const button=(label,fn,cls)=>{const b=E('button',label,cls);b.type='button';b.onclick=fn;return b};
  function render(status=''){if(closed)return;d.replaceChildren();const head=E('header',null,'bs-head');
  const exit=button('‹',()=>close(),'bs-back');exit.setAttribute('aria-label','退出筛词');
@@ -46,6 +46,30 @@ export async function bookScreening({api,book,onLearn,onClose,indices,finishLabe
     catch(error){message.textContent=error.message||'保存失败，请重试';finish.disabled=false;prior.disabled=cursor===0}
     finally{busy=false}
    },'bs-learn');d.append(message,finish);return;
+  }
+  if(nextScreen){
+   const note=E('p','正在核对下一项任务…','bs-message');
+   note.setAttribute('role','status');card.append(note);
+   const home=button('返回班级任务',()=>{close(false);onLearn?.()},'bs-learn');
+   d.append(home);
+   const valid=()=>!closed&&d.contains(note);
+   async function check(){
+    try{
+     const next=await nextScreen();
+     if(!valid())return;
+     if(!next){note.textContent='筛词已保存，请按班级任务中的日期复习生词。';return}
+     note.textContent='已保存，下一项筛词任务已就绪。';
+     const go=button('继续筛选 · '+next.title,async()=>{
+      if(busy||!valid())return;
+      busy=true;go.disabled=home.disabled=prior.disabled=exit.disabled=true;
+      try{await next.open();if(valid())close(false)}
+      catch{note.textContent='暂时无法打开，请重试或返回班级任务。'}
+      finally{busy=false;go.disabled=home.disabled=exit.disabled=false;prior.disabled=cursor===0}
+     },'bs-learn');
+     home.className='bs-again';home.before(go);
+    }catch{if(valid())note.textContent='已保存，返回班级任务查看最新安排。'}
+   }
+   check();return
   }
   card.append(E('small','熟悉只影响学习作业，不抵扣测试。'));d.append(button(finishLabel||'开始学习',()=>{close(false);onLearn?.()},'bs-learn'),button('重新筛选本书',()=>{queue.splice(0,queue.length,...scope);cursor=0;revealed=null;lastSpokenIndex=null;render()},'bs-again'));return
  }
