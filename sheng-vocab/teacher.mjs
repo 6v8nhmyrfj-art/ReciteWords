@@ -8,7 +8,7 @@ import {teacherLibrary} from './teacher-library.mjs?v=library-1213';
 import {teacherClasses} from './teacher-classes.mjs?v=enrollment-1213';
 import {taskHistory} from './teacher-task-history.mjs?v=screen-audio-1213';
 export async function teacher(api,logout,enroll,accountId){
- const css=document.createElement('link');css.rel='stylesheet';css.href='./teacher.css?v=dict-1216';document.head.append(css);
+ const css=document.createElement('link');css.rel='stylesheet';css.href='./teacher.css?v=recall-1216';document.head.append(css);
  const body=document.body,main=document.createElement('main');main.id='teacher-main';body.replaceChildren(main);
  const nav=document.createElement('nav'),v=document.createElement('div'),notice=document.createElement('p');notice.id='msg';notice.setAttribute('role','status');main.append(nav,notice,v);
  const tabs=['教学概览','班级与学生','我的词库','任务管理'];
@@ -55,6 +55,7 @@ export async function teacher(api,logout,enroll,accountId){
   toggle.onclick=()=>{tools.hidden=!tools.hidden;toggle.setAttribute('aria-expanded',String(!tools.hidden))};
   heading.append(brand,toggle);
   tools.append(
+   btn('生词口答',async()=>{const {teacherRecall}=await import('./teacher-recall.mjs?v=recall-1216');await teacherRecall(api,data.members,groups)},'to-recall'),
    btn('课堂默写',async()=>{const {dictation}=await import('./teacher-dictation.mjs?v=dict-1216');await dictation(api)}),
    btn('课堂过关',async()=>{const {classroom}=await import('./classroom.mjs?v=exam-pack-1213');await classroom(api)}),
    btn('词形考查',async()=>{const {teacherForms}=await import('./word-form-cards.mjs?v=screen-audio-1213');await teacherForms(api,groups,()=>weeklyHost.dispatchEvent(new Event('weekly-refresh')))}),

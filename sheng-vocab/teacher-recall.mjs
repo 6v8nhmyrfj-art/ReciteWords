@@ -1,0 +1,249 @@
+import {backendConfig} from './backend-config.mjs?v=recall-1216';
+import {matchesRecall,recallPrompt} from './recall-match.mjs?v=recall-1216';
+import {startLocalSpeech} from './recall-speech.mjs?v=recall-1216';
+
+// No answer writes or student session switching. The teacher sees a snapshot.
+const template=`
+<main><header><button id="leave">‹ 概览</button><b>本周生词口答</b><button id="choose">全部分组 ›</button></header>
+<button id="who"></button>
+<div id="setup">
+  <h2>选择口答词单</h2>
+  <p>教师试用 · 不发布任务，不计入学生成绩</p>
+  <label>班级<select id="groupSelect"></select></label>
+  <label>学生<select id="studentSelect"></select></label>
+  <div id="volume" role="status"></div>
+  <button class="blue" id="start">开始试练</button>
+  <small>每组 10 词，末组按实际数量。可使用手机键盘听写，或选择本机录音。网页录音仅在本机识别。</small>
+</div>
+<div id="quiz" hidden>
+<nav><button id="cn">看中文 · 说英文</button><button id="en">看英文 · 说中文</button></nav>
+<section><div class="row"><b id="group"></b><small id="count"></small></div><div id="bars"></div>
+<div id="practice"><div class="face"><span id="prompt"></span><strong id="word"></strong><small id="pos"></small></div>
+<div id="entry"><form id="form"><input id="input" autocorrect="off" aria-label="口答内容" enterkeyhint="send" autocomplete="off" spellcheck="false" autocapitalize="off" maxlength="500"><button class="blue" id="send">提交</button></form>
+<div id="success" hidden role="status"></div><div id="hint" class="tip" role="status"></div>
+<button id="mic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10a7 7 0 0014 0m-7 7v5m-4 0h8"/></svg><span id="micText">本机录音</span></button>
+<div class="bottom"><button id="skip">想不起来</button></div></div>
+<div id="result" hidden><div id="feedback" role="status"><div id="message"></div><b id="answer"></b></div><button id="advance" class="blue">下一题</button></div></div>
+<div id="end" hidden><h2 id="headline"></h2><p id="stats"></p><div id="errors"></div><button id="retry">只练错词</button><button id="again">重练本组</button><button id="next" class="blue">下一组</button></div>
+</section>
+<div class="summary"><span>本周已练<b id="week"></b></span><span>答对<b class="green" id="right"></b></span><span>待巩固<b class="orange" id="wrong"></b></span></div>
+<div class="note">教师试练 · 关闭后不保存</div></div>
+<dialog id="permission"><h2>启用本机录音</h2><p>浏览器支持时使用设备自带的离线识别。否则首次下载本地语音包，英文约 40 MB，中文约 42 MB，建议使用 Wi-Fi。</p><p>首次授权后开始录音，说完点结束。识别文字可以修改，提交后才判分。录音不上传。</p><div class="row"><button id="keyboard">用键盘</button><button class="blue" id="enable">继续</button></div></dialog>
+<dialog id="dialog"><div class="row"><b id="caption"></b><button id="closeDialog">关闭</button></div><div id="groups"></div><small>每组 10 词，最后一组按实际数量练习。两个方向分别记录。</small></dialog></main>
+`;
+const languages=['en-US','zh-CN'];
+export async function teacherRecall(api,members,groups){
+ const tests=await api('/rest/v1/rpc/rw_test_roster','POST',{});
+ const host=document.createElement('div'),root=host.attachShadow({mode:'open'});
+ host.id='teacher-recall';
+ host.setAttribute('role','dialog');host.setAttribute('aria-label','本周生词口答');
+ host.setAttribute('aria-modal','true');
+ const style=document.createElement('link');
+ style.rel='stylesheet';style.href='./teacher-recall.css?v=recall-1216';
+ root.innerHTML=template;
+ const previous=document.activeElement,main=document.getElementById('teacher-main'),overflow=document.body.style.overflow;
+ host.hidden=true;root.prepend(style);
+ const styled=new Promise((resolve,reject)=>{style.onload=resolve;style.onerror=()=>reject(Error('口答界面加载失败，请刷新重试'))});
+ document.body.append(host);
+ try{await styled}catch(e){host.remove();throw e}
+ host.hidden=false;
+ if(main)main.inert=true;
+ document.body.style.overflow='hidden';
+ const $=id=>root.getElementById(id),life=new AbortController();
+ let dir=0,g=0,composing=false,timer,sets,data=[],request=0,capture=null,keyboardMode=true;
+ const consent=new Set(),classBox=$('groupSelect'),studentBox=$('studentSelect'),field=$('input');
+ const modelBase=new URL(backendConfig.localSpeechPath,backendConfig.baseUrl).href;
+ function exit(){
+  clearTimeout(timer);request++;cancelMic();life.abort();host.remove();
+  if(main)main.inert=false;
+  document.body.style.overflow=overflow;
+  if(previous?.isConnected)previous.focus({preventScroll:true})
+ }
+ $('leave').onclick=exit;
+ root.addEventListener('keydown',e=>{
+  if(e.key!=='Escape'||e.isComposing||$('dialog').open||$('permission').open)return;
+  e.preventDefault();
+  if(capture)cancelMic();else if(!$('quiz').hidden)setup();else exit()
+ });
+ function setup(){
+  clearTimeout(timer);cancelMic();
+  $('who').hidden=$('choose').hidden=$('quiz').hidden=true;
+  $('setup').hidden=false;host.scrollTop=0;
+  classBox.focus({preventScroll:true});
+ }
+ $('who').onclick=setup;
+ const roster=groups.map(group=>({
+  group,students:[
+   ...(tests.groups.find(t=>t.cohort===group)?.students||[]).map(m=>({id:m.id,name:'测试学生 · '+m.name})),
+   ...members.filter(m=>(m.cohort||'待分班')===group).map(m=>({id:m.user_id,name:m.display_name})).sort((a,b)=>a.name.localeCompare(b.name,'zh-CN'))
+  ]
+ })).filter(c=>c.students.length);
+ classBox.replaceChildren(...roster.map(c=>new Option(c.group,c.group)));
+ classBox.onchange=()=>{
+  studentBox.replaceChildren(...(roster[classBox.selectedIndex]?.students||[]).map(m=>new Option(m.name,m.id)));
+  load()
+ };
+ studentBox.onchange=load;
+ async function load(){
+  const id=++request,student=studentBox.value;
+  data=[];$('start').disabled=true;$('start').textContent='开始试练';
+  if(!student){$('volume').textContent='暂无可选学生';return}
+  $('volume').textContent='正在读取本周词单…';
+  try{
+   const r=await api('/rest/v1/rpc/rw_teacher_recall','POST',{p_student:student});
+   if(id!==request)return;
+   data=r.words;
+   if(!data.length){$('volume').textContent='该学生本周暂无已安排的生词，请选择其他学生。';return}
+   $('volume').textContent=r.week+' 起 · '+data.length+' 词 · '+Math.ceil(data.length/10)+' 组'+(r.extra?'（含加量 '+r.extra+' 词）':'');
+   sets=languages.map(()=>Array.from({length:Math.ceil(data.length/10)},(_,j)=>{
+    const ids=data.slice(j*10,j*10+10).map((_,i)=>i+10*j);
+    return {ids,queue:ids,at:0,status:{},draft:'',feedback:null}
+   }));
+   dir=0;g=0;
+   $('start').disabled=false;
+  }catch(e){
+   if(id!==request)return;
+   $('volume').textContent='词单读取失败，请重试。';$('start').textContent='重新读取';$('start').disabled=false;
+  }
+ }
+ $('start').onclick=()=>{
+  if(!data.length)return load();
+  $('who').textContent=classBox.value+' · '+studentBox.selectedOptions[0].textContent+'　切换 ›';
+  $('who').hidden=$('choose').hidden=$('quiz').hidden=false;
+  $('setup').hidden=true;host.scrollTop=0;paint()
+ };
+ const state=()=>sets[dir][g],bad=s=>s.ids.filter(i=>s.status[i]===false);
+ const label=()=>dir?'中文':'英文';
+ function fit(){
+  const v=window.visualViewport;if(v&&v.scale>1.05)return;
+  const height=Math.round(v?.height||innerHeight);
+  host.style.setProperty('--view',height+'px');
+  host.classList.toggle('compact',height<=615);
+  host.classList.toggle('tiny',height<360)
+ }
+ window.visualViewport?.addEventListener('resize',fit,{signal:life.signal});
+ window.addEventListener('resize',fit,{signal:life.signal});
+ window.addEventListener('pagehide',()=>cancelMic(),{signal:life.signal});
+ fit();
+ function aim(){
+  if(!$('dialog').open&&!$('permission').open&&!$('practice').hidden&&!$('entry').hidden&&root.activeElement!==field)
+   field.focus({preventScroll:true});
+ }
+ function micUI(mode='idle',status=''){
+  $('mic').dataset.mode=mode;
+  $('micText').textContent=({idle:'本机录音 · 说'+label(),loading:'取消准备',listening:'结束录音',waiting:'取消识别'})[mode];
+  $('hint').textContent=status||'也可用键盘麦克风或直接打字';
+  field.disabled=mode!=='idle';
+  $('send').disabled=field.disabled||!field.value.trim()||composing;
+  $('skip').disabled=field.disabled;
+ }
+ function cancelMic(){
+  const c=capture;capture=null;c?.abort();micUI()
+ }
+ async function record(){
+  field.blur();keyboardMode=false;$('success').hidden=true;
+  const controller=new AbortController();capture=controller;
+  const valid=()=>controller===capture&&!life.signal.aborted;
+  const finish=(text,status)=>{
+   if(!valid())return;
+   capture=null;
+   if(text){field.value=text;state().draft=text}
+   micUI('idle',status);
+  };
+  micUI('loading','正在准备…');
+  try{
+   const handle=await startLocalSpeech({lang:languages[dir],signal:controller.signal,modelBase,
+    onStatus:msg=>{if(valid())$('hint').textContent=msg},
+    onText:text=>finish(text,'请核对文字，可修改或重新录音'),
+    onError:msg=>finish('',msg)
+   });
+   if(!valid())return;
+   if(!handle)return finish('','请重试或使用键盘');
+   controller.handle=handle;
+   micUI('listening','正在听，请说'+label()+'…');
+  }catch{controller.abort();finish('','无法启用本机录音，请使用键盘。')}
+ }
+ $('mic').onclick=()=>{
+  if(capture?.handle&&$('mic').dataset.mode==='listening'){
+   micUI('waiting','正在本机识别…');capture.handle.stop();return
+  }
+  if(capture){cancelMic();return}
+  if(!consent.has(dir)){$('permission').showModal();return}
+  record()
+ };
+ $('enable').onclick=()=>{consent.add(dir);$('permission').close();record()};
+ $('keyboard').onclick=()=>{$('permission').close();keyboardMode=true;aim()};
+ function paint(){
+  clearTimeout(timer);cancelMic();$('success').hidden=true;composing=false;
+  const s=state(),n=s.queue.length,done=s.at>=n,i=s.queue[s.at],a=sets[dir].flatMap(x=>Object.values(x.status));
+  $('week').textContent=a.length+' / '+data.length;$('right').textContent=a.filter(Boolean).length;$('wrong').textContent=a.filter(v=>!v).length;
+  $('cn').className=dir?'':'on';$('en').className=dir?'on':'';
+  $('group').textContent='第 '+(g+1)+' / '+sets[dir].length+' 组'+(s.queue===s.ids?'':' · 错词回练');
+  $('count').textContent='第 '+Math.min(s.at+1,n)+' / '+n+' 词';
+  $('bars').innerHTML=s.queue.map((j,k)=>'<i class="'+(k===s.at&&!s.feedback?'now':k>s.at?'':s.status[j]?'yes':'no')+'"></i>').join('');
+  $('practice').hidden=done;$('end').hidden=!done;
+  if(done){
+   field.blur();const misses=bad(s);$('headline').textContent=misses.length?'本组已练完':'本组全部答对';
+   $('stats').textContent='已答对 '+(s.ids.length-misses.length)+' / '+s.ids.length+' 词 · 待巩固 '+misses.length+' 词';
+   $('errors').replaceChildren(...misses.map(j=>{
+    const row=document.createElement('div'),en=document.createElement('b');
+    row.className='row';en.textContent=data[j].en;row.append(en,data[j].zh);return row
+   }));
+   $('retry').hidden=!misses.length;$('next').textContent=g===sets[dir].length-1?'查看本周进度':'下一组';return
+  }
+  const word=data[i],prompt=recallPrompt(word,languages[dir]);
+  $('word').textContent=prompt;$('word').classList.toggle('long',prompt.length>(dir?14:8));
+  $('pos').textContent=word.pos||'';$('prompt').textContent='请说出'+(dir?'中文意思':'英文');
+  field.lang=languages[dir];field.value=s.draft;field.setAttribute('aria-label',label()+'答案');micUI();
+  $('entry').hidden=!!s.feedback;$('result').hidden=!s.feedback;
+  if(!s.feedback){if(keyboardMode)aim();return}
+  $('message').textContent=s.feedback.text?'你的回答「'+s.feedback.text+'」 · 待巩固':'已加入待巩固';
+  $('answer').textContent=dir?word.zh:word.en;
+  $('advance').textContent=s.at+1===n?'查看本组结果':'下一题';
+  $('advance').focus({preventScroll:true});
+ }
+ function check(text){
+  const s=state(),i=s.queue[s.at];if(i===undefined||s.feedback||capture||composing)return;
+  const ok=matchesRecall(data[i],languages[dir],text);s.status[i]=ok;s.draft='';
+  if(!ok){s.feedback={text};paint();return}
+  s.at++;paint();
+  if(s.at<s.queue.length){
+   $('success').textContent='✓ '+(dir?data[i].zh:data[i].en)+' · 答对了';
+   $('success').hidden=false;
+   timer=setTimeout(()=>$('success').hidden=true,1250)
+  }
+ }
+ field.onfocus=()=>{keyboardMode=true};
+ field.oncompositionstart=()=>composing=true;
+ field.oncompositionend=()=>{composing=false;field.oninput()};
+ field.oninput=()=>{
+  const s=state();if(s.feedback||s.at>=s.queue.length)return;
+  s.draft=field.value;micUI();$('success').hidden=true
+ };
+ field.onkeydown=e=>{
+  if(e.key!=='Enter'||e.isComposing||composing||e.keyCode===229)return;
+  e.preventDefault();if(!e.repeat&&!$('send').disabled)check(field.value)
+ };
+ $('send').onpointerdown=e=>{if(root.activeElement===field&&e.button===0)e.preventDefault()};
+ $('send').onmousedown=e=>e.preventDefault();
+ $('form').onsubmit=e=>{e.preventDefault();if(!$('send').disabled)check(field.value)};
+ $('advance').onclick=()=>{const s=state();if(!s.feedback)return;s.at++;s.feedback=null;paint()};
+ $('skip').onclick=()=>check('');
+ $('cn').onclick=()=>{dir=0;paint()};$('en').onclick=()=>{dir=1;paint()};
+ $('choose').onclick=()=>{
+  cancelMic();clearTimeout(timer);
+  $('caption').textContent=(dir?'英译中':'中译英')+' · 本周 '+data.length+' 词';
+  $('groups').replaceChildren(...sets[dir].map((s,k)=>{
+   const b=document.createElement('button');
+   b.textContent='第 '+(k+1)+' 组 · 已练 '+Object.keys(s.status).length+'/'+s.ids.length+' · 待巩固 '+bad(s).length+' ›';
+   b.onclick=()=>{g=k;closeGroups()};return b
+  }));$('dialog').showModal()
+ };
+ function closeGroups(){$('dialog').close();paint()}
+ $('closeDialog').onclick=closeGroups;
+ $('dialog').oncancel=e=>{e.preventDefault();closeGroups()};
+ $('next').onclick=()=>{if(g+1<sets[dir].length){g++;paint()}else $('choose').click()};
+ function reset(all){const s=state();s.queue=all?s.ids:bad(s);s.at=0;s.draft='';s.feedback=null;if(all)s.status={};paint()}
+ $('retry').onclick=()=>reset(false);$('again').onclick=()=>reset(true);
+ setup();classBox.onchange()
+}

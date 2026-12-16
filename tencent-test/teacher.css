@@ -16,6 +16,8 @@
 .to-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:9px;border:1px solid #d5e5f6;border-radius:11px;background:#f8fbff;margin:0 0 11px}
 .to-actions[hidden]{display:none}
 .to-actions button{min-width:0;margin:0;min-height:36px;padding:8px 2px;border-radius:8px;font-size:12px;font-weight:600;background:#dcecff;border-color:#b7d5f8;color:#1559a5}
+.to-actions .to-recall{background:#1768cf;border-color:#1768cf;color:#fff}
+@media(max-width:679px){.to-actions .to-recall,.to-actions button:last-child{grid-column:span 2}}
 .to-actions .to-portal{background:#fff;border-color:#d9e5f3;color:#4b6989}
 .to-actions .to-task{background:#eaf5f2;border-color:#cfe8e1;color:#287360}
 .to-actions button:hover,.to-actions button:active{filter:brightness(.95)}
@@ -53,7 +55,7 @@
 .to-shot .to-student{min-height:44px;padding-block:3px}.to-shot .to-name,.to-shot .to-pin{min-height:0;padding:3px 0}
 .to-shot::backdrop{background:#eff6ff}.to-class-picker{display:grid;gap:8px}.to-class-picker button{text-align:left;min-height:44px}
 @media(min-width:680px){
- .to-actions{grid-template-columns:repeat(9,minmax(0,1fr))}
+ .to-actions{grid-template-columns:repeat(5,minmax(0,1fr))}
  .tw-panel .to-groups{grid-template-columns:repeat(2,minmax(0,1fr))}
  .tw-panel{padding:14px}
 }
