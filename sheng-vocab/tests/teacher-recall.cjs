@@ -23,6 +23,9 @@ const audio=process.env.RECALL_AUDIO;
     const action=path.split('/').pop();
     if(action==='rw_dashboard')return {members:[{user_id:'1',display_name:'示例同学',cohort:'七年级青云班'}],answers:[],checked:[]};
     if(action==='rw_test_roster')return {groups:[{cohort:'七年级青云班',students:[{id:'2',name:'七青'}]}]};
+    if(action==='rw_recall_source'&&body.p_mode==='catalog'&&window.delayOld&&body.p_student==='2'){
+     await new Promise(resolve=>{window.resumeOld=resolve});
+    }
     if(action==='rw_recall_source'&&body.p_mode==='catalog')return [
      {id:'a',title:'基础突破',word_count:25,done:24,unknown:12},
      {id:'b',title:'进阶提升',word_count:25,done:0,unknown:0}
@@ -108,6 +111,13 @@ const audio=process.env.RECALL_AUDIO;
   await tap('all');assert.match(await q('numbers').innerText(),/25 词/);
   await q('studentSelect').selectOption('1');await q('pick').waitFor();
   assert(await q('start').isDisabled());
+  await p.evaluate(()=>{window.delayOld=true});
+  await q('studentSelect').selectOption('2');
+  await p.waitForFunction(()=>!!window.resumeOld);
+  await q('studentSelect').selectOption('1');await q('pick').waitFor();
+  await p.evaluate(async()=>{window.resumeOld();window.delayOld=false;await new Promise(requestAnimationFrame)});
+  assert(await q('start').isDisabled());
+  assert.match(await q('numbers').innerText(),/没有已标记/);
   await tap('leave');await ui.waitFor({state:'detached'});
   await p.evaluate(async()=>{
    const {shelf}=await import('./student-shelf.mjs');
