@@ -1,7 +1,7 @@
 import {studentPortal} from './test-students.mjs?v=media-volume-1213';
 import {shortBookTitle,bookDescription,shortInstructions} from './book-label.mjs?v=exam-pack-1213';
 import {pinnedTeacher} from './pinned-tasks.mjs?v=screen-audio-1213';
-import {teacherWeekly} from './teacher-weekly.mjs?v=class-sheets-1216';
+import {teacherWeekly} from './teacher-weekly.mjs?v=weekly-recall-1216';
 import {classProgress} from './class-progress.mjs?v=class-modes-20261129';
 import {teacherLibrary} from './teacher-library.mjs?v=book-print-1216';
 
@@ -55,16 +55,16 @@ export async function teacher(api,logout,enroll,accountId){
   toggle.onclick=()=>{tools.hidden=!tools.hidden;toggle.setAttribute('aria-expanded',String(!tools.hidden))};
   heading.append(brand,toggle);
   tools.append(
-   btn('生词口答',async()=>{const {teacherRecall}=await import('./teacher-recall.mjs?v=recall-range-1216');await teacherRecall(api,data.members,groups)},'to-recall'),
+   btn('生词口答',async()=>{const {teacherRecall}=await import('./teacher-recall.mjs?v=weekly-recall-1216');await teacherRecall(api,data.members,groups)},'to-recall'),
    btn('课堂默写',async()=>{const {dictation}=await import('./teacher-dictation.mjs?v=dict-1216');await dictation(api)}),
    btn('课堂过关',async()=>{const {classroom}=await import('./classroom.mjs?v=exam-pack-1213');await classroom(api)}),
    btn('词形考查',async()=>{const {teacherForms}=await import('./word-form-cards.mjs?v=screen-audio-1213');await teacherForms(api,groups,()=>weeklyHost.dispatchEvent(new Event('weekly-refresh')))}),
    btn('发音过关',async()=>{const {speechTrial}=await import('./speech-trial.mjs?v=media-volume-1213');await speechTrial(api)}),
    btn('学生端',()=>studentPortal(api),'to-portal'),
    btn('＋ 布置任务',()=>publish(),'to-task'),
-   btn('每周任务',async()=>{const {weeklyTeacher}=await import('./weekly.mjs?v=screen-audio-1213');await weeklyTeacher(api)},'to-task'),
+   btn('每周任务',async()=>{const {weeklyTeacher}=await import('./weekly.mjs?v=weekly-recall-1216');await weeklyTeacher(api)},'to-task'),
    btn('置顶任务',()=>pinnedTeacher(api),'to-task'),
-   btn('单词测试',async()=>{const {publishWordTest}=await import('./weekly.mjs?v=screen-audio-1213');await publishWordTest(api)},'to-task')
+   btn('单词测试',async()=>{const {publishWordTest}=await import('./weekly.mjs?v=weekly-recall-1216');await publishWordTest(api)},'to-task')
   );
   v.append(heading,tools,weeklyHost);
   overviewLife=new AbortController();
@@ -80,7 +80,7 @@ export async function teacher(api,logout,enroll,accountId){
    onSaved:async()=>{await sync();return libs}});
   return
  }
- v.append(btn('置顶任务',()=>pinnedTeacher(api),'accent'),btn('单词测试',async()=>{const {publishWordTest}=await import('./weekly.mjs?v=screen-audio-1213');await publishWordTest(api)},'accent'),btn('课堂过关',async()=>{const {classroom}=await import('./classroom.mjs?v=exam-pack-1213');await classroom(api)},'accent'),btn('＋ 布置任务',()=>publish()));for(const t of tasks){const d=E('details');d.append(E('summary',t.title+' · '+(t.cohort||'全部班级')),E('p',t.word_count+' 个词'),btn('查看词汇',async()=>{const book=await api.loadBook('task',t);d.append(E('p',book.words.map(w=>w.en).join(' · ')))}));v.append(d)}}
+ v.append(btn('置顶任务',()=>pinnedTeacher(api),'accent'),btn('单词测试',async()=>{const {publishWordTest}=await import('./weekly.mjs?v=weekly-recall-1216');await publishWordTest(api)},'accent'),btn('课堂过关',async()=>{const {classroom}=await import('./classroom.mjs?v=exam-pack-1213');await classroom(api)},'accent'),btn('＋ 布置任务',()=>publish()));for(const t of tasks){const d=E('details');d.append(E('summary',t.title+' · '+(t.cohort||'全部班级')),E('p',t.word_count+' 个词'),btn('查看词汇',async()=>{const book=await api.loadBook('task',t);d.append(E('p',book.words.map(w=>w.en).join(' · ')))}));v.append(d)}}
  try{await sync();open(0)}catch(e){notice.textContent=e.message;v.append(btn('重新加载',()=>location.reload()),btn('退出登录',logout))}
 }
 

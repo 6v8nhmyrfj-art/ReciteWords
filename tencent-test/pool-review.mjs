@@ -19,9 +19,10 @@ function stats(s){
  }
  return box;
 }
-export function poolControls({api,summary:s,forms,active,refresh,week,today,done,total,otherGoals}){
+export function poolControls({api,summary:s,forms,openRecall,active,refresh,week,today,done,total,otherGoals}){
  async function play(item,status){
   try{
+   if(item.recall)return await openRecall(item);
    const {studentForms}=await import('./word-form-cards.mjs?v=pool-1216');
    if(active())await studentForms(api,item,()=>{if(active())refresh()});
   }catch(e){status.textContent=e.message||'打开失败，请重试'}
@@ -30,10 +31,10 @@ export function poolControls({api,summary:s,forms,active,refresh,week,today,done
   const d=sheet('本周安排');
   d.append(stats(s));
 
-  for(const i of forms.filter(i=>i.pool&&i.date>=week).sort((a,b)=>a.date.localeCompare(b.date))){
+  for(const i of forms.filter(i=>(i.pool||i.recall)&&i.date>=week).sort((a,b)=>a.date.localeCompare(b.date))){
    const b=btn('',()=>{d.close();play(i,msg)},'pr-line');
    const a=el('span');a.append(el('b',i.title),el('small',i.date.slice(5)+' · '+i.total+' 词'));
-   b.append(a,el('span',i.complete?'✓ 已完成':i.date>today?'到期开放':i.done?i.done+' / '+i.total+' ›':'去复习 ›'));b.disabled=i.date>today||i.complete;d.append(b);
+   b.append(a,el('span',i.complete?'✓ 已完成':i.date>today?'到期开放':i.done?i.done+' / '+i.total+' ›':i.recall?'去口答 ›':'去复习 ›'));b.disabled=i.date>today||i.complete;d.append(b);
   }
   d.append(el('p','周四再复习本周必做词，重复练习只计一次词数。自主加量不影响必做进度。','pr-hint'));
   if(otherGoals.children.length){

@@ -2,7 +2,7 @@ import {backendConfig} from './backend-config.mjs?v=recall-1216';
 import {matchesRecall,recallPrompt} from './recall-match.mjs?v=recall-1216';
 import {startLocalSpeech} from './recall-speech.mjs?v=recall-1216';
 
-// No answer writes or student session switching. The teacher sees a snapshot.
+// Teacher and free practice use snapshots. Only a scheduled student task writes answers.
 import {recallSource,rangeTemplate} from './recall-source.mjs?v=recall-range-1216';
 const template=`
 <main><header><button id="leave">‹ 概览</button><b>生词口答</b><button id="choose">全部分组 ›</button></header>
@@ -32,7 +32,15 @@ export async function teacherRecall(api,members,groups){
  const tests=await api('/rest/v1/rpc/rw_test_roster','POST',{});
  return openRecall(api,{members,groups,tests});
 }
-async function openRecall(api,teacher){
+export async function taskRecall(api,item,active,refresh){
+ if(api.readOnly||document.getElementById('teacher-recall'))return;
+ const call=(p_action,p={})=>api('/rest/v1/rpc/rw_recall_task','POST',{p_action,p:{task:item.id,...p}});
+ const {words}=await call('open');
+ if(!active())return;
+ if(!words?.length)throw Error('本次暂无口答内容');
+ return openRecall(api,null,{item,words,call,active,refresh})
+}
+async function openRecall(api,teacher,assignment=null){
  if(document.getElementById('teacher-recall'))return;
  const host=document.createElement('div'),root=host.attachShadow({mode:'open'});
  host.id='teacher-recall';
@@ -41,11 +49,13 @@ async function openRecall(api,teacher){
  const style=document.createElement('link');
  style.rel='stylesheet';style.href='./teacher-recall.css?v=recall-range-1216';
  root.innerHTML=template;
+ let saving=false,pending=null;
  const previous=document.activeElement,main=teacher?document.getElementById('teacher-main'):document.querySelector('main'),overflow=document.body.style.overflow;
  host.hidden=true;root.prepend(style);
  const styled=new Promise((resolve,reject)=>{style.onload=resolve;style.onerror=()=>reject(Error('口答界面加载失败，请刷新重试'))});
  document.body.append(host);
  try{await styled}catch(e){host.remove();throw e}
+ if(assignment&&!assignment.active()){host.remove();return}
  host.hidden=false;
  if(main)main.inert=true;
  document.body.style.overflow='hidden';
@@ -54,19 +64,21 @@ async function openRecall(api,teacher){
  const consent=new Set(),classBox=$('groupSelect'),studentBox=$('studentSelect'),field=$('input');
  const modelBase=new URL(backendConfig.localSpeechPath,backendConfig.baseUrl).href;
  function exit(){
+  if(saving||life.signal.aborted)return;
   clearTimeout(timer);cancelMic();life.abort();host.remove();
   if(main)main.inert=false;
   document.body.style.overflow=overflow;
-  if(previous?.isConnected)previous.focus({preventScroll:true})
+  if(previous?.isConnected)previous.focus({preventScroll:true});
+  assignment?.refresh()
  }
- $('leave').onclick=()=>{if($('quiz').hidden)exit();else setup()};
+ $('leave').onclick=()=>{if(assignment||$('quiz').hidden)exit();else setup()};
  $('roster').hidden=!teacher;
  $('setup').querySelector('.note').textContent=teacher?'教师试练 · 不发布任务，不计入成绩':'自主练习 · 不计入作业成绩';
  if(!teacher)$('trial').textContent='自主练习 · 关闭后不保存';
  root.addEventListener('keydown',e=>{
   if(e.key!=='Escape'||e.isComposing||root.querySelector('dialog[open]'))return;
   e.preventDefault();
-  if(capture)cancelMic();else if(!$('quiz').hidden)setup();else exit()
+  if(capture)cancelMic();else if(!assignment&&!$('quiz').hidden)setup();else exit()
  });
  function setup(){
   clearTimeout(timer);cancelMic();
@@ -77,7 +89,7 @@ async function openRecall(api,teacher){
   if(teacher)classBox.focus({preventScroll:true});
  }
  $('who').onclick=setup;
- const source=recallSource({$,api,teacher,signal:life.signal,launch});
+ const source=assignment?null:recallSource({$,api,teacher,signal:life.signal,launch});
  function initRoster({members,groups,tests}){
  const roster=groups.map(group=>({
   group,students:[
@@ -104,6 +116,23 @@ async function openRecall(api,teacher){
   $('who').textContent=(teacher?studentBox.selectedOptions[0].textContent+' · ':'')+description+'　更换 ›';
   $('leave').textContent='‹ 选词';
   $('who').hidden=$('choose').hidden=$('quiz').hidden=false;
+  if(assignment){
+   $('leave').textContent='‹ 任务';
+   $('who').hidden=$('choose').hidden=$('quiz').querySelector('nav').hidden=$('again').hidden=true;
+   root.querySelector('header b').textContent=assignment.item.title;
+   $('scope').textContent='本次已练';
+   $('trial').textContent='进度自动保存 · 错词在本组末尾重练';
+   for(const group of sets[0]){
+    for(const i of group.ids)if(typeof data[i].passed==='boolean')group.status[i]=data[i].passed;
+    const unseen=group.ids.filter(i=>data[i].passed==null);
+    // Resume unfinished groups, without replaying passed items.
+    group.queue=unseen.length?group.ids:bad(group);group.retrying=!unseen.length;
+    group.at=unseen.length?group.ids.length-unseen.length:0;
+    if(unseen.length)group.queue=[...group.ids.filter(i=>data[i].passed!=null),...unseen];
+   }
+   g=sets[0].findIndex(s=>s.at<s.queue.length);
+   if(g<0){exit();return}
+  }
   $('setup').hidden=true;host.scrollTop=0;paint()
  }
  const state=()=>sets[dir][g],bad=s=>s.ids.filter(i=>s.status[i]===false);
@@ -120,7 +149,7 @@ async function openRecall(api,teacher){
  window.addEventListener('pagehide',()=>cancelMic(),{signal:life.signal});
  fit();
  function aim(){
-  if(!$('dialog').open&&!$('permission').open&&!$('practice').hidden&&!$('entry').hidden&&root.activeElement!==field)
+  if(!saving&&!$('dialog').open&&!$('permission').open&&!$('practice').hidden&&!$('entry').hidden&&root.activeElement!==field)
    field.focus({preventScroll:true});
  }
  function micUI(mode='idle',status=''){
@@ -158,6 +187,7 @@ async function openRecall(api,teacher){
   }catch{controller.abort();finish('','无法启用本机录音，请使用键盘。')}
  }
  $('mic').onclick=()=>{
+  if(saving||pending)return;
   if(capture?.handle&&$('mic').dataset.mode==='listening'){
    micUI('waiting','正在本机识别…');capture.handle.stop();return
   }
@@ -173,7 +203,7 @@ async function openRecall(api,teacher){
   const s=state(),n=s.queue.length,done=s.at>=n,i=s.queue[s.at],a=sets[dir].flatMap(x=>Object.values(x.status));
   $('week').textContent=a.length+' / '+data.length;$('right').textContent=a.filter(Boolean).length;$('wrong').textContent=a.filter(v=>!v).length;
   $('cn').className=dir?'':'on';$('en').className=dir?'on':'';
-  $('group').textContent='第 '+(g+1)+' / '+sets[dir].length+' 组'+(s.queue===s.ids?'':' · 错词回练');
+  $('group').textContent='第 '+(g+1)+' / '+sets[dir].length+' 组'+(s.queue.length===s.ids.length&&!s.retrying?'':' · 错词回练');
   $('count').textContent='第 '+Math.min(s.at+1,n)+' / '+n+' 词';
   $('bars').innerHTML=s.queue.map((j,k)=>'<i class="'+(k===s.at&&!s.feedback?'now':k>s.at?'':s.status[j]?'yes':'no')+'"></i>').join('');
   $('practice').hidden=done;$('end').hidden=!done;
@@ -184,7 +214,15 @@ async function openRecall(api,teacher){
     const row=document.createElement('div'),en=document.createElement('b');
     row.className='row';en.textContent=data[j].en;row.append(en,data[j].zh);return row
    }));
-   $('retry').hidden=!misses.length;$('next').textContent=g===sets[dir].length-1?'查看分组进度':'下一组';return
+   $('retry').hidden=!misses.length;
+   $('next').hidden=!!assignment&&misses.length>0;
+   $('next').textContent=g===sets[dir].length-1?'查看分组进度':'下一组';
+   if(assignment){
+    const remaining=sets[0].some(group=>group.at<group.queue.length);
+    $('next').textContent=remaining?'下一组':'完成并返回';
+    if(!remaining&&!misses.length){$('headline').textContent='本次口答已完成';$('stats').textContent=data.length+' 词全部过关 · 已保存'}
+   }
+   return
   }
   const word=data[i],prompt=recallPrompt(word,languages[dir]);
   $('word').textContent=prompt;$('word').classList.toggle('long',prompt.length>(dir?14:8));
@@ -197,9 +235,32 @@ async function openRecall(api,teacher){
   $('advance').textContent=s.at+1===n?'查看本组结果':'下一题';
   $('advance').focus({preventScroll:true});
  }
- function check(text){
-  const s=state(),i=s.queue[s.at];if(i===undefined||s.feedback||capture||composing)return;
-  const ok=matchesRecall(data[i],languages[dir],text);s.status[i]=ok;s.draft='';
+ async function check(text){
+  const s=state(),i=s.queue[s.at];if(i===undefined||s.feedback||capture||composing||saving)return;
+  let ok;
+  if(assignment){
+   // Keep the same request id on a lost acknowledgement, including for skips.
+   pending??={id:crypto.randomUUID(),idx:i,answer:text};text=pending.answer;
+   saving=true;field.readOnly=true;
+   $('success').hidden=true;
+   $('leave').disabled=$('send').disabled=$('mic').disabled=$('skip').disabled=true;
+   $('hint').textContent='正在保存…';
+   try{
+    const res=await assignment.call('answer',pending);
+    if(typeof res?.ok!=='boolean')throw Error('没有收到保存确认');
+    ok=res.ok;pending=null;
+   }catch(err){
+    $('hint').textContent=(err.message||'保存未确认')+' 可重试或返回后续答。';
+    $('send').textContent='重试';$('send').disabled=false;
+    return
+   }finally{
+    saving=false;$('leave').disabled=false;
+    if(!pending){
+     field.readOnly=false;$('send').textContent='提交';$('mic').disabled=$('skip').disabled=false;
+    }
+   }
+  }else ok=matchesRecall(data[i],languages[dir],text);
+  s.status[i]=ok;s.draft='';
   if(!ok){s.feedback={text};paint();return}
   s.at++;paint();
   if(s.at<s.queue.length){
@@ -212,7 +273,7 @@ async function openRecall(api,teacher){
  field.oncompositionstart=()=>composing=true;
  field.oncompositionend=()=>{composing=false;field.oninput()};
  field.oninput=()=>{
-  const s=state();if(s.feedback||s.at>=s.queue.length)return;
+  const s=state();if(saving||pending||s.feedback||s.at>=s.queue.length)return;
   s.draft=field.value;micUI();$('success').hidden=true
  };
  field.onkeydown=e=>{
@@ -237,8 +298,15 @@ async function openRecall(api,teacher){
  function closeGroups(){$('dialog').close();paint()}
  $('closeDialog').onclick=closeGroups;
  $('dialog').oncancel=e=>{e.preventDefault();closeGroups()};
- $('next').onclick=()=>{if(g+1<sets[dir].length){g++;paint()}else $('choose').click()};
- function reset(all){const s=state();s.queue=all?s.ids:bad(s);s.at=0;s.draft='';s.feedback=null;if(all)s.status={};paint()}
+ $('next').onclick=()=>{
+  if(assignment){
+   const next=sets[0].findIndex(group=>group.at<group.queue.length);
+   if(next<0)return exit();
+   g=next;paint();return
+  }
+  if(g+1<sets[dir].length){g++;paint()}else $('choose').click()};
+ function reset(all){const s=state();s.queue=all?s.ids:bad(s);s.retrying=!all;s.at=0;s.draft='';s.feedback=null;if(all)s.status={};paint()}
  $('retry').onclick=()=>reset(false);$('again').onclick=()=>reset(true);
- setup();if(teacher)initRoster(teacher);else source.change(null)
+ if(assignment)launch(assignment.words,{dir:0,groups:[0,0]},assignment.item.title,false);
+ else{setup();if(teacher)initRoster(teacher);else source.change(null)}
 }

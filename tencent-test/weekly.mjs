@@ -1,4 +1,4 @@
-import {poolControls} from './pool-review.mjs?v=pool-1216';
+import {poolControls} from './pool-review.mjs?v=weekly-recall-1216';
 import {shortBookTitle,bookDescription,shortInstructions} from './book-label.mjs?v=exam-pack-1213';
 const E=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n};
 const labels={vocabulary:'词汇学习',review:'巩固复习',transform:'词形转换',test:'单词测试'};
@@ -78,8 +78,8 @@ export async function weeklyStudent({api,app,button,active,refresh,start}){
  const bookTaskIds=new Set(currentGoals.flatMap(g=>g.tasks||[]));
  for(const t of regularGoals.filter(t=>t.kind!=='form'&&!data.items.some(i=>i.target===t.id&&bookTaskIds.has(i.id))).sort((a,b)=>a.percent-b.percent))goalLink(t,t.title,t.percent===100?'✓ 已完成':t.percent+'%',false,()=>openGoal(t));
  if(ol.children.length)hero.append(ol);else hero.append(E('p','暂无本周词书目标','wk-empty'));
- const required=forms.filter(f=>f.pool&&f.date>=data.week&&f.date<=weekEnd.toISOString().slice(0,10));
- const controls=pool?.required?poolControls({api,summary:pool,forms,active,refresh,week:data.week,today:data.today,done:required.filter(isDone).length,total:required.length,otherGoals:ol}):null;
+ const required=forms.filter(f=>(f.pool||f.recall)&&f.date>=data.week&&f.date<=weekEnd.toISOString().slice(0,10));
+ const controls=pool?.required?poolControls({api,summary:pool,forms:required,openRecall,active,refresh,week:data.week,today:data.today,done:required.filter(isDone).length,total:required.length,otherGoals:ol}):null;
  root.append(controls?.top||hero);
  if(controls)root.append(controls.msg);
  // Keep future goals available, below today's work rather than above it.
@@ -93,8 +93,19 @@ export async function weeklyStudent({api,app,button,active,refresh,start}){
   row.append(check,text,E('span',action,'wk-action'));row.disabled=disabled;
   return row;
  }
+ async function openRecall(i){
+  if(api.readOnly){
+   const detail=popup(i.title);
+   detail.list.append(E('p',i.date+' · 看中文说英文 · 已过关 '+i.done+' / '+i.total+' 词'),E('p','教师只读查看，可用测试学生试做。'));
+   return
+  }
+  const {taskRecall}=await import('./teacher-recall.mjs?v=weekly-recall-1216');
+  if(active())await taskRecall(api,i,active,()=>{if(active())refresh()});
+ }
  const drawTask=(i,today=data.today)=>{
   const complete=isDone(i),early=i.date>today;
+  if(i.recall)return taskRow({title:i.title,subtitle:'看中文说英文 · 已过关 '+i.done+' / '+i.total+' 词',
+   action:complete?'已完成':early?'到期开放':api.readOnly?'查看':i.done?'继续口答':'去口答',complete,disabled:early||complete,onClick:()=>openRecall(i)});
   if(i.kind==='form'){
    return taskRow({title:i.title,subtitle:i.cycle&&i.planned?'按个人记录准备题目':`${i.cycle?'个人周期任务':i.title.startsWith('作文默写 ·')?'中译英默写':'词形考查'} · 已完成 ${i.done}/${i.total} 题`,
     action:complete?'查看结果':i.done?'继续作答':'去完成',complete,onClick:async()=>{

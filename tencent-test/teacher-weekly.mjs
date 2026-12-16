@@ -7,7 +7,7 @@ export function studentWeek(s,today){
  const fraction=i=>i.total>0?Math.min(1,Math.max(0,i.done/i.total)):i.skipped?1:0;
  const completed=tasks.filter(i=>(i.total>0||i.skipped)&&i.done>=i.total).length;
  const percent=!tasks.length?null:completed===tasks.length?100:Math.min(99,Math.round(completed*100/tasks.length));
- const required=tasks.filter(i=>i.pool),finished=required.filter(i=>i.complete).length;
+ const required=tasks.filter(i=>i.pool||i.recall),finished=required.filter(i=>i.complete).length;
  if(required.length)return {...s,tasks:required,completed:finished,percent:Math.round(finished*100/required.length),overdue:required.filter(i=>i.date<today&&!i.complete).length};
  return {...s,tasks,completed,percent,overdue:tasks.filter(i=>i.date<today&&fraction(i)<1).length};
 }
