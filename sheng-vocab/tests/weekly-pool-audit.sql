@@ -6,7 +6,7 @@ declare
  pupil uuid; teacher uuid; a record; info jsonb; extra_id uuid; first_id uuid; r jsonb; snap jsonb; res jsonb; ans text; key uuid; n int:=0; attempted int:=0; closed boolean:=false;
 begin
  select user_id into strict teacher from public.rw_members where role='teacher';
- if exists(select student from rw_private.pool_words where wk=w group by student having count(*)filter(where required)<>least(200,count(*))) then raise exception 'cap';end if;
+ if exists(select student from rw_private.pool_words where wk=w group by student having count(*)filter(where required)<>least(case when max(personal_volume) is null then 200 else 600 end,count(*))) then raise exception 'cap';end if;
  if exists(select from rw_private.pool_runs z where z.wk=w and z.part=3 and (
  z.size<>(select count(*) from rw_private.pool_words p where p.student=z.student and p.wk=w and p.required)
  or exists(select from rw_private.pool_words p where p.student=z.student and p.wk=w and p.required and not p.sig=any(z.words)))) then raise exception 'Thursday scope';end if;
