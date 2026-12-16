@@ -38,6 +38,10 @@ export function taskHistory(api,student,calendar) {
     states.append(button(name,()=>{status=name;draw()}));
   }
   function mark(group,value){for(const b of group.children)b.setAttribute('aria-pressed',b.textContent===value)}
+  if(student.pool){
+   const s=student.pool;
+   d.append(node('div','本周生词池 '+s.total+' 词 · 必做已复习 '+s.reviewed+' / '+s.required+' 词 · 待安排 '+s.remaining+' 词 · 自主加量 '+s.extra+' / '+s.chosen+' 词','pool-note'));
+  }
   d.append(button('自主词汇测试',async()=>{const {teacherSelfVocab}=await import('./teacher-self-vocab.mjs?v=screen-audio-1213');await teacherSelfVocab(api,student)}),node('small',student.cohort+' · 按计划日期筛选'),periods,dates,summary,states,list);
   function draw(){
     mark(states,status);list.replaceChildren();

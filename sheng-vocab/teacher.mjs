@@ -1,14 +1,14 @@
 import {studentPortal} from './test-students.mjs?v=media-volume-1213';
 import {shortBookTitle,bookDescription,shortInstructions} from './book-label.mjs?v=exam-pack-1213';
 import {pinnedTeacher} from './pinned-tasks.mjs?v=screen-audio-1213';
-import {teacherWeekly} from './teacher-weekly.mjs?v=overview-1213';
+import {teacherWeekly} from './teacher-weekly.mjs?v=pool-1216';
 import {classProgress} from './class-progress.mjs?v=class-modes-20261129';
 import {teacherLibrary} from './teacher-library.mjs?v=library-1213';
 
 import {teacherClasses} from './teacher-classes.mjs?v=enrollment-1213';
 import {taskHistory} from './teacher-task-history.mjs?v=screen-audio-1213';
 export async function teacher(api,logout,enroll,accountId){
- const css=document.createElement('link');css.rel='stylesheet';css.href='./teacher.css?v=enrollment-1213';document.head.append(css);
+ const css=document.createElement('link');css.rel='stylesheet';css.href='./teacher.css?v=pool-1216';document.head.append(css);
  const body=document.body,main=document.createElement('main');main.id='teacher-main';body.replaceChildren(main);
  const nav=document.createElement('nav'),v=document.createElement('div'),notice=document.createElement('p');notice.id='msg';notice.setAttribute('role','status');main.append(nav,notice,v);
  const tabs=['教学概览','班级与学生','我的词库','任务管理'];

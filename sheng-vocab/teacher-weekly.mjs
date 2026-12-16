@@ -1,12 +1,14 @@
 import {distinctScreenings,downloadCombinedScreening} from './screening-list.mjs?v=combined-1210';
 import {screeningStats} from './screening-stats.mjs';
-import {taskHistory} from './teacher-task-history.mjs?v=screen-audio-1213';
+import {taskHistory} from './teacher-task-history.mjs?v=pool-1216';
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n};
 export function studentWeek(s,today){
  const tasks=[...s.items.map(i=>({...i,label:i.kind==='form'?i.title:({vocabulary:'学习',review:'复习',transform:'词形转换',test:'单词测试'})[i.kind]+' · '+i.title,unit:'条'})),...s.oral.map(i=>({...i,label:'每日口头抽查',unit:'轮'}))];
  const fraction=i=>i.total>0?Math.min(1,Math.max(0,i.done/i.total)):i.skipped?1:0;
  const completed=tasks.filter(i=>(i.total>0||i.skipped)&&i.done>=i.total).length;
  const percent=!tasks.length?null:completed===tasks.length?100:Math.min(99,Math.round(completed*100/tasks.length));
+ const required=tasks.filter(i=>i.pool),finished=required.filter(i=>i.complete).length;
+ if(required.length)return {...s,tasks:required,completed:finished,percent:Math.round(finished*100/required.length),overdue:required.filter(i=>i.date<today&&!i.complete).length};
  return {...s,tasks,completed,percent,overdue:tasks.filter(i=>i.date<today&&fraction(i)<1).length};
 }
 export async function teacherWeekly(api,host,{signal,onCheckin}={}){
@@ -129,8 +131,11 @@ export async function teacherWeekly(api,host,{signal,onCheckin}={}){
   if(!students.length){container.append(el('p','暂无班级学生'));return}
   const grid=el('div',null,'to-groups'),order=['七年级青云班','七年级强化班','八年级青云班','八年级强化班','九年级强化班'];
   const groups=[...new Set(students.map(s=>s.cohort))].sort((a,b)=>(order.indexOf(a)<0?99:order.indexOf(a))-(order.indexOf(b)<0?99:order.indexOf(b))||a.localeCompare(b,'zh-CN'));
-  for(const group of groups){const members=students.filter(s=>s.cohort===group).sort((a,b)=>a.name.localeCompare(b.name,'zh-CN')),card=el('section',null,'to-group');card.append(groupTitle(group,members));const labels=el('div',null,'to-columns');labels.append(el('span','学生'),el('span','重要任务'),el('span','本周任务'));card.append(labels);
-   for(const s of members){const row=el('div',null,'to-student'),name=button(s.name,()=>detail(s));name.className='to-name';name.setAttribute('aria-label',s.name+' 周任务详情');const right=el('span',null,'to-result');right.append(el('b',s.percent===null?'未布置':s.percent+'%',s.percent===100?'to-complete':''),el('small',s.percent===null?'—':`${s.completed}/${s.tasks.length} 项`));if(s.tasks.length)right.append(el('em',s.percent===100?'已完成':'待完成 '+(s.tasks.length-s.completed),s.percent===100?'to-complete':''));const bar=el('progress');bar.max=100;bar.value=s.percent??0;bar.setAttribute('aria-label',s.name+'完成比例');right.append(bar);row.append(name,pinCell(s),right);card.append(row)}grid.append(card)
+  for(const group of groups){const members=students.filter(s=>s.cohort===group).sort((a,b)=>a.name.localeCompare(b.name,'zh-CN')),card=el('section',null,'to-group');card.append(groupTitle(group,members));const labels=el('div',null,'to-columns');labels.append(el('span','学生'),el('span','重要任务'),el('span','本周必做'),el('span','加量词数'));card.append(labels);
+   for(const s of members){const row=el('div',null,'to-student'),name=button(s.name,()=>detail(s));name.className='to-name';name.setAttribute('aria-label',s.name+' 周任务详情');const right=el('span',null,'to-result');right.append(el('b',s.percent===null?'未布置':s.percent+'%',s.percent===100?'to-complete':''),el('small',s.percent===null?'—':`${s.completed}/${s.tasks.length} 项`));if(s.tasks.length)right.append(el('em',s.percent===100?'已完成':'待完成 '+(s.tasks.length-s.completed),s.percent===100?'to-complete':''));const bar=el('progress');bar.max=100;bar.value=s.percent??0;bar.setAttribute('aria-label',s.name+'完成比例');right.append(bar);const extra=button(s.pool?.extra?'+'+s.pool.extra:'—',()=>detail(s));extra.className='pool-earned'+(s.pool?.extra?'':' empty');extra.setAttribute('aria-label',s.name+' 自主加量 '+(s.pool?.extra||0)+' 词');
+    row.append(name,pinCell(s),right,extra);card.append(row)}
+   const more=members.filter(s=>s.pool?.extra>0);
+   card.append(el('p','本班 '+more.length+' 人自主加量，共 '+more.reduce((n,s)=>n+s.pool.extra,0)+' 词。加量不影响必做进度。','pool-note'));grid.append(card)
   }
   container.append(grid);
  }
@@ -149,7 +154,7 @@ export async function teacherWeekly(api,host,{signal,onCheckin}={}){
   panel.replaceChildren();
   const head=el('div',null,'tw-head'),heading=el('div',null,'to-week');
   const md=date=>date.slice(5,10).replace('-','/');
-  heading.append(el('h2','本周学生进度'),el('small',md(data.week)+'–'+md(data.end)+' · 任务完成率'));
+  heading.append(el('h2','本周学生进度'),el('small',md(data.week)+'–'+md(data.end)+' · 生词复习进度'));
   head.append(heading,button('截屏视图',screenshot));panel.append(head);overview(panel);
  }
  host.addEventListener('weekly-refresh',()=>{void refreshCheckin();void load(true)});

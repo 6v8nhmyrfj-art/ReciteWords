@@ -99,3 +99,10 @@
 .tc-record-row .tc-outline{flex:none;margin:0}
 .tc-hint{color:#536d88;font-size:14px;line-height:1.55}
 @media(max-width:370px){.tc-root .tc-record{flex-direction:column;align-items:start;font-size:13px}}
+
+.to-group .to-columns,.to-group .to-student{grid-template-columns:minmax(49px,.95fr) minmax(64px,1fr) minmax(69px,1.2fr) minmax(35px,.68fr);gap:5px;padding-inline:8px}
+.to-columns>span:nth-child(3){text-align:right}.to-columns>span:last-child{white-space:nowrap}
+.to-group .pool-earned{font-size:13px;color:#077567;background:none;border:0;padding:3px 0;text-align:right;font-weight:650}
+.to-group .pool-earned.empty{color:#7b8ba0}.pool-note{background:#eaf3ff;color:#245b94;border-radius:10px;font-size:12px;padding:10px 12px;margin:8px;line-height:1.6}
+.to-shot .pool-note{display:none}
+@media(max-width:365px){.to-group .to-student,.to-group .to-columns{gap:3px;padding-inline:5px}.to-group .to-name{font-size:12px}.to-group .to-result small{font-size:9px}}

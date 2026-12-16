@@ -62,3 +62,32 @@ body.weekly-page>main{min-height:0;padding-bottom:calc(66px + env(safe-area-inse
 @media(max-width:350px){.wk-root .wk-today,.wk-root .wk-hero{padding:10px}.wk-root .wk-today .wk-overdue{grid-template-columns:20px minmax(0,1fr) auto 10px;gap:4px}}
 .wk-root>.wk-inbox-entry{margin:0;padding:9px 3px;min-height:44px;border:0;border-bottom:1px solid #dce7f5;border-radius:0;background:transparent;color:#275174;font-size:13px;font-weight:500}
 .wk-root>.wk-inbox-entry:last-child{border-bottom:0}
+
+/* Consolidated weekly reviews */
+.wk-root .pr-top,.pr-extra,.pr-line,.pr-plan,.pr-sheet .wk-between{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.wk-root .pr-top{background:linear-gradient(115deg,#175fcb,#2c7be4);color:white;border:none;border-radius:17px;width:100%;margin:0 0 12px;padding:15px 17px;gap:17px;text-align:left}
+.pr-top>div:nth-child(2),.pr-info,.pr-line>span:first-of-type{flex:1}
+.pr-top strong{font-size:16px}.pr-top small,.pr-info small,.pr-line small,.pr-stats small{display:block;margin-top:3px;font-size:12px;color:#627994;font-weight:400}
+.pr-top small{color:#e1efff}.pr-top>span{font-size:24px}
+.pr-ring{border-radius:50%;width:68px;height:68px;display:grid;place-content:center;background:conic-gradient(white var(--pct),#ffffff38 0)}
+.pr-ring b{width:58px;height:58px;border-radius:50%;background:#206ad4;display:grid;place-items:center;font-size:19px}
+.pr-extra,.wk-root .pr-plan{background:white;border:1px solid #dbe6f4;border-radius:16px;margin:12px 0;padding:13px;width:100%}
+.pr-extra svg,.pr-task svg{box-sizing:content-box;width:22px;height:22px;padding:10px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linejoin:round;border-radius:12px;color:#087e77;background:#e1f6f1}
+.pr-task svg{background:#e9f3ff;color:#1764be}
+.wk-root .pr-info{display:block;text-align:left;background:none;border:none;padding:0;color:#163254;font-size:14px}
+.wk-root .pr-add{color:#077567;background:#e6f7f2;font-size:13px;border:none;padding:11px 12px;border-radius:11px;font-weight:600}
+.pr-task{margin:15px 0 4px}.pr-task .pr-line{font-size:15px;margin:0 0 12px}.pr-task .pr-line>b{color:#1668cd}
+.pr-plan small{font-size:12px;color:#627994}.pr-plan{font-size:14px;color:#163254}
+.pr-task .pr-main,.pr-sheet .pr-main{border:0;border-radius:11px;padding:12px;background:#1767d0;color:white;width:100%;font-size:15px;font-weight:600}
+.pr-sheet{width:min(96vw,405px);max-height:90dvh;overflow:auto;background:white;color:#163254;border:0;border-radius:20px;box-shadow:0 18px 60px #162b492b;padding:20px;font-size:14px}
+.pr-sheet::backdrop{background:#132c4a57}.pr-sheet .wk-between{font-size:18px}
+.pr-sheet .pr-close{padding:0;border-radius:50%;width:32px;height:32px;background:#eff4fa;border:0;color:#526a89;font-size:20px}
+.pr-stats,.pr-choices{display:flex;gap:6px;margin:14px 0}.pr-stats{background:#f0f6ff;padding:14px 0;border-radius:12px;text-align:center}
+.pr-stats>div,.pr-choices button{flex:1}.pr-stats b{font-size:21px}.pr-stats>div+div{border-left:1px solid #d2e2f7}
+.pr-sheet .pr-choices button{padding:12px 0;color:#163254;background:#f3f7fc;border:1px solid #e2ebf7;border-radius:11px;font-size:14px}
+.pr-sheet .pr-choices [aria-pressed=true]{color:#1767d0;background:#eaf4ff;border-color:#1767d0}
+.pr-sheet input{width:100%;font-size:16px;padding:11px;border:1px solid #c9daed;border-radius:11px}.pr-sheet input[hidden]{display:none}
+.pr-sheet button:disabled{opacity:.6}.pr-sheet .pr-line{background:none;text-align:left;border:none;color:#163254;padding:13px 0;font-size:14px;width:100%;border-bottom:1px solid #edf2f7}
+.pr-sheet .pr-hint,.pr-sheet .pr-note{margin:13px 0;font-size:13px;line-height:1.6;color:#536d8c}.pr-sheet .pr-note{padding:12px;border-radius:10px;color:#285c92;background:#e3f0ff}.pr-error{color:#ba3241}.pr-error:empty{display:none}.pr-goals ul,.pr-goals ol{padding-left:0}.pr-goals .wk-goal-link,.pr-goals .wk-book-line{color:#1962bc;background:white}
+@media(max-width:550px){.pr-sheet{width:100%;max-width:100%;border-radius:20px 20px 0 0;margin:auto 0 0;padding-bottom:calc(22px + env(safe-area-inset-bottom))}}
+@media(max-width:365px){.pr-extra{gap:6px;padding:10px}.pr-extra svg{padding:6px}.wk-root .pr-add{padding:10px 7px}.pr-info small{font-size:11px}.wk-root .pr-top{padding:12px;gap:11px}}

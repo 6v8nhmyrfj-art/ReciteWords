@@ -1,11 +1,12 @@
+import {poolControls} from './pool-review.mjs?v=pool-1216';
 import {shortBookTitle,bookDescription,shortInstructions} from './book-label.mjs?v=exam-pack-1213';
 const E=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n};
 const labels={vocabulary:'词汇学习',review:'巩固复习',transform:'词形转换',test:'单词测试'};
 export function weeklySummary(data){const targets=data.targets.map(t=>{const items=data.items.filter(i=>i.target===t.id),total=items.reduce((s,i)=>s+i.total,0),done=items.reduce((s,i)=>s+Math.min(i.done,i.total),0);return {...t,total,done,percent:total?Math.floor(100*done/total):100}});const ids=new Set(targets.map(t=>t.id)),current=data.items.filter(i=>ids.has(i.target));return {targets,total:current.length,done:current.filter(i=>i.done>=i.total).length,days:new Set(current.map(i=>i.date)).size,vocabulary:targets.filter(t=>t.kind==='vocabulary').reduce((s,t)=>s+t.total,0),transform:targets.filter(t=>t.kind==='transform').reduce((s,t)=>s+t.total,0)}}
-function css(){if(document.getElementById('weekly-css'))return;const l=E('link');l.id='weekly-css';l.rel='stylesheet';l.href='./weekly.css?v=compact-progress-1213';document.head.append(l)}
+function css(){if(document.getElementById('weekly-css'))return;const l=E('link');l.id='weekly-css';l.rel='stylesheet';l.href='./weekly.css?v=pool-1216';document.head.append(l)}
 export async function weeklyStudent({api,app,button,active,refresh,start}){
- css();const [week,pinData,formResponse]=await Promise.all([api('/rest/v1/rpc/rw_weekly','POST',{p_action:'list',p_payload:{}}),api('/rest/v1/rpc/rw_pinned','POST',{p_action:'list',p_payload:{}}),api('/rest/v1/rpc/rw_form_cards','POST',{p_action:'list',p:{upcoming:true,book_goals:true,progress_v2:true}})]);if(!active())return;
- const forms=formResponse.filter(f=>!f.book_goal),bookGoals=formResponse.filter(f=>f.book_goal&&!f.week_summary),weekCounts=formResponse.find(f=>f.week_summary);
+ css();const [week,pinData,formResponse]=await Promise.all([api('/rest/v1/rpc/rw_weekly','POST',{p_action:'list',p_payload:{}}),api('/rest/v1/rpc/rw_pinned','POST',{p_action:'list',p_payload:{}}),api('/rest/v1/rpc/rw_form_cards','POST',{p_action:'list',p:{upcoming:true,book_goals:true,progress_v2:true,pool_v1:true}})]);if(!active())return;
+ const forms=formResponse.filter(f=>!f.book_goal),bookGoals=formResponse.filter(f=>f.book_goal&&!f.week_summary),weekCounts=formResponse.find(f=>f.week_summary&&!f.pool_info),pool=formResponse.find(f=>f.pool_info)?.pool_info;
  const data={...week,items:[...week.items],targets:[...week.targets]};
  const weekEnd=new Date(data.week+'T00:00:00Z');weekEnd.setUTCDate(weekEnd.getUTCDate()+6);
  for(const f of forms.filter(f=>!f.upcoming)){data.items.push({...f,target:f.id});if(f.date>=data.week&&f.date<=weekEnd.toISOString().slice(0,10))data.targets.push({...f,kind:'form'})}
@@ -77,7 +78,10 @@ export async function weeklyStudent({api,app,button,active,refresh,start}){
  const bookTaskIds=new Set(currentGoals.flatMap(g=>g.tasks||[]));
  for(const t of regularGoals.filter(t=>t.kind!=='form'&&!data.items.some(i=>i.target===t.id&&bookTaskIds.has(i.id))).sort((a,b)=>a.percent-b.percent))goalLink(t,t.title,t.percent===100?'✓ 已完成':t.percent+'%',false,()=>openGoal(t));
  if(ol.children.length)hero.append(ol);else hero.append(E('p','暂无本周词书目标','wk-empty'));
- root.append(hero);
+ const required=forms.filter(f=>f.pool&&f.date>=data.week&&f.date<=weekEnd.toISOString().slice(0,10));
+ const controls=pool?.required?poolControls({api,summary:pool,forms,active,refresh,week:data.week,today:data.today,done:required.filter(isDone).length,total:required.length,otherGoals:ol}):null;
+ root.append(controls?.top||hero);
+ if(controls)root.append(controls.msg);
  // Keep future goals available, below today's work rather than above it.
  let schedule;
  if(scheduledGoals.length){schedule=E('section',null,'wk-today wk-future-goals');const books=E('ul',null,'wk-compact-goals');schedule.append(E('h2','下周词书目标'),books);for(const g of scheduledGoals)bookLine(g,books)}
@@ -94,7 +98,7 @@ export async function weeklyStudent({api,app,button,active,refresh,start}){
   if(i.kind==='form'){
    return taskRow({title:i.title,subtitle:i.cycle&&i.planned?'按个人记录准备题目':`${i.cycle?'个人周期任务':i.title.startsWith('作文默写 ·')?'中译英默写':'词形考查'} · 已完成 ${i.done}/${i.total} 题`,
     action:complete?'查看结果':i.done?'继续作答':'去完成',complete,onClick:async()=>{
-     const {studentForms}=await import('./word-form-cards.mjs?v=screen-audio-1213');
+     const {studentForms}=await import('./word-form-cards.mjs?v=pool-1216');
      await studentForms(api,i,()=>{if(active())refresh()});
     }});
   }
@@ -122,7 +126,7 @@ export async function weeklyStudent({api,app,button,active,refresh,start}){
   const title=items[0].handbook_type==='study'?'词汇学习':'巩固复习';
   const books=new Set(items.map(i=>i.book_id||i.book_level)).size;
   return taskRow({title,subtitle:books+' 本词书 · '+items.length+' 段待完成',action:items.some(i=>i.done)?'继续':'去完成',complete:false,onClick:async()=>{
-   const {studentForms}=await import('./word-form-cards.mjs?v=screen-audio-1213');
+   const {studentForms}=await import('./word-form-cards.mjs?v=pool-1216');
    if(active())await studentForms(api,items[0],()=>{if(active())refresh()},items.slice(1));
   }});
  }
@@ -130,7 +134,9 @@ export async function weeklyStudent({api,app,button,active,refresh,start}){
  todayStat.append(todayCount,E('span',' 项待完成'));todayHead.append(E('h2','今日任务'),todayStat);panel.append(todayHead);root.append(panel);
  const pinnedHost=E('div',null,'wk-pins');panel.append(pinnedHost);const {pinnedStudent}=await import('./pinned-tasks.mjs?v=path-1216');if(!active())return;await pinnedStudent({api,host:pinnedHost,active,start,drawTask,data:{...pinData,tasks:pins.filter(t=>!t.complete)},onRefresh:refresh});if(!active())return;
  const pendingGroups=todayGroups.map(group=>group.filter(i=>!isDone(i))).filter(group=>group.length);
- if(pendingGroups.length)panel.append(...pendingGroups.map(drawGroup));
+ if(pendingGroups.length)panel.append(...pendingGroups.map(group=>controls&&group[0].pool?controls.task(group[0]):drawGroup(group)));
+ if(controls)root.append(controls.extra,controls.entry);
+ else if(pool&&pins.some(t=>t.kind==='screening'&&!t.complete))panel.append(E('p','先完成筛词，确认的生词会纳入复习计划。','wk-empty'));
  // Use the task's actual pin, not its book or subject, to determine importance.
  const pastRows=groupHandbooks(data.items.filter(i=>i.date<data.today&&!isDone(i)&&!pinTargets.has(i.target))).map(group=>({date:group.map(i=>i.date).sort()[0],item:group[0],make:()=>drawGroup(group)}));
  for(const pin of pins.filter(t=>!t.complete)){
@@ -142,7 +148,7 @@ export async function weeklyStudent({api,app,button,active,refresh,start}){
   }
  }
 
- const future=data.items.filter(i=>i.date>data.today&&i.kind==='vocabulary'&&i.done<i.total&&!pinTargets.has(i.target)),advance=E('details',null,'wk-details wk-advance');advance.append(E('summary',`提前学习 · ${future.length} 项可提前`));for(const i of future)advance.append(drawTask(i));advance.append(E('p','仅学习任务可提前；复习和检查测试在安排日期当天开放，逾期可补做。','wk-empty'));root.append(advance);
+ const future=data.items.filter(i=>i.date>data.today&&i.kind==='vocabulary'&&i.done<i.total&&!pinTargets.has(i.target)),advance=E('details',null,'wk-details wk-advance');advance.append(E('summary',`提前学习 · ${future.length} 项可提前`));for(const i of future)advance.append(drawTask(i));advance.append(E('p','仅学习任务可提前；复习和检查测试在安排日期当天开放，逾期可补做。','wk-empty'));if(future.length||!controls)root.append(advance);
  if(schedule)root.append(schedule);
  const history=()=>api('/rest/v1/rpc/rw_form_cards','POST',{p_action:'list',p:{history:'completed'}});
  const oralDates=[...new Set(data.oral_dates||[])].filter(d=>d<=data.today);
