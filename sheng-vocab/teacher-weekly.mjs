@@ -68,10 +68,23 @@ export async function teacherWeekly(api,host,{signal,onCheckin}={}){
   });
   d.addEventListener('close',()=>d.remove());document.body.append(d);d.showModal();
  }
- function groupTitle(group,ms){
+ function groupTitle(group,ms,classes){
   const title=el('h3'),name=button(group,()=>classList(group,ms,false));
   const daily=button('',()=>checked?classList(group,ms,true):refreshCheckin()),number=el('b');
   daily.className='to-checkin';daily.append('今日打卡 ',number);title.append(name,daily);
+  if(classes){
+   const sheets=button('',async()=>{
+    sheets.disabled=true;
+    try{
+     const {openClassSheets}=await import('./class-sheets.mjs?v=class-sheets-1216');
+     if(title.isConnected&&!signal?.aborted)await openClassSheets(api,group,classes,signal)
+    }catch{alert('生词单加载失败，请刷新页面重试。')}
+    finally{sheets.disabled=false}
+   });
+   sheets.className='to-sheets';sheets.setAttribute('aria-label',group+' 下载生词单');
+   sheets.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>生词单';
+   title.append(sheets)
+  }
   watch(title,()=>{
    number.textContent=checked?checkinCount(ms):checked===null?'…':'点击重试';
    daily.setAttribute('aria-label',group+' '+daily.textContent);
@@ -131,7 +144,7 @@ export async function teacherWeekly(api,host,{signal,onCheckin}={}){
   if(!students.length){container.append(el('p','暂无班级学生'));return}
   const grid=el('div',null,'to-groups'),order=['七年级青云班','七年级强化班','八年级青云班','八年级强化班','九年级强化班'];
   const groups=[...new Set(students.map(s=>s.cohort))].sort((a,b)=>(order.indexOf(a)<0?99:order.indexOf(a))-(order.indexOf(b)<0?99:order.indexOf(b))||a.localeCompare(b,'zh-CN'));
-  for(const group of groups){const members=students.filter(s=>s.cohort===group).sort((a,b)=>a.name.localeCompare(b.name,'zh-CN')),card=el('section',null,'to-group');card.append(groupTitle(group,members));const labels=el('div',null,'to-columns');labels.append(el('span','学生'),el('span','重要任务'),el('span','本周必做'),el('span','加量词数'));card.append(labels);
+  for(const group of groups){const members=students.filter(s=>s.cohort===group).sort((a,b)=>a.name.localeCompare(b.name,'zh-CN')),card=el('section',null,'to-group');card.append(groupTitle(group,members,selected===null?groups:null));const labels=el('div',null,'to-columns');labels.append(el('span','学生'),el('span','重要任务'),el('span','本周必做'),el('span','加量词数'));card.append(labels);
    for(const s of members){const row=el('div',null,'to-student'),name=button(s.name,()=>detail(s));name.className='to-name';name.setAttribute('aria-label',s.name+' 周任务详情');const right=el('span',null,'to-result');right.append(el('b',s.percent===null?'未布置':s.percent+'%',s.percent===100?'to-complete':''),el('small',s.percent===null?'—':`${s.completed}/${s.tasks.length} 项`));if(s.tasks.length)right.append(el('em',s.percent===100?'已完成':'待完成 '+(s.tasks.length-s.completed),s.percent===100?'to-complete':''));const bar=el('progress');bar.max=100;bar.value=s.percent??0;bar.setAttribute('aria-label',s.name+'完成比例');right.append(bar);const extra=button(s.pool?.extra?'+'+s.pool.extra:'—',()=>detail(s));extra.className='pool-earned'+(s.pool?.extra?'':' empty');extra.setAttribute('aria-label',s.name+' 自主加量 '+(s.pool?.extra||0)+' 词');
     row.append(name,pinCell(s),right,extra);card.append(row)}
    const more=members.filter(s=>s.pool?.extra>0);

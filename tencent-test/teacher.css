@@ -108,3 +108,7 @@
 .to-group .pool-earned.empty{color:#7b8ba0}.pool-note{background:#eaf3ff;color:#245b94;border-radius:10px;font-size:12px;padding:10px 12px;margin:8px;line-height:1.6}
 .to-shot .pool-note{display:none}
 @media(max-width:365px){.to-group .to-student,.to-group .to-columns{gap:3px;padding-inline:5px}.to-group .to-name{font-size:12px}.to-group .to-result small{font-size:9px}}
+.to-group h3 .to-checkin{margin-left:auto}
+.to-group h3 .to-sheets{display:inline-flex;align-items:center;justify-content:center;flex:none;gap:3px;padding:5px 7px;background:white;border-radius:8px;color:#155db7;font-size:13px;white-space:nowrap}
+.to-group h3 .to-sheets:hover{background:#f8fbff;box-shadow:0 0 0 1px #accef7}
+@media(max-width:360px){.to-group h3 .to-sheets{font-size:12px;padding-inline:5px}.to-group h3 .to-checkin{font-size:10px}}
