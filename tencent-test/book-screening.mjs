@@ -3,9 +3,9 @@ import {speak,quiet} from './reading-audio.mjs?v=media-volume-1213';
 import {screeningPhonetic} from './screening-phonetics.mjs';
 import {shortBookTitle} from './book-label.mjs?v=exam-pack-1213';
 import {partOfSpeech} from './word-context.mjs';
-export async function bookScreening({api,book,onLearn,onClose,indices,finishLabel,assessment,nextScreen}){
+export async function bookScreening({api,book,onLearn,onClose,indices,finishLabel,assessment,nextScreen,screenCall}){
  if(!document.getElementById('book-screening-css')){const l=document.createElement('link');l.id='book-screening-css';l.rel='stylesheet';l.href='./book-screening.css?v=screen-back-1209';document.head.append(l)}
- const call=assessment?.call||((action,extra={})=>api('/rest/v1/rpc/rw_screen_book','POST',{p_action:action,p_library:book.id,...extra}));
+ const call=screenCall||assessment?.call||((action,extra={})=>api('/rest/v1/rpc/rw_screen_book','POST',{p_action:action,p_library:book.id,...extra}));
  const writing=book.category==="writing"||book.words[0]?.screen_direction==="zh-en";
  const data=await call('list'),matches=r=>book.words[r.index]?.en===r.word&&book.words[r.index]?.zh===r.meaning;
  const scope=indices??book.words.map((_,i)=>i),allowed=new Set(scope);

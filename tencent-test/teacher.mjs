@@ -62,9 +62,9 @@ export async function teacher(api,logout,enroll,accountId){
    btn('发音过关',async()=>{const {speechTrial}=await import('./speech-trial.mjs?v=media-volume-1213');await speechTrial(api)}),
    btn('学生端',()=>studentPortal(api),'to-portal'),
    btn('＋ 布置任务',()=>publish(),'to-task'),
-   btn('每周任务',async()=>{const {weeklyTeacher}=await import('./weekly.mjs?v=desk-mic-1217');await weeklyTeacher(api)},'to-task'),
+   btn('每周任务',async()=>{const {weeklyTeacher}=await import('./weekly.mjs?v=desk-1217');await weeklyTeacher(api)},'to-task'),
    btn('置顶任务',()=>pinnedTeacher(api),'to-task'),
-   btn('单词测试',async()=>{const {publishWordTest}=await import('./weekly.mjs?v=desk-mic-1217');await publishWordTest(api)},'to-task')
+   btn('单词测试',async()=>{const {publishWordTest}=await import('./weekly.mjs?v=desk-1217');await publishWordTest(api)},'to-task')
   );
   v.append(heading,tools,weeklyHost);
   overviewLife=new AbortController();
@@ -72,7 +72,7 @@ export async function teacher(api,logout,enroll,accountId){
   const weak=new Map();for(const a of data.answers){const r=weak.get(a.word)||{n:0,hits:0};r.n+=Number(a.n);r.hits+=Number(a.hits);weak.set(a.word,r)}if(weak.size){const details=E('details'),summary=E('summary','本周易错词');details.append(summary);for(const [word,r] of [...weak].filter(([,r])=>r.hits<r.n).sort((a,b)=>a[1].hits/a[1].n-b[1].hits/b[1].n).slice(0,10))details.append(E('p',word+'　答对 '+r.hits+' / '+r.n));v.append(details)}v.append(btn('刷新数据',async()=>{api.invalidate?.();await sync();open(0)}),btn('退出登录',logout));
  }
  function open(i){
-  page(i,i===3?tabs[i]:'');
+  page(i,'');
   if(!i){overview();return}
  if(i===1){showClasses();return}
  if(i===2){
@@ -80,7 +80,24 @@ export async function teacher(api,logout,enroll,accountId){
    onSaved:async()=>{await sync();return libs}});
   return
  }
- v.append(btn('置顶任务',()=>pinnedTeacher(api),'accent'),btn('单词测试',async()=>{const {publishWordTest}=await import('./weekly.mjs?v=desk-mic-1217');await publishWordTest(api)},'accent'),btn('课堂过关',async()=>{const {classroom}=await import('./classroom.mjs?v=exam-pack-1213');await classroom(api)},'accent'),btn('＋ 布置任务',()=>publish()));for(const t of tasks){const d=E('details');d.append(E('summary',t.title+' · '+(t.cohort||'全部班级')),E('p',t.word_count+' 个词'),btn('查看词汇',async()=>{const book=await api.loadBook('task',t);d.append(E('p',book.words.map(w=>w.en).join(' · ')))}));v.append(d)}}
+ const life=overviewLife=new AbortController();
+ const tools={
+  test:async()=>{const {publishWordTest}=await import('./weekly.mjs?v=desk-1217');await publishWordTest(api)},
+  forms:async()=>{const {teacherForms}=await import('./word-form-cards.mjs?v=screen-audio-1213');await teacherForms(api,groups,()=>{if(!life.signal.aborted)open(3)})},
+  classroom:async()=>{const {classroom}=await import('./classroom.mjs?v=exam-pack-1213');await classroom(api)},
+  weekly:async()=>{const {weeklyTeacher}=await import('./weekly.mjs?v=desk-1217');await weeklyTeacher(api)},
+  speech:async()=>{const {speechTrial}=await import('./speech-trial.mjs?v=media-volume-1213');await speechTrial(api)},
+  pin:()=>pinnedTeacher(api),oldPublish:()=>publish()
+ };
+ v.textContent='正在加载任务管理…';
+ import('./teacher-desk.mjs?v=desk-1217').then(({taskDesk})=>{
+  if(!life.signal.aborted)return taskDesk({host:v,api,libs,groups,oldTasks:tasks,tools,signal:life.signal})
+ }).catch(e=>{
+  if(life.signal.aborted)return;
+  notice.textContent=e.message;
+  v.replaceChildren(btn('重新加载任务管理',()=>open(3)),btn('置顶任务',tools.pin),btn('每周任务',tools.weekly),btn('单词测试',tools.test),btn('布置任务',tools.oldPublish))
+ })
+ }
  try{await sync();open(0)}catch(e){notice.textContent=e.message;v.append(btn('重新加载',()=>location.reload()),btn('退出登录',logout))}
 }
 

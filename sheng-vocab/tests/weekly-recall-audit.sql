@@ -28,7 +28,7 @@ begin
    count(*) over(partition by m.user_id) qty
   from public.rw_members m join rw_private.pool_words w0 on w0.student=m.user_id and w0.wk=w and w0.required
   where w0.personal_volume is null and ((m.role='student' and m.cohort<>'MySelf' and (not m.is_test or m.test_active)
-   and rw_private.in_class(m.user_id)) or exists(select from rw_private.recall_tasks t where t.student=m.user_id and t.wk=w))
+   and rw_private.in_class(m.user_id) and rw_private.desk_enabled(m.user_id,w,2)) or exists(select from rw_private.recall_tasks t where t.student=m.user_id and t.wk=w))
  ), expected as (
   select u,sig,case when qty<=2 then i when i<=round(qty*.30) then 1 when i<=round(qty*.60) then 2 else 3 end part from candidates
  ), actual as (

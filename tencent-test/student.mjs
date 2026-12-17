@@ -40,7 +40,7 @@ async function home(i){
  try{
   await api.flushPending?.();if(!active())return;await refresh(i);if(!active())return;
   if(!i)app.replaceChildren(...heading,button('刷新',()=>{api.invalidate?.();return home(i)},'back'));
-  if(i===0){const {weeklyStudent}=await import('./weekly.mjs?v=desk-mic-1217');if(stamp!==version)return;try{await weeklyStudent({api,app,button,active:()=>stamp===version,refresh:()=>home(0),start})}catch(e){if(stamp===version){app.replaceChildren(E('h1','班级任务'),E('p',e.message),button('重试加载',()=>home(0)))}};}
+  if(i===0){const {weeklyStudent}=await import('./weekly.mjs?v=desk-1217');if(stamp!==version)return;try{await weeklyStudent({api,app,button,active:()=>stamp===version,refresh:()=>home(0),start})}catch(e){if(stamp===version){app.replaceChildren(E('h1','班级任务'),E('p',e.message),button('重试加载',()=>home(0)))}};}
 
   if(i===0)return;
   const review=()=>{if(!due.length){const {body}=panel('待巩固词汇');body.textContent='今天的到期词已清。';return}

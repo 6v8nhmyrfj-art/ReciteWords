@@ -104,6 +104,27 @@ export async function weeklyStudent({api,app,button,active,refresh,start}){
  }
  const drawTask=(i,today=data.today)=>{
   const complete=isDone(i),early=i.date>today;
+  if(i.desk!=null){
+   const practice=(p_action,p)=>api('/rest/v1/rpc/rw_desk_practice','POST',{p_action,p:{...p,task:i.id}});
+   return taskRow({title:i.title,subtitle:(i.desk===2?'看英文，说中文 · ':'')+'已完成 '+i.done+' / '+i.total+' 条',
+    action:complete?'已完成':early?'到期开放':api.readOnly?'查看':'去完成',complete,disabled:complete||early,onClick:async()=>{
+     if(api.readOnly){const detail=popup(i.title);detail.list.append(E('p',i.date+' · 已完成 '+i.done+' / '+i.total+' 条'));return}
+     const done=()=>{if(active())refresh()};
+     const adapter=(_,method,body)=>practice(body.p_action,body.p);
+     if(i.desk===2){
+      const {taskRecall}=await import('./teacher-recall.mjs?v=desk-mic-1217');
+      if(active())await taskRecall(adapter,i,active,done)
+     }else if(i.desk===0){
+      const {bookScreening}=await import('./book-screening.mjs?v=desk-1217');
+      const state=await practice('list',{}),book=await api.loadBook('library',{id:state.library});
+      if(active())await bookScreening({api,book,indices:state.indices,onLearn:done,onClose:done,
+       screenCall:practice,finishLabel:'返回班级任务'})
+     }else{
+      const {studentForms}=await import('./word-form-cards.mjs?v=pool-1216');
+      if(active())await studentForms(adapter,i,done)
+     }
+    }});
+  }
   if(i.recall)return taskRow({title:i.title,subtitle:'看英文，说中文 · 已过关 '+i.done+' / '+i.total+' 词',
    action:complete?'已完成':early?'到期开放':api.readOnly?'查看':i.done?'继续口答':'去口答',complete,disabled:early||complete,onClick:()=>openRecall(i)});
   if(i.kind==='form'){
