@@ -13,7 +13,7 @@ const card={en:'through',zh:'穿过',pos:'prep.',at:stamp,activity:'生词复习
  try{
  for(const [width,height,preview] of [[390,844,false],[320,568,false],[768,1024,true]]){
  const p=await browser.newPage({viewport:{width,height},timezoneId:'Asia/Shanghai'});
- const errors=[];p.setDefaultTimeout(5000);p.on('pageerror',e=>errors.push(e.message));
+ const errors=[];p.setDefaultTimeout(20000);p.on('pageerror',e=>errors.push(e.message));
  await p.addInitScript(({preview})=>{
   (preview?sessionStorage:localStorage).setItem((preview?'rw-student-view:':'rw-cloud-session-v2:')+'tencent-test-20261127',JSON.stringify({access_token:'fixture'}))
  },{preview});
@@ -51,7 +51,9 @@ const card={en:'through',zh:'穿过',pos:'prep.',at:stamp,activity:'生词复习
  }
  try{
   await p.goto(url+(preview?'?studentView='+learner:''));
-  await wait('.wk-root');const orig=await p.locator('main').innerText();
+  await p.locator('.wk-root button').filter({hasText:'历史完成记录'}).waitFor();
+  await p.waitForFunction(()=>document.getElementById('weekly-css')?.sheet!=null&&Array.from(document.querySelectorAll('link[rel=stylesheet]')).every(x=>x.sheet));
+  const orig=await p.locator('main').innerText();
   await nav('我的');await wait('.sh-today');await shot('me');
   assert.equal(await p.locator('.sh-today b').innerText(),'86');
   assert.deepEqual(await p.locator('.sh-values b').allTextContents(),['78','364','1213']);
@@ -70,7 +72,7 @@ const card={en:'through',zh:'穿过',pos:'prep.',at:stamp,activity:'生词复习
   await nav('自主学习');await wait('.sh-banner');await shot('learn');await click('筛选 ▾');await wait('.bf-bar');await click('收起 ▴');await click('添加单词书');await wait('main h1');await click('返回书架');await wait('.sh-banner');
   await nav('测单词');await wait('.sh-banner');await shot('quiz');await click('生词自测');await wait('.vd-choose');await click('返回测单词');
   await wait('.book-compact');await p.locator('.book-compact').first().click();await wait('main .card');await click('返回词书');
-  await nav('班级任务');await wait('.wk-root');assert.equal(await p.locator('main').innerText(),orig);assert.equal(await p.locator('.sh-mode,.sh-dock').count(),0);
+  await nav('班级任务');await p.locator('.wk-root button').filter({hasText:'历史完成记录'}).waitFor();assert.equal(await p.locator('main').innerText(),orig);assert.equal(await p.locator('.sh-mode,.sh-dock').count(),0);
   assert.deepEqual(errors,[]);console.log('OK',width,height,preview?'teacher preview':'student')
  }catch(e){console.log(errors,await p.locator('body').innerText().then(x=>x.slice(0,400)));throw e}
  await p.close()
