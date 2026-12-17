@@ -1,5 +1,5 @@
 import {backendConfig} from './backend-config.mjs?v=media-volume-1213';
-import {startLocalSpeech} from './recall-speech.mjs?v=recall-1216';
+import {startLocalSpeech} from './recall-speech.mjs?v=desk-mic-1217';
 export async function dailyOral(api,day,onClose){
  for(const [id,href] of [['classroom-css','./classroom.css?v=oral-text-20261122'],['pronunciation-css','./pronunciation.css'],['daily-oral-css','./daily-oral.css?v=oral-fix-20261127']])if(!document.getElementById(id)){const l=document.createElement('link');l.id=id;l.rel='stylesheet';l.href=href;document.head.append(l)}
  const root=document.createElement('div');root.className='cr-root do-root';root.innerHTML='<main class="cr-main cr-test"></main>';document.body.append(root);const main=root.firstChild;let state,recorder,closed=false,busy=false,recordingBusy=false;const old=document.body.style.overflow;document.body.style.overflow='hidden';
@@ -47,6 +47,7 @@ export async function dailyOral(api,day,onClose){
   try{
    const session=await startLocalSpeech({lang:'zh-CN',signal:current.signal,modelBase,
     onStatus:t=>{if(current===controller)message.textContent=t},
+    onReady:t=>{if(current===controller){finish(t);mic.textContent="开始录音 · 说中文"}},
     onText:t=>{if(current===controller)finish('请核对文字后提交',t)},
     onError:t=>{if(current===controller)finish(t)}
    });

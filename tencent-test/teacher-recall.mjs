@@ -1,6 +1,6 @@
 import {backendConfig} from './backend-config.mjs?v=recall-1216';
 import {matchesRecall,recallPrompt} from './recall-match.mjs?v=zh-recall-1217';
-import {startLocalSpeech} from './recall-speech.mjs?v=recall-1216';
+import {startLocalSpeech} from './recall-speech.mjs?v=desk-mic-1217';
 
 // Teacher and free practice use snapshots. Only a scheduled student task writes answers.
 import {recallSource,rangeTemplate} from './recall-source.mjs?v=recall-range-1216';
@@ -23,7 +23,7 @@ ${rangeTemplate}
 </section>
 <div class="summary"><span><span id="scope">本周已练</span><b id="week"></b></span><span>答对<b class="green" id="right"></b></span><span>待巩固<b class="orange" id="wrong"></b></span></div>
 <div class="note" id="trial">教师试练 · 关闭后不保存</div></div>
-<dialog id="permission"><h2>启用本机录音</h2><p>浏览器支持时使用设备自带的离线识别。否则首次下载本地语音包，英文约 40 MB，中文约 42 MB，建议使用 Wi-Fi。</p><p>首次授权后开始录音，说完点结束。识别文字可以修改，提交后才判分。录音不上传。</p><div class="row"><button id="keyboard">用键盘</button><button class="blue" id="enable">继续</button></div></dialog>
+<dialog id="permission"><h2>启用本机录音</h2><p>浏览器支持时使用设备自带的离线识别。否则首次下载本地语音包，英文约 40 MB，中文约 42 MB，建议使用 Wi-Fi。</p><p>语音包就绪后点开始录音并允许使用麦克风，说完点结束。识别文字可以修改，提交后才判分。录音不上传。</p><div class="row"><button id="keyboard">用键盘</button><button class="blue" id="enable">继续</button></div></dialog>
 <dialog id="dialog"><div class="row"><b id="caption"></b><button id="closeDialog">关闭</button></div><div id="groups"></div><small>每组 10 词，最后一组按实际数量练习。两个方向分别记录。</small></dialog></main>
 `;
 const languages=['en-US','zh-CN'];
@@ -49,7 +49,7 @@ async function openRecall(api,teacher,assignment=null){
  host.setAttribute('role','dialog');host.setAttribute('aria-label','生词口答');
  host.setAttribute('aria-modal','true');
  const style=document.createElement('link');
- style.rel='stylesheet';style.href='./teacher-recall.css?v=recall-range-1216';
+ style.rel='stylesheet';style.href='./teacher-recall.css?v=desk-mic-1217';
  root.innerHTML=template;
  let saving=false,pending=null;
  const previous=document.activeElement,main=teacher?document.getElementById('teacher-main'):document.querySelector('main'),overflow=document.body.style.overflow;
@@ -168,10 +168,10 @@ async function openRecall(api,teacher,assignment=null){
   $('skip').disabled=field.disabled;
  }
  function cancelMic(){
-  const c=capture;capture=null;c?.abort();micUI()
+  const c=capture;capture=null;c?.abort();if(!pending)micUI()
  }
  async function record(){
-  field.blur();keyboardMode=false;$('success').hidden=true;
+  field.blur();composing=false;keyboardMode=false;$('success').hidden=true;
   const controller=new AbortController();capture=controller;
   const valid=()=>controller===capture&&!life.signal.aborted;
   const finish=(text,status)=>{
@@ -184,6 +184,7 @@ async function openRecall(api,teacher,assignment=null){
   try{
    const handle=await startLocalSpeech({lang:languages[dir],signal:controller.signal,modelBase,
     onStatus:msg=>{if(valid())$('hint').textContent=msg},
+    onReady:msg=>{if(valid()){finish('',msg);$('micText').textContent='开始录音 · 说'+label()}},
     onText:text=>finish(text,'请核对文字，可修改或重新录音'),
     onError:msg=>finish('',msg)
    });
@@ -193,6 +194,10 @@ async function openRecall(api,teacher,assignment=null){
    micUI('listening','正在听，请说'+label()+'…');
   }catch{controller.abort();finish('','无法启用本机录音，请使用键盘。')}
  }
+ // Keep the focused keyboard from collapsing and moving the tap target
+ // before click is delivered. Blur only when recording actually starts.
+ $('mic').onpointerdown=e=>{if(root.activeElement===field&&e.button===0)e.preventDefault()};
+ $('mic').onmousedown=e=>e.preventDefault();
  $('mic').onclick=()=>{
   if(saving||pending)return;
   if(capture?.handle&&$('mic').dataset.mode==='listening'){
@@ -280,7 +285,7 @@ async function openRecall(api,teacher,assignment=null){
  field.oncompositionstart=()=>composing=true;
  field.oncompositionend=()=>{composing=false;field.oninput()};
  field.oninput=()=>{
-  const s=state();if(saving||pending||s.feedback||s.at>=s.queue.length)return;
+  const s=state();if(capture||saving||pending||s.feedback||s.at>=s.queue.length)return;
   s.draft=field.value;micUI();$('success').hidden=true
  };
  field.onkeydown=e=>{

@@ -72,6 +72,9 @@ const audio=process.env.RECALL_AUDIO;
       }
     },require('fs').readFileSync(audio+'/'+lang+'.wav').toString('base64'));
     await tap('mic');await tap('enable');
+    await ui.locator('#mic[data-mode="idle"]').waitFor({timeout:45000});
+    assert.match(await q('mic').innerText(),/开始录音/);
+    await tap('mic');
     await ui.locator('#mic[data-mode="listening"]').waitFor({timeout:45000});
     await p.waitForTimeout(1400);
     if(await q('mic').getAttribute('data-mode')==='listening')await tap('mic');
@@ -134,7 +137,26 @@ const audio=process.env.RECALL_AUDIO;
   });
   await click('.sh-banner button');await q('start').waitFor();assert(await q('roster').isHidden());
   await tap('start');await focus();assert.equal(await q('word').innerText(),'protect');
-  assert(await q('cn').isHidden());assert.equal(await q('input').getAttribute('lang'),'zh-CN');await tap('leave');
+  assert(await q('cn').isHidden());assert.equal(await q('input').getAttribute('lang'),'zh-CN');
+  if(audio&&width===390){
+    await p.evaluate(()=>{
+      window.realMic=navigator.mediaDevices.getUserMedia;
+      navigator.mediaDevices.getUserMedia=async()=>{throw new DOMException('Denied','NotAllowedError')};
+    });
+    await tap('mic');await tap('enable');
+    await ui.locator('#mic[data-mode="idle"]').waitFor();
+    assert.match(await q('hint').innerText(),/权限/);
+    assert(await q('input').isEnabled());
+    await p.evaluate(()=>{navigator.mediaDevices.getUserMedia=window.realMic});
+    await tap('mic');await ui.locator('#mic[data-mode="listening"]').waitFor();
+    await p.waitForTimeout(1450);
+    if(await q('mic').getAttribute('data-mode')==='listening')await tap('mic');
+    await ui.locator('#mic[data-mode="idle"]').waitFor({timeout:8000});
+    assert.equal(await q('input').inputValue(),'保护');
+    await tap('send');assert.equal(await q('word').innerText(),'environment');
+    console.log('PASS cached student microphone, denied, retry, recognition, submit');
+  }
+  await tap('leave');
   await tap('bookTab');await q('pick').waitFor();
   if(process.env.SHOTS)await p.screenshot({path:'/tmp/rw-student-books'+width+'.png'});
   await q('hi').fill('1');await tap('start');await focus();assert.match(await q('group').innerText(),/1 \/ 1/);

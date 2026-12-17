@@ -99,7 +99,7 @@ export async function weeklyStudent({api,app,button,active,refresh,start}){
    detail.list.append(E('p',i.date+' · 看英文，说中文 · 已过关 '+i.done+' / '+i.total+' 词'),E('p','教师只读查看，可用测试学生试做。'));
    return
   }
-  const {taskRecall}=await import('./teacher-recall.mjs?v=zh-recall-1217');
+  const {taskRecall}=await import('./teacher-recall.mjs?v=desk-mic-1217');
   if(active())await taskRecall(api,i,active,()=>{if(active())refresh()});
  }
  const drawTask=(i,today=data.today)=>{
@@ -167,7 +167,7 @@ export async function weeklyStudent({api,app,button,active,refresh,start}){
  if(!active())return;
  let oralPendingToday=0;
  for(const date of oralDates.filter(d=>!completedOral.some(t=>t.date===d))){
-  const make=()=>taskRow({title:'口头抽查',subtitle:'看英文，说中文',action:'去完成',complete:false,onClick:async()=>{const {dailyOral}=await import('./daily-oral.mjs?v=zh-recall-1217');await dailyOral(api,date,()=>{if(active())refresh()})}});
+  const make=()=>taskRow({title:'口头抽查',subtitle:'看英文，说中文',action:'去完成',complete:false,onClick:async()=>{const {dailyOral}=await import('./daily-oral.mjs?v=desk-mic-1217');await dailyOral(api,date,()=>{if(active())refresh()})}});
   if(date===data.today){panel.append(make());oralPendingToday++}else pastRows.push({date,make});
  }
  function entry(text,fn,cls=''){return button(text,fn,'wk-inbox-entry '+cls)}
