@@ -1,4 +1,3 @@
-export function mountAccountSecurity({api,onSetup,onForgot,onBack}){
  const E=(tag,text)=>{const n=document.createElement(tag);if(text)n.textContent=text;return n};
  const field=(parent,label,name,type='text')=>{const l=E('label',label),i=E('input');i.name=name;i.type=type;i.required=true;l.append(i);parent.append(l);return i};
  const birthday=parent=>{const box=E('fieldset'),legend=E('legend','你的生日是多少？'),row=E('div');row.className='birthday-row';box.append(legend,row);parent.append(box);
@@ -10,11 +9,16 @@ export function mountAccountSecurity({api,onSetup,onForgot,onBack}){
  };
  const password=parent=>{const p=field(parent,'新密码（至少6位字母或数字）','password','password'),c=field(parent,'确认新密码','confirm','password');for(const n of [p,c]){n.minLength=6;n.maxLength=72;n.pattern='[A-Za-z0-9]{6,72}';n.autocomplete='new-password'}return ()=>{if(p.value!==c.value)throw Error('两次输入的密码不一致');if(p.value==='12345678')throw Error('请设置自己的密码，不要使用初始密码12345678');return p.value}};
  const submit=(f,label,fn)=>{const b=E('button',label),msg=E('p');msg.setAttribute('role','status');f.append(msg,b);f.onsubmit=async e=>{e.preventDefault();if(!f.reportValidity())return;b.disabled=true;msg.textContent='正在保存…';try{await fn();msg.textContent=''}catch(e){msg.textContent=e.message}finally{b.disabled=false}};return msg};
- const setup=document.getElementById('change');setup.replaceChildren(E('h2','设置密码和密保'),E('p','忘记密码时，自设问题和生日都答对才能重置。'));
- const current=field(setup,'当前密码（首次登录填写初始密码）','current_password','password');current.autocomplete='current-password';
+export function securityFields(setup,api,onSetup,editing=false){
+ const current=field(setup,editing?'当前密码':'当前密码（首次登录填写初始密码）','current_password','password');current.autocomplete='current-password';
  const newPassword=password(setup),question=field(setup,'自设密保问题','question');question.placeholder='例如：我最喜欢的一本书叫什么？';question.minLength=2;question.maxLength=100;
  const answer=field(setup,'密保答案','answer');answer.maxLength=100;answer.autocomplete='off';const birth=birthday(setup);
- submit(setup,'保存并进入班级',async()=>{const pw=newPassword(),r=await api('setup',{current_password:current.value,password:pw,question:question.value,answer:answer.value,birthday:birth()});if(!r.ok)throw Error(r.message);setup.reset();await onSetup(pw)});
+ submit(setup,editing?'保存并重新登录':'保存并进入班级',async()=>{const pw=newPassword(),r=await api('setup',{current_password:current.value,password:pw,question:question.value,answer:answer.value,birthday:birth()});if(!r.ok)throw Error(r.message);setup.reset();await onSetup(pw)});
+ return current
+}
+export function mountAccountSecurity({api,onSetup,onForgot,onBack}){
+ const setup=document.getElementById('change');setup.replaceChildren(E('h2','设置密码和密保'),E('p','忘记密码时，自设问题和生日都答对才能重置。'));
+ const current=securityFields(setup,api,onSetup);
  const switcher=E('button','换个账号');switcher.type='button';switcher.onclick=onBack;setup.append(switcher);
  const login=document.getElementById('login'),forgot=E('button','忘记密码');forgot.type='button';forgot.id='forgot-password';login.append(forgot);
  const recovery=E('form');recovery.id='recover';recovery.hidden=true;setup.after(recovery);

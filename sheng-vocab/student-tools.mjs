@@ -1,8 +1,12 @@
-import {classProgress} from './class-progress.mjs?v=class-modes-20261129';
-
-import {audible,quiet,speak} from './reading-audio.mjs?v=media-volume-1213';
-import {contexts,example,choices,norm,partOfSpeech} from './word-context.mjs?v=books-periods-20261106';
-
+import {screen,icon,bioMarkup,line,menu,panel,pages,wordList,readProfile,recordsPanel} from './student-mobile.mjs?v=profile-1217';
+import {audible} from './reading-audio.mjs?v=media-volume-1213';
+import {partOfSpeech} from './word-context.mjs?v=books-periods-20261106';
+import {securityFields} from './account-security.mjs?v=profile-1217';
+const day=value=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai'}).format(value?new Date(value):new Date());
+function shortDate(value){const [,m,d]=day(value).split('-');return Number(m)+' 月 '+Number(d)+' 日'}
+function monday(){
+ const date=new Date(day()+'T00:00:00Z');date.setUTCDate(date.getUTCDate()-(date.getUTCDay()+6)%7);return date.toISOString().slice(0,10)
+}
 function corrections(rows,E){
  const box=E('div'),missed=rows.filter(a=>!a.correct);
  box.append(E('p',missed.length?'需复习':'本轮词汇全对'));
@@ -10,77 +14,132 @@ function corrections(rows,E){
  return box
 }
 function score(rows){return [...new Set(rows.map(x=>x.type))].map(type=>{const a=rows.filter(x=>x.type===type);return type+' '+a.filter(x=>x.correct).length+' / '+a.length}).join('　·　')}
-export async function profile({app,E,button,row,api,me,member,summary,tasks,due,logout,active,review}){
- const who=encodeURIComponent(me.id);
- const [trend,recent,bookTests,groupTests]=await Promise.all([
-  api('/rest/v1/rpc/rw_passed_periods','POST',{}),
-  api('/rest/v1/rw_answers?student=eq.'+who+'&select=word,correct,at&order=at.desc&limit=30'),
-  api('/rest/v1/rw_book_tests?select=title,answers,sentence,at&order=at.desc&limit=30'),
-  api('/rest/v1/rw_group_tests?select=title,answers,correct,at&order=at.desc&limit=30')
- ]);
- const tests=[...bookTests,...groupTests.map(t=>({...t,title:t.title+' · '+t.answers.length+'题组测',answers:t.answers.map(a=>({...a,type:'填空'})),sentence:{response:'',reference:'正确率 '+Math.round(100*t.correct/t.answers.length)+'% · '+(t.correct/t.answers.length>=0.9?'已通过':'待重测')}}))];
- if(!active())return;
- const hero=E('section',null,'hero'),history=E('section');
- function chart(period){
-  const labels={day:'今日打卡',week:'本周',month:'本月',year:'本年'},data=trend[period],values=data.points;
-  hero.replaceChildren(E('small',member.display_name+' · '+(summary.cohort||'学习档案')),E('h2',(period==='day'?'今日打卡':labels[period]+'打卡')+' '+data.total+' 词'));
-  const controls=E('div');controls.style.cssText='display:flex;gap:6px;margin:10px 0;flex-wrap:wrap';
-  for(const [key,label] of Object.entries(labels)){
-   const toggle=button(label,()=>chart(key));toggle.setAttribute('aria-pressed',String(key===period));
-   toggle.style.cssText='padding:7px 9px;border-radius:8px;border:1px solid #85a9d5;background:'+(key===period?'white':'#17457f')+';color:'+(key===period?'#174e90':'white')+';font-weight:'+(key===period?'700':'400');
-   controls.append(toggle)
-  }
-  hero.append(controls,E('small','含学习、复习、筛词 · 同词每天计 1 次'));
-  const viewport=E('div');viewport.tabIndex=0;viewport.setAttribute('role','region');viewport.setAttribute('aria-label',labels[period]+'打卡词汇折线图');
-  viewport.style.cssText='width:100%;overflow-x:auto;overscroll-behavior-x:contain;margin:10px 0';
-  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
-  const peak=Math.max(1,...values.map(v=>Number(v.total)||0)),spacing=Math.max(period==='year'?22:32,String(peak).length*7+10);
-  const width=Math.max(300,values.length*spacing+24),left=20,right=width-20,top=30,bottom=137;
-  svg.setAttribute('viewBox','0 0 '+width+' 179');svg.style.cssText='display:block;width:100%;min-width:'+width+'px;height:179px;margin:0';
-  function shape(tag,attrs,text){
-   const n=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));
-   if(text!==undefined)n.textContent=text;svg.append(n);return n
-  }
-  shape('line',{x1:left,y1:bottom,x2:right,y2:bottom,stroke:'#8bb5e4','stroke-width':1});
-  const dots=values.map((v,i)=>({v,x:left+(right-left)*i/Math.max(1,values.length-1),y:bottom-(Number(v.total)||0)/peak*(bottom-top)}));
-  const actual=dots.filter(d=>d.v.total!==null);
-  if(actual.length)shape('polyline',{points:actual.map(d=>d.x+','+d.y).join(' '),fill:'none',stroke:'#b8e1ff','stroke-width':2.5,'stroke-linejoin':'round'});
-  for(const {v,x,y} of dots){
-   const label=period==='day'?Number(v.day.slice(11,13))+'时':period==='year'?Number(v.day.slice(5,7))+'月':period==='week'?['一','二','三','四','五','六','日'][dots.findIndex(d=>d.v===v)]:String(Number(v.day.slice(8,10)));
-   shape('text',{x,y:163,'text-anchor':'middle',fill:'#d6eaff','font-size':11},label);
-   if(v.total===null){shape('text',{x,y:bottom-10,'text-anchor':'middle',fill:'#9db6d3','font-size':12},'—');continue}
-   shape('circle',{cx:x,cy:y,r:3.5,fill:'#fff',stroke:'#b8e1ff','stroke-width':1.5});
-   shape('text',{x,y:y-10,'text-anchor':'middle',fill:'#fff','font-size':12,'font-weight':600},v.total);
-  }
-  viewport.append(svg);hero.append(viewport,E('small',data.start+' 至 '+data.end),E('br'),
-   E('small',(period==='day'?'按小时':period==='year'?'按月':'按天')+'统计打卡词汇（含短语）；未到时间显示 —。可左右滑动查看。'))
- }
- function records(filter,page=0){
-  const items=[...recent.map(a=>({at:a.at,type:'背词',word:a.word,label:a.word+' · '+(a.correct?'答对':'待巩固')})),...tests.map(x=>({at:x.at,type:'测评',label:x.title+' · '+score(x.answers),test:x}))].filter(x=>!filter||x.type===filter).sort((a,b)=>b.at.localeCompare(a.at));
-  const pages=Math.max(1,Math.ceil(items.length/10));
-  page=Math.max(0,Math.min(page,pages-1));
-  const controls=E('div'),previous=button('上一页',()=>records(filter,page-1)),next=button('下一页',()=>records(filter,page+1));
-  previous.disabled=page===0;next.disabled=page===pages-1;
-  controls.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px';
-  const pageLabel=E('small','第 '+(page+1)+' / '+pages+' 页');pageLabel.setAttribute('aria-live','polite');
-  controls.append(previous,pageLabel,next);
-  const viewport=E('div');viewport.setAttribute('aria-label','最近学习记录');viewport.setAttribute('role','region');viewport.tabIndex=0;
-  viewport.style.cssText='max-height:min(430px,52dvh);overflow-y:auto;overscroll-behavior:contain;padding:0 4px';
-  history.replaceChildren(controls,E('h2','最近学习'),...['全部','背词','测评'].map((s,i)=>button(s,()=>records(i?s:''))),viewport);
-  for(const item of items.slice(page*10,(page+1)*10)){const d=E('details'),label=E('summary',new Date(item.at).toLocaleDateString('zh-CN')+'　'+item.label);if(item.test){d.append(label,corrections(item.test.answers,E));if(item.test.sentence?.kind!=='mastery')d.append(E('small','你的译文'),item.test.sentence.response?audible(item.test.sentence.response):E('p','已跳过'),audible(item.test.sentence.reference));viewport.append(d)}else{const line=E('p',new Date(item.at).toLocaleDateString('zh-CN')+' · '+item.label.slice(item.word.length+3));line.append(audible(item.word));viewport.append(line)}}
-  if(!items.length)viewport.append(E('p','还没有这类记录'))
- }
- chart('day');records('');
- const done=E('section'),list=E('div');done.append(E('h2','已完成任务'),list);
- let completedOffset=0;
- const more=button('查看打卡记录',async()=>{
-  const completed=await api('/rest/v1/rpc/rw_completed_tasks','POST',{p_limit:30,p_offset:completedOffset});if(!active())return;
-  if(!completedOffset)list.replaceChildren();for(const task of completed)list.append(E('p',task.learned_on+'　'+task.title));
-  completedOffset+=completed.length;more.textContent='查看更多';
-  if(completed.length===30)list.append(more);else more.remove();
-  if(!completedOffset)list.append(E('p','暂无已完成的班级任务'));
- });list.append(more);
- const classroomRecords=E('div');classProgress(api,classroomRecords,me.id);
- app.append(hero,classroomRecords,history,done,row('到期复习',due.length+' 词',review),button('退出登录',()=>{if(confirm('确认退出当前账号？学习记录已保存在云端。'))logout()}))
-}
 
+export async function profile({app,E,button,api,member,due,logout,active,review,classRecords,books}){
+ const completed=()=>api('/rest/v1/rpc/rw_form_cards','POST',{p_action:'list',p:{history:'completed'}});
+ const s=await readProfile(api,'summary');if(!active())return;
+ const main=screen(app);main.innerHTML=bioMarkup;
+ const get=key=>main.querySelector('.sh-'+key);
+ get('name').textContent=member.display_name;get('class').textContent=member.cohort||'学习档案';
+ get('today b').textContent=s.today;
+ get('today').onclick=()=>wordList(api,'today','今日已过关');
+ main.querySelectorAll('.sh-streak b').forEach((n,i)=>n.textContent=i?s.days:s.streak);
+ const metrics=E('div',null,'sh-paper sh-metrics'),head=E('div',null,'sh-between'),values=E('div',null,'sh-values');
+ head.append(E('h2','生词积累'),E('small','仅计首次掌握的生词'));
+ for(const [key,label] of [['week','本周积累'],['month','本月积累'],['year','本年积累']]){
+  const b=button('',()=>wordList(api,key,label),''),txt=E('small',label);
+  txt.insertAdjacentHTML('beforeend',icon('right',12));b.append(E('b',s[key]),txt);values.append(b)
+ }
+ metrics.append(head,values);
+ const done=line(button,'list','已完成任务','',showCompleted,'violet');
+ let rows;
+ const week=monday();
+ function update(data){
+  rows=[...new Map(data.map(t=>[t.id||[t.kind,t.date,t.title].join(':'),t])).values()].sort((a,b)=>b.date.localeCompare(a.date));
+  done.querySelector('small').textContent='本周 '+rows.filter(t=>t.date>=week&&t.date<=day()).length+' 项';
+  return rows
+ }
+ const pending=completed().then(update).catch(()=>null);
+ const leave=button(api.readOnly?'返回教师端':'退出登录',()=>{
+  if(api.readOnly)return logout();
+  const {body,d}=panel('退出登录');
+  body.append(E('p','确认退出当前账号？'),button('取消',()=>d.close()),button('确认退出',async()=>{
+   try{await api.flushPending?.();d.close();logout()}catch{body.querySelector('p').textContent='有待保存的作答，请联网后再试。'}
+  },'primary'))
+ },'sh-logout');leave.insertAdjacentHTML('afterbegin',icon('exit',16));
+ main.append(metrics,
+  menu(line(button,'book','我的生词本',s.unknown+' 词',()=>wordList(api,'unknown','我的生词本')),
+   line(button,'errors','我的错词本',s.wrong+' 词',()=>wordList(api,'wrong','我的错词本'),'red'),
+   line(button,'repeat','待巩固词汇',due.length+' 词',review,'gold')),
+  menu(line(button,'target','课堂过关记录',s.lastClass?'上次 '+shortDate(s.lastClass):'',classRecords,'green'),
+   line(button,'clock','最近学习',s.recent?(s.recent===day()?'今天':shortDate(s.recent)):'',recent),done),
+  menu(line(button,'download','下载学习资料','',materials),line(button,'shield','账号与安全','',security,'slate')),leave);
+ function showCompleted(){
+  return recordsPanel('已完成任务',async(body,d)=>{
+   const items=rows||await pending||update(await completed());if(!d.open)return;
+   const controls=E('div'),list=E('div'),legacy=E('div');
+   body.replaceChildren(controls,list,legacy);
+   function draw(onlyWeek){
+    controls.replaceChildren(...['本周','全部'].map((name,i)=>{
+     const b=button(name,()=>draw(!i));b.setAttribute('aria-pressed',String(!i===onlyWeek));return b
+    }));
+    list.replaceChildren();
+    pages(list,items.filter(t=>!onlyWeek||(t.date>=week&&t.date<=day())),t=>{
+     const row=E('div',null,'sh-pair');row.append(E('span',t.title||(t.kind==='oral'?'生词口答':'班级任务')),E('small',t.date));return row
+    },'暂无已完成的任务');
+    legacy.hidden=onlyWeek
+   }
+   draw(true);
+   legacy.append(button('早期打卡记录',()=>recordsPanel('早期打卡记录',async(list,d)=>{
+    list.replaceChildren();let offset=0;
+    const more=button('查看更多',load);
+    async function load(){
+     const data=await api('/rest/v1/rpc/rw_completed_tasks','POST',{p_limit:30,p_offset:offset});if(!d.open)return;
+     more.remove();for(const task of data)list.append(E('p',task.learned_on+'　'+task.title));
+     offset+=data.length;if(data.length===30)list.append(more);
+     if(!offset)list.append(E('p','暂无早期记录'))
+    }
+    await load()
+   })))
+  })
+ }
+ function recent(){
+  return recordsPanel('最近学习',async(body,d)=>{
+   const [answers,bookTests,groupTests]=await Promise.all([
+    readProfile(api,'recent'),
+    api('/rest/v1/rw_book_tests?select=title,answers,sentence,at&order=at.desc&limit=30'),
+    api('/rest/v1/rw_group_tests?select=title,answers,correct,at&order=at.desc&limit=30')
+   ]);if(!d.open)return;
+ const tests=[...bookTests,...groupTests.map(t=>({...t,title:t.title+' · '+t.answers.length+'题组测',answers:t.answers.map(a=>({...a,type:'填空'})),sentence:{response:'',reference:'正确率 '+Math.round(100*t.correct/t.answers.length)+'% · '+(t.correct/t.answers.length>=0.9?'已通过':'待重测')}}))];
+
+   const controls=E('div'),list=E('div');body.replaceChildren(controls,list);
+   const all=[...answers.map(a=>({...a,category:'背词'})),...tests.map(t=>({...t,category:'测评'}))].sort((a,b)=>Date.parse(b.at)-Date.parse(a.at));
+   function draw(filter){
+    controls.replaceChildren(...['全部','背词','测评'].map(name=>{
+     const b=button(name,()=>draw(name));b.setAttribute('aria-pressed',String(filter===name));return b
+    }));
+    list.replaceChildren();
+    pages(list,all.filter(x=>filter==='全部'||x.category===filter),x=>{
+     if(x.category==='背词'){
+      const row=E('div',null,'sh-pair'),left=E('div');
+      left.append(audible(x.en,'word'),E('small',shortDate(x.at)+' · '+x.activity));
+      row.append(left,E('small',x.ok?'答对':'待巩固'));return row
+     }
+     const item=E('details');item.append(E('summary',shortDate(x.at)+'　'+x.title+' · '+score(x.answers)),corrections(x.answers,E));
+     if(x.sentence?.kind!=='mastery'&&x.sentence?.reference)item.append(E('p',x.sentence.response||''),E('p',x.sentence.reference));
+     return item
+    })
+   }
+   draw('全部')
+  })
+ }
+ function materials(){
+  const {body,d}=panel('下载学习资料'),status=E('p');status.setAttribute('role','status');
+  for(const [key,label] of [['weekly','本周生词表'],['unknown','全部生词表'],['wrong','个人错词表']]){
+   body.append(button(label+' · Word',async()=>{
+    status.textContent='正在准备…';
+    try{
+     const [words,{saveSheet},{screeningPhonetic}]=await Promise.all([readProfile(api,key),import('./screening-word.mjs'),import('./screening-phonetics.mjs')]);
+     if(!d.open)return;
+     if(!words.length){status.textContent='暂无可下载的词汇';return}
+     await saveSheet(member.display_name,label,words.map((w,i)=>({...w,n:i+1,phonetic:screeningPhonetic(w)})));
+     status.textContent='已生成 '+words.length+' 词的 Word 文档'
+    }catch(e){status.textContent=e.message}
+   },'sh-full'))
+  }
+  body.append(button('前往词书打印整本',()=>{d.close();return books()},'sh-full'),status)
+ }
+ function security(){
+  const {body,d}=panel('账号与安全');
+  body.append(E('strong',member.display_name),E('p',member.cohort||''));
+  if(api.readOnly||member.is_test){body.append(E('p','预览或测试账号不支持在这里修改密码。'));return}
+  body.append(E('p','登录密码和密保已设置'),button('修改密码和密保',()=>{
+   const form=E('form');body.replaceChildren(form);
+   const current=securityFields(form,async(action,payload)=>{
+    await api.flushPending?.();
+    return api('/rest/v1/rpc/rw_student_security','POST',{p_action:action,p_payload:payload})
+   },()=>{d.close();alert('密码和密保已更新，请用新密码登录。');logout()},true);
+   current.focus()
+  },'primary'))
+ }
+}

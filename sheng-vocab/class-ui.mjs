@@ -1,6 +1,6 @@
 import {configureSpeechMedia} from './media-playback.mjs?v=media-volume-1213';
-import {mountAccountSecurity} from './account-security.mjs?v=recovery-20261127';
-import {createDataClient} from './data-client.mjs?v=recall-range-1216';
+import {mountAccountSecurity} from './account-security.mjs?v=profile-1217';
+import {createDataClient} from './data-client.mjs?v=profile-1217';
 import {backendConfig} from './backend-config.mjs?v=media-volume-1213';
 import {createClassClient,loginIdentity} from './class-api.mjs?v=weekly-recall-1216';
 const el=id=>document.getElementById(id);
@@ -28,7 +28,7 @@ const raw=createClassClient(async (url,{method,headers,body})=>{
  finally{clearTimeout(timer)}
 },()=>token);
 async function api(path,method,body){
- if(realView&&method==='POST'&&path==='/rest/v1/rpc/rw_recall_source')
+ if(realView&&method==='POST'&&['/rest/v1/rpc/rw_recall_source','/rest/v1/rpc/rw_learning_profile'].includes(path))
   return raw(path,'POST',{...body,p_student:viewStudent});
  if(realView){const url=new URL(path,'https://local.invalid');const verb=method||'GET',name=url.pathname.split('/').pop();const reads={rw_form_cards:['list','open'],rw_weekly:['list'],rw_pinned:['list','items'],rw_classroom:['catalog','detail','resume'],rw_screen_book:['list'],rw_self_vocab:['list']};const simple=['rw_student_summary','rw_passed_periods','rw_mastery_books','rw_library_catalog','rw_task_catalog','rw_completed_tasks','rw_class_progress'];if(verb!=='GET'&&!(verb==='POST'&&url.pathname.startsWith('/rest/v1/rpc/')&&(simple.includes(name)||reads[name]?.includes(body?.p_action))))throw Error('当前为只读查看，请使用测试学生试做任务。');return raw('/rest/v1/rpc/rw_student_view','POST',{p_student:viewStudent,p_path:url.pathname,p_method:method||'GET',p_query:Object.fromEntries(url.searchParams),p_body:body||{}})}
  if(!path.startsWith('/auth/v1/token') && saved.refresh_token && saved.expires_at*1000<Date.now()+60000){
@@ -53,7 +53,7 @@ async function loadRoom(){
  dataClient=createDataClient(api,realView?me.id+':teacher-view':me.id,{storage:realView?sessionStorage:localStorage});
  dataClient.readOnly=realView;
  if(member.role==='teacher'){const {teacher}=await import('./teacher.mjs?v=weekly-recall-1216');const signout=el('logout');await teacher(dataClient,()=>signout.click(),el('enroll'),me.id);const portal=new URLSearchParams(location.search).get('portal');if(['test','real'].includes(portal)){const {studentPortal}=await import('./test-students.mjs?v=media-volume-1213');await studentPortal(dataClient,portal)}return}
- const {student}=await import('./student.mjs?v=weekly-recall-1216');const signout=el('logout');await student(dataClient,me,member,basic,()=>signout.click());
+ const {student}=await import('./student.mjs?v=profile-1217');const signout=el('logout');await student(dataClient,me,member,basic,()=>signout.click());
  if(previewMode){const banner=document.createElement('div');banner.style.cssText='position:sticky;top:0;z-index:50;padding:8px 12px;background:#dceeff;color:#174e83;font-size:13px;display:flex;align-items:center;justify-content:space-between;gap:8px';const text=document.createElement('span');text.textContent=(realView?'学生端查看（只读） · ':'测试预览 · ')+member.cohort+' · '+member.display_name;const back=document.createElement('button');back.textContent='返回教师端';back.onclick=()=>signout.click();banner.append(text,back);document.body.prepend(banner)}
 }
 el('login').onsubmit=guard(async e=>{token='';const data=Object.fromEntries(new FormData(e.target));data.email=loginIdentity(data.email);const session=await api('/auth/v1/token?grant_type=password','POST',data);remember(session);loginPassword=data.password;e.target.reset();await loadRoom()});

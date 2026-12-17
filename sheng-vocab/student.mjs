@@ -1,21 +1,20 @@
+import {icon,brandMarkup,panel} from './student-mobile.mjs?v=profile-1217';
 import {screeningPhonetic} from './screening-phonetics.mjs';
 import {prepareFeedbackSound as prepareChime,correctChime} from './media-playback.mjs?v=media-volume-1213';
 import {shortBookTitle} from './book-label.mjs?v=exam-pack-1213';
 import {speak,audible,quiet} from './reading-audio.mjs?v=media-volume-1213';
 import {example,choices,norm,partOfSpeech} from './word-context.mjs?v=books-periods-20261106';
 export async function student(api,me,member,basic,logout){
-const link=document.createElement('link');link.rel='stylesheet';link.href='./student.css?v=focus-batches-20261106';document.head.append(link);
+const link=document.createElement('link');link.rel='stylesheet';link.href='./student.css?v=focus-batches-20261106';document.head.append(link);const mobile=link.cloneNode();mobile.href='./student-mobile.css?v=profile-1217';document.head.append(mobile);
 const E=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
 const header=E('header'),app=E('main'),nav=E('nav'),msg=E('p');msg.setAttribute('role','status');const logo=E('img');logo.src='./assets/brand/logo-s-blue.svg';logo.alt='S 品牌标志';logo.width=36;logo.height=29;header.append(logo,E('strong','盛老师词汇训练'),E('small',member.display_name));document.body.replaceChildren(header,msg,app,nav);
-let known=[],tasks=[],progress=[],due=[],summary={},tab=0,version=0,loadedDay='';
+let known=[],tasks=[],progress=[],due=[],tab=0,version=0,loadedDay='';
 const tabs=['班级任务','自主学习','测单词','我的'];
 function button(text,fn,cls='soft'){const b=E('button',text,cls);b.onclick=async()=>{b.disabled=true;msg.textContent='';try{await fn()}catch(e){msg.textContent=e.message}finally{b.disabled=false}};return b}
 function row(name,detail,fn){const b=button('',fn,'row'),s=E('span');s.append(E('strong',name),E('small',detail));b.append(E('em','Aa'),s,E('b','›'));return b}
 const day=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai'}).format(new Date());
 async function refresh(i=tab){
  loadedDay=day();const jobs=[];
- if(i===3){jobs.push(api('/rest/v1/rpc/rw_task_catalog','POST',{}).then(x=>tasks=x.filter(t=>t.word_count>0)),api('/rest/v1/rpc/rw_student_summary','POST',{}).then(x=>summary=x))}
- 
  if(i===1||i===3)jobs.push(api('/rest/v1/rw_review_cards?select=word,meaning,due_at&student=eq.'+me.id+'&due_at=lte.now&order=due_at.asc&limit=1000').then(x=>due=x));
  if(i===1)jobs.push(refreshKnown());
  await Promise.all(jobs)
@@ -23,12 +22,50 @@ async function refresh(i=tab){
 async function refreshKnown(){known=await api('/rest/v1/rw_known_checks?select=word,meaning,due_at,state&student=eq.'+me.id+'&order=due_at.asc&limit=1000')}
 const countWords=t=>t.word_count??t.words?.length??0;
 const pending=t=>Array.from({length:countWords(t)},(_,i)=>i).filter(i=>!progress.some(r=>r.task_id===t.id&&r.word_index===i));
-async function home(i){document.body.classList.remove('study-focus','weekly-page');quiet();const stamp=++version;tab=i;app.replaceChildren(E('h1',tabs[i]),E('p','加载中…'));nav.replaceChildren(...tabs.map((label,k)=>{const b=button('',()=>home(k),k===i?'on':'');b.append(E('span',['⌂','▤','✎','○'][k]),E('small',label));return b}));try{await api.flushPending?.();await refresh(i)}catch(e){if(stamp===version){app.replaceChildren(E('h1',tabs[i]),E('p',e.message),button('重试加载 / 保存',()=>home(i),'primary'),button('退出登录',logout));msg.textContent=''}return}if(stamp!==version)return;app.replaceChildren(E('h1',tabs[i]),button('刷新',()=>{api.invalidate?.();return home(i)},'back'));
-if(i===0){const {weeklyStudent}=await import('./weekly.mjs?v=weekly-recall-1216');if(stamp!==version)return;try{await weeklyStudent({api,app,button,active:()=>stamp===version,refresh:()=>home(0),start})}catch(e){if(stamp===version){app.replaceChildren(E('h1','班级任务'),E('p',e.message),button('重试加载',()=>home(0)))}};}
-if(i===1){const n=known.filter(x=>x.state!=='relearn'&&Date.parse(x.due_at)<=Date.now()).length;if(n)app.append(row('熟词抽查',n+' 个已斩词到期',()=>start({title:'熟词抽查',words:[]},'check')));app.append(row('到期复习',due.length?due.length+' 词待巩固':'今天的到期词已清',()=>due.length?start({title:'到期复习',words:due.slice(0,20).map(r=>({en:r.word,zh:r.meaning}))},'review'):home(i)))}
-if(i===1){const {shelf}=await import('./student-shelf.mjs?v=recall-range-1216');if(stamp!==version)return;await shelf({api,app,E,button,row,active:()=>stamp===version,start,basic,due,preferredGrade:member.cohort?.match(/[七八九]年级/)?.[0],review:()=>start({title:'到期复习',words:due.slice(0,20).map(r=>({en:r.word,zh:r.meaning}))},'review')});}
-if(i===2){const {masteryBooks}=await import('./mastery.mjs?v=exam-pack-1213');if(stamp!==version)return;await masteryBooks({api,app,E,button,active:()=>stamp===version,preferredGrade:member.cohort?.match(/[七八九]年级/)?.[0],start:t=>start({...t,words:[]},'quiz')});if(stamp===version)app.prepend(row('课堂过关','复习 / 词汇学习 / 单词变形',async()=>{const {classroom}=await import('./classroom.mjs?v=exam-pack-1213');await classroom(api)}));}
-if(i===3){const {profile}=await import('./student-tools.mjs?v=media-volume-1213');if(stamp!==version)return;await profile({app,E,button,row,api,me,member,summary,tasks,due,logout,active:()=>stamp===version,review:()=>home(1)});}}
+async function home(i){
+ document.body.classList.remove('study-focus','weekly-page');quiet();const stamp=++version;tab=i;
+ const active=()=>stamp===version;
+ document.body.classList.toggle('sh-mode',i!==0);
+ header.className=i?'sh-phone':'';nav.className=i?'sh-dock':'';
+ if(i)header.innerHTML='<div class="sh-logo">'+brandMarkup+'</div>';
+ else header.replaceChildren(logo,E('strong','盛老师词汇训练'),E('small',member.display_name));
+ nav.replaceChildren(...tabs.map((label,k)=>{
+  const b=button('',()=>home(k),k===i?'on':'');
+  if(i){b.innerHTML=icon(['home','open','write','me'][k],22);b.append(label);if(k===i)b.setAttribute('aria-current','page')}
+  else b.append(E('span',['⌂','▤','✎','○'][k]),E('small',label));
+  return b
+ }));
+ const heading=i?[]:[E('h1',tabs[i])];
+ app.replaceChildren(...heading,E('p','加载中…'));window.scrollTo(0,0);
+ try{
+  await api.flushPending?.();if(!active())return;await refresh(i);if(!active())return;
+  if(!i)app.replaceChildren(...heading,button('刷新',()=>{api.invalidate?.();return home(i)},'back'));
+  if(i===0){const {weeklyStudent}=await import('./weekly.mjs?v=weekly-recall-1216');if(stamp!==version)return;try{await weeklyStudent({api,app,button,active:()=>stamp===version,refresh:()=>home(0),start})}catch(e){if(stamp===version){app.replaceChildren(E('h1','班级任务'),E('p',e.message),button('重试加载',()=>home(0)))}};}
+
+  if(i===0)return;
+  const review=()=>{if(!due.length){const {body}=panel('待巩固词汇');body.textContent='今天的到期词已清。';return}
+   return start({title:'到期复习',words:due.slice(0,20).map(r=>({en:r.word,zh:r.meaning}))},'review')};
+  const common={api,app,E,button,row,active,preferredGrade:member.cohort?.match(/[七八九]年级/)?.[0]};
+  async function shelfPage(pickTest){
+   const {shelf}=await import('./student-shelf.mjs?v=profile-1217');if(!active())return;
+   const checks=known.filter(x=>x.state!=='relearn'&&Date.parse(x.due_at)<=Date.now()).length;
+   return shelf({...common,start,basic,due,review,checks,check:()=>start({title:'熟词抽查',words:[]},'check'),pickTest,backToQuiz:()=>home(2),backToShelf:()=>home(1)})
+  }
+  function classRecords(){return import('./class-progress.mjs?v=class-modes-20261129').then(({classProgress})=>{
+   if(active())classProgress(api,panel('课堂过关记录').body,me.id)
+  })}
+  if(i===1)await shelfPage(false);
+  if(i===2){
+   const {masteryBooks}=await import('./mastery.mjs?v=profile-1217');if(!active())return;
+   await masteryBooks({...common,start:t=>start({...t,words:[]},'quiz'),classRecords,selfTest:()=>shelfPage(true),
+    classroom:async()=>{const {classroom}=await import('./classroom.mjs?v=exam-pack-1213');if(active())await classroom(api)}});
+  }
+  if(i===3){
+   const {profile}=await import('./student-tools.mjs?v=profile-1217');if(!active())return;
+   await profile({...common,me,member,due,logout,review,classRecords,books:()=>home(1)})
+  }
+ }catch(e){if(active()){app.replaceChildren(...heading,E('p',e.message),button('重试加载 / 保存',()=>{api.invalidate?.();return home(i)},'primary'),button('退出登录',logout));msg.textContent=''}}
+}
 function feedback(b,ok){
  b.dataset.feedback=ok?'correct':'incorrect';b.setAttribute('aria-label',(ok?'答对：':'答错：')+b.textContent);
  b.style.background=ok?'#d8f5df':'#ffe1df';b.style.color=ok?'#145c30':'#912822';b.style.borderColor=ok?'#339557':'#cd5047';b.style.opacity='1';
@@ -36,7 +73,7 @@ function feedback(b,ok){
  if(!ok&&!matchMedia('(prefers-reduced-motion: reduce)').matches)b.animate?.([{transform:'translateX(0)'},{transform:'translateX(-5px)'},{transform:'translateX(5px)'},{transform:'translateX(0)'}],{duration:260});
 }
 function mix(items){const a=[...items];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
-async function start(t,mode,groupConfig){if(api.readOnly)throw Error('当前为只读查看，请使用测试学生试做任务。');if(day()!==loadedDay)return home(tab);document.body.classList.add('study-focus');window.scrollTo(0,0);const stamp=groupConfig?.stamp??++version,key='rw-study:'+me.id+':'+(t.id||'basic');if(mode==='quiz'){const {assessment}=await import('./mastery.mjs?v=exam-pack-1213');if(stamp!==version)return;return assessment({t,me,basic,app,E,button,mix,api,prepareChime,feedback,active:()=>stamp===version,back:()=>home(tab)});}if(!groupConfig){await refreshKnown();if(!t.words)t=await api.loadBook(t.kind||'task',t);if(stamp!==version)return}let list=t.words.map((_,i)=>i);if(!groupConfig&&(mode==='task'||mode==='self')){const {groupStudy}=await import('./group-study.mjs?v=media-volume-1213');if(stamp!==version)return;return groupStudy({t,basic,mode,api,me,app,E,button,mix,active:()=>stamp===version,back:()=>home(tab),prepareChime,feedback,learn:(book,config)=>start(book,mode,{...config,stamp})});}
+async function start(t,mode,groupConfig){if(api.readOnly)throw Error('当前为只读查看，请使用测试学生试做任务。');if(day()!==loadedDay)return home(tab);document.body.classList.add('study-focus');window.scrollTo(0,0);const stamp=groupConfig?.stamp??++version,key='rw-study:'+me.id+':'+(t.id||'basic');if(mode==='quiz'){const {assessment}=await import('./mastery.mjs?v=profile-1217');if(stamp!==version)return;return assessment({t,me,basic,app,E,button,mix,api,prepareChime,feedback,active:()=>stamp===version,back:()=>home(tab)});}if(!groupConfig){await refreshKnown();if(!t.words)t=await api.loadBook(t.kind||'task',t);if(stamp!==version)return}let list=t.words.map((_,i)=>i);if(!groupConfig&&(mode==='task'||mode==='self')){const {groupStudy}=await import('./group-study.mjs?v=media-volume-1213');if(stamp!==version)return;return groupStudy({t,basic,mode,api,me,app,E,button,mix,active:()=>stamp===version,back:()=>home(tab),prepareChime,feedback,learn:(book,config)=>start(book,mode,{...config,stamp})});}
 if(mode==='task'&&!groupConfig)list=pending(t);if(mode==='self'&&!groupConfig){const n=Number(localStorage.getItem(key))||0;let queue;try{queue=JSON.parse(localStorage.getItem(key+':queue'))}catch{}if(Array.isArray(queue)&&queue.length&&queue.every(x=>Number.isInteger(x)&&x>=0&&x<t.words.length))list=queue;else if(n>0&&n<list.length)list=list.slice(n)}
 if(groupConfig)list=[...groupConfig.list];
 if(mode==='self'&&!groupConfig)list=list.filter(k=>!known.some(x=>x.word===norm(t.words[k].en)&&x.state!=='relearn'));

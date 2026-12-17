@@ -1,10 +1,11 @@
+import {bookSection,screen,banner,line,menu,wordList,readProfile} from './student-mobile.mjs?v=profile-1217';
 import {printBookButton} from './book-print.mjs?v=book-print-1216';
 import {shortBookTitle,bookDescription,shortInstructions} from './book-label.mjs?v=exam-pack-1213';
 import {bookScreening} from './book-screening.mjs?v=screen-audio-1213';
 import {selfVocab,bookName,percentage,testCount,dateLabel,startSelfVocab,attachVocabStyles} from './self-vocab.mjs?v=recall-range-1216';
 import {vocabularyList} from './vocab-detail.mjs?v=screen-audio-1213';
 import {bookFilter} from './book-filter.mjs?v=exam-pack-1213';
-export async function shelf({api,app,E,button,row,active,start,basic,due,review,preferredGrade}){
+export async function shelf({api,app,E,button,row,active,start,basic,due,review,preferredGrade,checks,check,pickTest,backToQuiz,backToShelf}){
  const [catalog,saved,initial]=await Promise.all([
   api('/rest/v1/rpc/rw_library_catalog','POST',{}),
   api('/rest/v1/rw_bookshelf?select=library&order=added_at.desc'),selfVocab(api,'list')
@@ -19,26 +20,26 @@ export async function shelf({api,app,E,button,row,active,start,basic,due,review,
  const lookup=id=>stats.find(b=>b.id===id);
  function home(){
   if(!active())return;
-  const top=E('div',null,'vd-top');top.append(E('h1','我的词库'),button('＋ 添加词书',picker));
-  const entry=button('',()=>testPicker(),'vd-entry'),label=E('span');label.append(E('strong','测试我的词汇'),E('small','自选词书，查看学习进步'));
-  entry.append(label,E('b','›'));
-  const oral=button('',async()=>{
+  if(pickTest)return backToShelf();
+  const main=screen(app);
+  const wrong=line(button,'errors','我的错词本','',()=>wordList(api,'wrong','我的错词本'),'red');
+  readProfile(api,'counts').then(x=>{wrong.querySelector('small').textContent=x.wrong+' 词'}).catch(()=>{});
+  const links=menu(line(button,'repeat','待巩固词汇',due.length+' 词',review,'gold'),wrong);
+  if(checks)links.append(line(button,'target','熟词抽查',checks+' 词',check,'green'));
+  main.append(banner(button,'生词口答','按本周生词或词书练习','选词练习',async()=>{
    const {studentRecall}=await import('./teacher-recall.mjs?v=recall-range-1216');
    if(active())await studentRecall(api);
-  },'vd-entry vd-oral');
-  const oralCopy=E('span');oralCopy.append(E('strong','生词口答'),E('small','本周生词 · 按词书练习'));
-  oral.append(oralCopy,E('b','›'));
-  const shortcuts=E('div',null,'vd-shortcuts');shortcuts.append(entry,oral);
-  app.replaceChildren(top,shortcuts,E('h3','我的词书'));
+  }),links);
+  const container=bookSection(main,'我的词书',button);
   const visible=books();
-  if(!visible.length)app.append(E('p','从老师制作的词书中选择，添加后就能开始学习。'));
-  else bookFilter({items:visible,container:app,state:filters,preferredGrade,render:(visible,list)=>{for(const b of visible){
-   list.append(row(bookName(b),b.word_count+' 词 · 生词 '+b.unknown+' 个',()=>detail(b)));
-  }}});
-  if(due.length)app.append(row('到期复习',due.length+' 词待巩固',review));
+  if(!visible.length)main.append(E('p','从老师制作的词书中选择，添加后就能开始学习。'));
+  else bookFilter({items:visible,container,state:filters,preferredGrade,render:(visible,list)=>{
+   list.classList.add('sh-books');
+   visible.forEach((b,i)=>list.append(line(button,'book',bookName(b),b.unknown+' 个生词',()=>detail(b),['blue','green','violet'][i%3],'已筛选 '+(Number(b.known)+Number(b.unknown))+' / '+b.word_count+' 词')))
+  }});
   const practice=E('div',null,'bp-heading');
-  practice.append(row(basic.title,'内置练习 · '+basic.words.length+' 词',()=>start(basic,'self')),printBookButton(basic.title,basic.words));
-  app.append(practice)
+  practice.append(line(button,'book',basic.title,'',()=>start(basic,'self'),'slate','内置练习 · '+basic.words.length+' 词'),printBookButton(basic.title,basic.words));
+  main.append(menu(line(button,'extra','添加单词书','',picker)),menu(practice))
  }
  async function refreshHome(){await reload();home()}
  function result(book,r){
@@ -53,7 +54,7 @@ export async function shelf({api,app,E,button,row,active,start,basic,due,review,
  }
  function testPicker(selected){
   if(!active())return;
-  app.replaceChildren(button('‹ 返回词库',home,'back'),E('h1','选择要测试的词书'));
+  app.replaceChildren(button(pickTest?'‹ 返回测单词':'‹ 返回词库',pickTest?backToQuiz:home,'back'),E('h1','选择要测试的词书'));
   const list=E('div'),hint=E('p'),go=button('开始测试',async()=>{
    const book=lookup(selected);if(!book)return;if(book.pending&&!book.in_progress)return detail(book);await launch(book);
   },'primary vd-test-start');
@@ -121,6 +122,5 @@ export async function shelf({api,app,E,button,row,active,start,basic,due,review,
    const details=E('details');details.append(E('summary',shortBookTitle({...units[0],title,word_count:units.reduce((n,b)=>n+b.word_count,0)})),E('p',units.map(bookDescription).join(' · ')),E('p',units.reduce((n,b)=>n+b.word_count,0)+' 个条目'),add);box.append(details);list.append(box)
   }}});
  }
- home()
+ if(pickTest)testPicker();else home()
 }
-
