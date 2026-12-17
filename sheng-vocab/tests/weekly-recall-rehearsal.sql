@@ -27,7 +27,7 @@ begin
   select id into strict t from rw_private.recall_tasks where student=x and wk=w and part=1;
   perform set_config('request.jwt.claim.sub',x::text,true);
   denied:=false;
-  begin perform public.rw_recall_task('open',jsonb_build_object('task',t));exception when raise_exception then denied:=true;end;
+  begin perform public.rw_recall_task('open',jsonb_build_object('direction','en-zh','task',t));exception when raise_exception then denied:=true;end;
   if not denied then raise exception 'unreleased task opened';end if;
   -- Simulate last week's unfinished work, without modifying any previous plan.
   while exists(select from rw_private.pool_words where student=x and wk=old_w) loop old_w:=old_w-7;end loop;
@@ -40,17 +40,21 @@ begin
   select user_id into strict y from public.rw_members where is_test and test_active and user_id<>x limit 1;
   perform set_config('request.jwt.claim.sub',y::text,true);
   denied:=false;
-  begin perform public.rw_recall_task('open',jsonb_build_object('task',id0));exception when raise_exception then denied:=true;end;
+  begin perform public.rw_recall_task('open',jsonb_build_object('direction','en-zh','task',id0));exception when raise_exception then denied:=true;end;
   if not denied then raise exception 'cross student';end if;
   perform set_config('request.jwt.claim.sub',x::text,true);
-  info:=public.rw_recall_task('open',jsonb_build_object('task',id0));
-  ans:=info->'words'->0->>'en';
-  req:=jsonb_build_object('task',id0,'idx',0,'answer','__wrong__','id',gen_random_uuid(),'ok',true);
+  info:=public.rw_recall_task('open',jsonb_build_object('direction','en-zh','task',id0));
+  if info->>'direction' is distinct from 'en-zh' then raise exception 'direction';end if;
+  ans:=info->'words'->0->>'zh';
+  req:=jsonb_build_object('direction','en-zh','task',id0,'idx',0,'answer',info->'words'->0->>'en','id',gen_random_uuid(),'ok',true);
+  denied:=false;
+  begin perform public.rw_recall_task('answer',req-'direction');exception when raise_exception then denied:=true;end;
+  if not denied then raise exception 'stale client graded';end if;
   res:=public.rw_recall_task('answer',req);
   if res->>'ok' is distinct from 'false' or res is distinct from public.rw_recall_task('answer',req) then raise exception 'false positive';end if;
-  info:=public.rw_recall_task('open',jsonb_build_object('task',id0));
+  info:=public.rw_recall_task('open',jsonb_build_object('direction','en-zh','task',id0));
   if info->'words'->0->>'passed' is distinct from 'false' or info->>'done'<>'0' then raise exception 'resume';end if;
-  req:=jsonb_build_object('task',id0,'idx',0,'answer',upper(ans)||'.','id',gen_random_uuid());
+  req:=jsonb_build_object('direction','en-zh','task',id0,'idx',0,'answer',ans||'。','id',gen_random_uuid());
   res:=public.rw_recall_task('answer',req);
   if res->>'ok' is distinct from 'true' or res is distinct from public.rw_recall_task('answer',req)
     or (select hits from rw_private.recall_tasks where id=id0)<>1 then raise exception 'answer or replay';end if;

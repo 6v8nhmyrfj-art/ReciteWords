@@ -96,15 +96,15 @@ export async function weeklyStudent({api,app,button,active,refresh,start}){
  async function openRecall(i){
   if(api.readOnly){
    const detail=popup(i.title);
-   detail.list.append(E('p',i.date+' · 看中文说英文 · 已过关 '+i.done+' / '+i.total+' 词'),E('p','教师只读查看，可用测试学生试做。'));
+   detail.list.append(E('p',i.date+' · 看英文，说中文 · 已过关 '+i.done+' / '+i.total+' 词'),E('p','教师只读查看，可用测试学生试做。'));
    return
   }
-  const {taskRecall}=await import('./teacher-recall.mjs?v=weekly-recall-1216');
+  const {taskRecall}=await import('./teacher-recall.mjs?v=zh-recall-1217');
   if(active())await taskRecall(api,i,active,()=>{if(active())refresh()});
  }
  const drawTask=(i,today=data.today)=>{
   const complete=isDone(i),early=i.date>today;
-  if(i.recall)return taskRow({title:i.title,subtitle:'看中文说英文 · 已过关 '+i.done+' / '+i.total+' 词',
+  if(i.recall)return taskRow({title:i.title,subtitle:'看英文，说中文 · 已过关 '+i.done+' / '+i.total+' 词',
    action:complete?'已完成':early?'到期开放':api.readOnly?'查看':i.done?'继续口答':'去口答',complete,disabled:early||complete,onClick:()=>openRecall(i)});
   if(i.kind==='form'){
    return taskRow({title:i.title,subtitle:i.cycle&&i.planned?'按个人记录准备题目':`${i.cycle?'个人周期任务':i.title.startsWith('作文默写 ·')?'中译英默写':'词形考查'} · 已完成 ${i.done}/${i.total} 题`,
@@ -167,7 +167,7 @@ export async function weeklyStudent({api,app,button,active,refresh,start}){
  if(!active())return;
  let oralPendingToday=0;
  for(const date of oralDates.filter(d=>!completedOral.some(t=>t.date===d))){
-  const make=()=>taskRow({title:'口头抽查',subtitle:'每日抽查',action:'去完成',complete:false,onClick:async()=>{const {dailyOral}=await import('./daily-oral.mjs?v=media-volume-1213');await dailyOral(api,date,()=>{if(active())refresh()})}});
+  const make=()=>taskRow({title:'口头抽查',subtitle:'看英文，说中文',action:'去完成',complete:false,onClick:async()=>{const {dailyOral}=await import('./daily-oral.mjs?v=zh-recall-1217');await dailyOral(api,date,()=>{if(active())refresh()})}});
   if(date===data.today){panel.append(make());oralPendingToday++}else pastRows.push({date,make});
  }
  function entry(text,fn,cls=''){return button(text,fn,'wk-inbox-entry '+cls)}

@@ -1,4 +1,4 @@
-// Local practice feedback only. A match says nothing about pronunciation quality.
+// Local practice feedback. Keep Chinese rules in sync with rw_private.recall_zh. A match says nothing about pronunciation quality.
 // Synonyms are scoped to a headword AND one of its recorded senses.
 const synonyms = new Map([
   ['protect', ['保护', '保卫']],
@@ -78,11 +78,14 @@ export function matchesRecall(word, lang, text) {
   for (const sense of [...allowed]) {
     const plain = sense.replace(/\((?:复数|过去式|现在分词|过去分词|宾格|主格|人名|姓氏|不定冠词|长度单位|称谓|常用|英式动词|需结合上下文|[a-zA-Z])[^()]*\)$/, '');
     if (plain) allowed.add(plain);
+    // Spoken answers omit dictionary placeholders, never either side of a clause.
+    const spoken=plain.replace(/…+/g,'');
+    if (spoken) allowed.add(spoken);
   }
   const group = synonyms.get(key);
   if (group?.some(s => allowed.has(s))) group.forEach(s => allowed.add(s));
   // Never discard unrecognized words or negation, even after a correct meaning.
-  if (allowed.has(chinese(answers))) return true;
+  if ((chinese(text) && chinese(text)===chinese(word.zh)) || allowed.has(chinese(text)) || allowed.has(chinese(answers))) return true;
   const parts = answers.split(/[;,、/\n]+/).map(chinese);
   return parts.length > 0 && parts.length <= 8 && parts.every(s => allowed.has(s));
 }

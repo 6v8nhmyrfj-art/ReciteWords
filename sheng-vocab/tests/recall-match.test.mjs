@@ -54,3 +54,8 @@ test('weekly vocabulary annotations do not disclose answers or block normal dict
   expect({en:'difficulties',zh:'困难（复数）'},ZH,['困难'],['复数']);
   expect({en:'a lot of / lots of',zh:'许多；大量'},EN,['a lot of','lots of'],['lots','lot']);
 });
+test('Chinese oral recall accepts notes and whole senses but rejects English echoes',()=>{
+  expect({en:'be good at',zh:'擅长……'},ZH,['擅长','擅长……'],['不擅长','be good at']);
+  expect({en:'mean',zh:'意思是；意味着'},ZH,['意思是','意味着','意思是；意味着。'],['mean','不是']);
+  expect({en:'break into',zh:'闯入；突然开始（哭、笑等）'},ZH,['闯入；突然开始（哭、笑等）','闯入'],['哭','笑等']);
+});

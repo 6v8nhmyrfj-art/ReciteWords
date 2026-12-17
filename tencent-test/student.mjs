@@ -40,14 +40,14 @@ async function home(i){
  try{
   await api.flushPending?.();if(!active())return;await refresh(i);if(!active())return;
   if(!i)app.replaceChildren(...heading,button('刷新',()=>{api.invalidate?.();return home(i)},'back'));
-  if(i===0){const {weeklyStudent}=await import('./weekly.mjs?v=weekly-recall-1216');if(stamp!==version)return;try{await weeklyStudent({api,app,button,active:()=>stamp===version,refresh:()=>home(0),start})}catch(e){if(stamp===version){app.replaceChildren(E('h1','班级任务'),E('p',e.message),button('重试加载',()=>home(0)))}};}
+  if(i===0){const {weeklyStudent}=await import('./weekly.mjs?v=zh-recall-1217');if(stamp!==version)return;try{await weeklyStudent({api,app,button,active:()=>stamp===version,refresh:()=>home(0),start})}catch(e){if(stamp===version){app.replaceChildren(E('h1','班级任务'),E('p',e.message),button('重试加载',()=>home(0)))}};}
 
   if(i===0)return;
   const review=()=>{if(!due.length){const {body}=panel('待巩固词汇');body.textContent='今天的到期词已清。';return}
    return start({title:'到期复习',words:due.slice(0,20).map(r=>({en:r.word,zh:r.meaning}))},'review')};
   const common={api,app,E,button,row,active,preferredGrade:member.cohort?.match(/[七八九]年级/)?.[0]};
   async function shelfPage(pickTest){
-   const {shelf}=await import('./student-shelf.mjs?v=profile-1217');if(!active())return;
+   const {shelf}=await import('./student-shelf.mjs?v=zh-recall-1217');if(!active())return;
    const checks=known.filter(x=>x.state!=='relearn'&&Date.parse(x.due_at)<=Date.now()).length;
    return shelf({...common,start,basic,due,review,checks,check:()=>start({title:'熟词抽查',words:[]},'check'),pickTest,backToQuiz:()=>home(2),backToShelf:()=>home(1)})
   }

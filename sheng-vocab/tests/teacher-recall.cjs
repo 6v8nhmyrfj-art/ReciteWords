@@ -132,11 +132,14 @@ const audio=process.env.RECALL_AUDIO;
     return [];
    },app:document.querySelector('main'),E,button,row:()=>E('div'),active:()=>true,basic:{words:[],title:'基础词汇'},due:[]})
   });
-  await click('.vd-oral');await q('start').waitFor();assert(await q('roster').isHidden());
+  await click('.sh-banner button');await q('start').waitFor();assert(await q('roster').isHidden());
+  await tap('start');await focus();assert.equal(await q('word').innerText(),'protect');
+  assert(await q('cn').isHidden());assert.equal(await q('input').getAttribute('lang'),'zh-CN');await tap('leave');
   await tap('bookTab');await q('pick').waitFor();
   if(process.env.SHOTS)await p.screenshot({path:'/tmp/rw-student-books'+width+'.png'});
   await q('hi').fill('1');await tap('start');await focus();assert.match(await q('group').innerText(),/1 \/ 1/);
-  await tap('skip');await tap('advance');await tap('retry');await q('input').fill('protect');await tap('send');
+  assert.equal(await q('word').innerText(),'protect');assert.match(await q('mic').innerText(),/说中文/);
+  await tap('skip');await tap('advance');await tap('retry');await q('input').fill('保护');await tap('send');
   assert.match(await q('headline').innerText(),/全部答对/);
   await tap('leave');await tap('leave');await ui.waitFor({state:'detached'});
   assert.deepEqual(writes,[]);assert.deepEqual(errors,[]);console.log('PASS',width,height);

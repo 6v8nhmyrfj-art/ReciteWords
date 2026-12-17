@@ -26,8 +26,8 @@ export async function shelf({api,app,E,button,row,active,start,basic,due,review,
   readProfile(api,'counts').then(x=>{wrong.querySelector('small').textContent=x.wrong+' 词'}).catch(()=>{});
   const links=menu(line(button,'repeat','待巩固词汇',due.length+' 词',review,'gold'),wrong);
   if(checks)links.append(line(button,'target','熟词抽查',checks+' 词',check,'green'));
-  main.append(banner(button,'生词口答','按本周生词或词书练习','选词练习',async()=>{
-   const {studentRecall}=await import('./teacher-recall.mjs?v=recall-range-1216');
+  main.append(banner(button,'生词口答','看英文，说中文 · 自选范围','选词练习',async()=>{
+   const {studentRecall}=await import('./teacher-recall.mjs?v=zh-recall-1217');
    if(active())await studentRecall(api);
   }),links);
   const container=bookSection(main,'我的词书',button);

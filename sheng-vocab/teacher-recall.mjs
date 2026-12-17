@@ -1,5 +1,5 @@
 import {backendConfig} from './backend-config.mjs?v=recall-1216';
-import {matchesRecall,recallPrompt} from './recall-match.mjs?v=recall-1216';
+import {matchesRecall,recallPrompt} from './recall-match.mjs?v=zh-recall-1217';
 import {startLocalSpeech} from './recall-speech.mjs?v=recall-1216';
 
 // Teacher and free practice use snapshots. Only a scheduled student task writes answers.
@@ -27,6 +27,7 @@ ${rangeTemplate}
 <dialog id="dialog"><div class="row"><b id="caption"></b><button id="closeDialog">关闭</button></div><div id="groups"></div><small>每组 10 词，最后一组按实际数量练习。两个方向分别记录。</small></dialog></main>
 `;
 const languages=['en-US','zh-CN'];
+const studentDir=languages.indexOf('zh-CN');
 export const studentRecall=api=>openRecall(api,null);
 export async function teacherRecall(api,members,groups){
  const tests=await api('/rest/v1/rpc/rw_test_roster','POST',{});
@@ -34,8 +35,9 @@ export async function teacherRecall(api,members,groups){
 }
 export async function taskRecall(api,item,active,refresh){
  if(api.readOnly||document.getElementById('teacher-recall'))return;
- const call=(p_action,p={})=>api('/rest/v1/rpc/rw_recall_task','POST',{p_action,p:{task:item.id,...p}});
- const {words}=await call('open');
+ const call=(p_action,p={})=>api('/rest/v1/rpc/rw_recall_task','POST',{p_action,p:{task:item.id,...p,direction:'en-zh'}});
+ const {words,direction}=await call('open');
+ if(direction!=='en-zh')throw Error('口答方向尚未更新，请刷新后再试。');
  if(!active())return;
  if(!words?.length)throw Error('本次暂无口答内容');
  return openRecall(api,null,{item,words,call,active,refresh})
@@ -74,7 +76,12 @@ async function openRecall(api,teacher,assignment=null){
  $('leave').onclick=()=>{if(assignment||$('quiz').hidden)exit();else setup()};
  $('roster').hidden=!teacher;
  $('setup').querySelector('.note').textContent=teacher?'教师试练 · 不发布任务，不计入成绩':'自主练习 · 不计入作业成绩';
- if(!teacher)$('trial').textContent='自主练习 · 关闭后不保存';
+ if(!teacher){
+  $('quiz').querySelector('nav').hidden=true;
+  $('trial').textContent='自主练习 · 关闭后不保存';
+  $('setup').querySelector('.dirnote').textContent='看英文，说中文 · 每组 10 词';
+  $('permission').querySelector('p').textContent='优先在本机识别中文。若需下载中文语音包，约 42 MB，建议使用 Wi-Fi。';
+ }
  root.addEventListener('keydown',e=>{
   if(e.key!=='Escape'||e.isComposing||root.querySelector('dialog[open]'))return;
   e.preventDefault();
@@ -111,7 +118,7 @@ async function openRecall(api,teacher,assignment=null){
    const ids=data.slice(j*10,j*10+10).map((_,i)=>i+10*j);
    return {ids,queue:ids,at:0,status:{},draft:'',feedback:null}
   }));
-  keyboardMode=true;dir=run.dir;g=run.groups[dir];
+  keyboardMode=true;dir=teacher?run.dir:studentDir;g=run.groups[dir];
   $('scope').textContent=byBook?'本次已练':'本周已练';
   $('who').textContent=(teacher?studentBox.selectedOptions[0].textContent+' · ':'')+description+'　更换 ›';
   $('leave').textContent='‹ 选词';
@@ -122,7 +129,7 @@ async function openRecall(api,teacher,assignment=null){
    root.querySelector('header b').textContent=assignment.item.title;
    $('scope').textContent='本次已练';
    $('trial').textContent='进度自动保存 · 错词在本组末尾重练';
-   for(const group of sets[0]){
+   for(const group of sets[dir]){
     for(const i of group.ids)if(typeof data[i].passed==='boolean')group.status[i]=data[i].passed;
     const unseen=group.ids.filter(i=>data[i].passed==null);
     // Resume unfinished groups, without replaying passed items.
@@ -130,7 +137,7 @@ async function openRecall(api,teacher,assignment=null){
     group.at=unseen.length?group.ids.length-unseen.length:0;
     if(unseen.length)group.queue=[...group.ids.filter(i=>data[i].passed!=null),...unseen];
    }
-   g=sets[0].findIndex(s=>s.at<s.queue.length);
+   g=sets[dir].findIndex(s=>s.at<s.queue.length);
    if(g<0){exit();return}
   }
   $('setup').hidden=true;host.scrollTop=0;paint()
@@ -218,7 +225,7 @@ async function openRecall(api,teacher,assignment=null){
    $('next').hidden=!!assignment&&misses.length>0;
    $('next').textContent=g===sets[dir].length-1?'查看分组进度':'下一组';
    if(assignment){
-    const remaining=sets[0].some(group=>group.at<group.queue.length);
+    const remaining=sets[dir].some(group=>group.at<group.queue.length);
     $('next').textContent=remaining?'下一组':'完成并返回';
     if(!remaining&&!misses.length){$('headline').textContent='本次口答已完成';$('stats').textContent=data.length+' 词全部过关 · 已保存'}
    }
@@ -285,7 +292,7 @@ async function openRecall(api,teacher,assignment=null){
  $('form').onsubmit=e=>{e.preventDefault();if(!$('send').disabled)check(field.value)};
  $('advance').onclick=()=>{const s=state();if(!s.feedback)return;s.at++;s.feedback=null;paint()};
  $('skip').onclick=()=>check('');
- $('cn').onclick=()=>{dir=0;g=session.groups[0];paint()};$('en').onclick=()=>{dir=1;g=session.groups[1];paint()};
+ if(teacher)$('cn').onclick=()=>{dir=0;g=session.groups[0];paint()};$('en').onclick=()=>{dir=1;g=session.groups[1];paint()};
  $('choose').onclick=()=>{
   cancelMic();clearTimeout(timer);
   $('caption').textContent=(dir?'英译中':'中译英')+' · '+data.length+' 词';
@@ -300,13 +307,13 @@ async function openRecall(api,teacher,assignment=null){
  $('dialog').oncancel=e=>{e.preventDefault();closeGroups()};
  $('next').onclick=()=>{
   if(assignment){
-   const next=sets[0].findIndex(group=>group.at<group.queue.length);
+   const next=sets[dir].findIndex(group=>group.at<group.queue.length);
    if(next<0)return exit();
    g=next;paint();return
   }
   if(g+1<sets[dir].length){g++;paint()}else $('choose').click()};
  function reset(all){const s=state();s.queue=all?s.ids:bad(s);s.retrying=!all;s.at=0;s.draft='';s.feedback=null;if(all)s.status={};paint()}
  $('retry').onclick=()=>reset(false);$('again').onclick=()=>reset(true);
- if(assignment)launch(assignment.words,{dir:0,groups:[0,0]},assignment.item.title,false);
+ if(assignment)launch(assignment.words,{dir:studentDir,groups:[0,0]},assignment.item.title,false);
  else{setup();if(teacher)initRoster(teacher);else source.change(null)}
 }

@@ -1,5 +1,32 @@
-const {chromium}=require('playwright'),fs=require('fs'),assert=require('assert');
-(async()=>{const b=await chromium.launch({executablePath:'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',headless:true});try{const p=await b.newPage({viewport:{width:375,height:667}});await p.route('http://localhost/**',r=>{const f=new URL(r.request().url()).pathname.slice(1);r.fulfill(f?{contentType:f.endsWith('.css')?'text/css':'text/javascript',body:fs.readFileSync(f,'utf8')}:{contentType:'text/html',body:'<meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0}</style>'})});await p.goto('http://localhost/');await p.evaluate(async()=>{
-Object.defineProperty(navigator,'mediaDevices',{value:{getUserMedia:async()=>({getTracks:()=>[{stop(){}}]})}});window.MediaRecorder=class{constructor(){this.mimeType='audio/webm';this.state='inactive'}start(){this.state='recording'}stop(){this.state='inactive';this.ondataavailable?.({data:new Blob(['audio'])});this.onstop?.()}};
-window.cloudCalls=0;const s={id:'x',round:0,offset_index:0,attempt:1,questions:[[{word:{en:'apple',zh:'苹果'}}],[{word:{en:'book',zh:'书'}}],[{word:{en:'cat',zh:'猫'}}]],answers:[],passed_rounds:[]};window.api=async(path,method,p)=>{if(path.includes('/functions/')){cloudCalls++;return{text:s.questions[s.round][0].word.en}}if(p.p_action==='answer'){if(p.p_payload.text!==s.questions[s.round][0].word.en)throw Error('wrong');s.passed_rounds.push({round:s.round+1});s.round++}return structuredClone(s)};const {dailyOral}=await import('/daily-oral.mjs');await dailyOral(api,'2026-11-24');
-});for(const width of [320,375,430]){await p.setViewportSize({width,height:667});assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));}await p.setViewportSize({width:375,height:667});await p.screenshot({path:'preview/daily-oral-fixed.png'});assert.equal(await p.locator('input,textarea').count(),0);await p.getByRole('button',{name:'启用录音'}).click();for(let i=0;i<3;i++){await p.getByRole('button',{name:'开始录音',exact:true}).click();assert(await p.getByRole('button',{name:'想不起来',exact:true}).isDisabled());await p.waitForTimeout(450);await p.getByRole('button',{name:'结束录音',exact:true}).click();await p.getByRole('button',{name:'提交答案'}).click();}assert.equal(await p.getByText('今日口头抽查已过关').count(),1);assert.equal(await p.evaluate(()=>cloudCalls),3);assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));console.log('PASS explicit cloud opt-in, English recognition, no typing, three rounds, completion, mobile width');}finally{await b.close()}})().catch(e=>{console.error(e);process.exit(1)});
+const {chromium}=require('playwright'),assert=require('node:assert/strict');
+(async()=>{
+ const browser=await chromium.launch({channel:'chrome',headless:true});
+ try{
+  const page=await browser.newPage({viewport:{width:320,height:568}});
+  await page.goto((process.env.RECALL_URL||'http://127.0.0.1:18966/')+'teacher.css');
+  await page.evaluate(async()=>{
+   document.head.innerHTML='<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="./style.css">';
+   document.body.innerHTML='<main></main>';
+   const s={id:'x',round:0,offset_index:0,attempt:1,questions:[[{word:{en:'apple',zh:'苹果'}}],[{word:{en:'book',zh:'书'}}],[{word:{en:'cat',zh:'猫'}}]],answers:[],passed_rounds:[]};
+   const api=async(path,method,p)=>{
+    if(!path.endsWith('/rw_daily_oral_run')||p.p_payload.direction!=='en-zh')throw Error('unexpected request');
+    if(p.p_action==='answer'){
+     if(p.p_payload.text!==s.questions[s.round][0].word.zh)throw Error('wrong answer');
+     s.passed_rounds.push({round:s.round+1});s.round++;
+    }
+    return structuredClone(s)
+   };
+   const {dailyOral}=await import('./daily-oral.mjs');await dailyOral(api,'2026-11-24');
+  });
+  for(const [width,en,zh] of [[320,'apple','苹果'],[375,'book','书'],[430,'cat','猫']]){
+   await page.setViewportSize({width,height:667});
+   assert.equal(await page.locator('h1').innerText(),en);
+   assert.equal(await page.locator('input').getAttribute('lang'),'zh-CN');
+   assert(await page.getByText('本机录音 · 说中文').isVisible());
+   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+   await page.locator('input').fill(zh);await page.getByText('提交答案').click()
+  }
+  await page.getByText('今日口头抽查已过关').waitFor();
+  console.log('PASS daily oral, English cues, Mandarin input, three rounds, mobile widths')
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});
