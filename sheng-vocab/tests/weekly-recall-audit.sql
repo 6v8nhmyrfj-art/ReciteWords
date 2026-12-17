@@ -9,9 +9,10 @@ begin
  or has_function_privilege('authenticated','rw_private.publish_recall(timestamp)','execute')
  or has_table_privilege('authenticated','rw_private.recall_tasks','select')
  or has_table_privilege('anon','rw_private.recall_answers','select') then raise exception 'oral access grants';end if;
- if d<timestamp '2026-12-21 10:00' or d<w+time '10:00' then
+ -- The launch week was backfilled Thursday. Later weeks still start Monday at 10.
+ if d<timestamp '2026-12-17 16:00' or d<w+time '10:00' then
   if exists(select from rw_private.recall_tasks where wk=w) then raise exception 'premature weekly recall';end if;
-  raise notice 'No early weekly recall. First release 2026-12-21 10:00 CST';return;
+  raise notice 'No early weekly recall before the scheduled release';return;
  end if;
  if rw_private.publish_recall(d)<>0 then raise exception 'weekly recall missing on replay';end if;
  -- Full membership, order and disjoint day slices. Current enrolment can change
