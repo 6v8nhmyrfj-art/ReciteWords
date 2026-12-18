@@ -1,4 +1,4 @@
-import {classWordFiles} from './screening-word.mjs?v=class-sheets-1216';
+import {classWordFiles,classPrintPages} from './screening-word.mjs?v=duplex-1218';
 const markup=`<dialog id="picker" aria-labelledby="title"><header class="row"><div class="inline hero"><div class="logo" data-icon="doc"></div><div><h2 id="title" autofocus tabindex="-1" style="outline:none">下载生词单</h2><label class="classpick"><select id="grade" aria-label="切换班级"></select><span data-icon="down"></span></label></div></div><button class="close" data-icon="close" aria-label="关闭" id="exit"></button></header>
 <div class="scroll" id="scroll"><div class="row"><h4>生词范围</h4><small id="date"></small></div><div class="tabs" id="period"><button>本周生词</button><button>全部生词</button></div><div class="help" id="range"></div>
 <div class="row head"><h4>选择学生<strong id="selected"></strong></h4><div class="inline tools"><button class="link" id="all">全选</button><i></i><button class="link" id="none">清空</button></div></div>
@@ -35,7 +35,7 @@ root.querySelectorAll('[data-icon]').forEach(e=>e.innerHTML=icon(e.dataset.icon)
  function options(){
   tabs('period',period);tabs('format',format);
   $('range').textContent=period?'汇总各词书中仍不熟悉的词，同词同义只留一次。':'包含本周必做和已选加量，已复习的词也保留。';
-  $('desc').textContent=format?'每人一份 Word，统一压缩为 ZIP，方便单独分发。':'每位学生另起一页，方便整班打印。'
+  $('desc').textContent=format?'每人一份 Word，统一压缩为 ZIP，方便单独分发。':'双面打印时，每人从新纸正面开始，奇数页自动补空白。'
  }
  function sync(){
   const ms=picked(),ids=new Set(ms.map(s=>s.id)),n=ms.length,k=eligible().length;
@@ -43,7 +43,7 @@ root.querySelectorAll('[data-icon]').forEach(e=>e.innerHTML=icon(e.dataset.icon)
   [...$('students').children].forEach(b=>b.setAttribute('aria-pressed',String(ids.has(b.dataset.id))));
   $('selected').textContent=snapshot?n+' / '+snapshot.students.length+' 人':'';
   $('all').disabled=allMode||!k;$('none').disabled=!n;
-  $('summary').innerHTML=n?'<b>'+n+'</b> 人 · <b>'+total.toLocaleString('en-US')+'</b> 词<small>'+(format?n+' 份 Word · 1 个压缩包':'1 份 Word · 约 '+ms.reduce((a,m)=>a+Math.ceil(m.words.length/50),0)+' 页')+'</small>':snapshot?(k?'请选择学生<small>点击姓名可多选</small>':'暂无可下载的生词'):'';
+  $('summary').innerHTML=n?'<b>'+n+'</b> 人 · <b>'+total.toLocaleString('en-US')+'</b> 词<small>'+(format?n+' 份 Word · 1 个压缩包':'1 份 Word · 约 '+ms.reduce((a,m)=>a+m.printPages,0)+' 页')+'</small>':snapshot?(k?'请选择学生<small>点击姓名可多选</small>':'暂无可下载的生词'):'';
   $('verb').textContent=n&&n===k?'下载全班生词单':n?'下载所选生词单':'下载生词单';
   $('download').disabled=busy||!n
  }
@@ -82,6 +82,7 @@ root.querySelectorAll('[data-icon]').forEach(e=>e.innerHTML=icon(e.dataset.icon)
    if(id!==request||!dialog.open)return;
    if(result.scope!==scope||result.cohort!==cohort||!Array.isArray(result.students)||
       result.students.some(m=>!m.id||!Array.isArray(m.words)||m.words.some(w=>!w.en||!w.zh)))throw Error('snapshot');
+   for(const s of result.students)s.printPages=classPrintPages(s.words);
    result.students.sort((a,b)=>a.name.localeCompare(b.name,'zh-CN'));
    logo=mark;snapshot=result;$('notice').textContent='';render()
   }catch(e){

@@ -164,7 +164,7 @@ export async function weeklyStudent({api,app,button,active,refresh,start}){
  }
  const todayGroups=groupHandbooks(data.items.filter(i=>i.date===data.today&&!pinTargets.has(i.target))),panel=E('section',null,'wk-today'),todayHead=E('div',null,'wk-between wk-today-heading'),todayCount=E('strong','0'),todayStat=E('div',null,'wk-today-stat');
  todayStat.append(todayCount,E('span',' 项待完成'));todayHead.append(E('h2','今日任务'),todayStat);panel.append(todayHead);root.append(panel);
- const pinnedHost=E('div',null,'wk-pins');panel.append(pinnedHost);const {pinnedStudent}=await import('./pinned-tasks.mjs?v=path-1216');if(!active())return;await pinnedStudent({api,host:pinnedHost,active,start,drawTask,data:{...pinData,tasks:pins.filter(t=>!t.complete)},onRefresh:refresh});if(!active())return;
+ const pinnedHost=E('div',null,'wk-pins');panel.append(pinnedHost);const {pinnedStudent}=await import('./pinned-tasks.mjs?v=duplex-1218');if(!active())return;await pinnedStudent({api,host:pinnedHost,active,start,drawTask,data:{...pinData,tasks:pins.filter(t=>!t.complete)},onRefresh:refresh});if(!active())return;
  const pendingGroups=todayGroups.map(group=>group.filter(i=>!isDone(i))).filter(group=>group.length);
  if(pendingGroups.length)panel.append(...pendingGroups.map(group=>controls&&group[0].pool?controls.task(group[0]):drawGroup(group)));
  if(controls)root.append(controls.extra,controls.entry);
@@ -227,7 +227,7 @@ export async function weeklyStudent({api,app,button,active,refresh,start}){
  function records(list,rows){
   list.replaceChildren();
   for(const t of rows){const name=[t.pin?'原置顶目标':'',t.title||labels[t.kind]||'口头抽查',t.start?'第 '+t.start+'–'+t.end+' 条':''].filter(Boolean).join(' · ');
-   list.append(button(name+'　›',()=>{const detail=popup(name);detail.list.append(E('p','✓ 已完成'),E('p','计划日期　'+(t.date||data.week)),E('p',t.total!=null?'完成进度　'+(t.done||0)+' / '+t.total:''));if(t.kind==='screening')detail.list.append(button('查看筛词与下载生词单',async()=>{const {screeningList}=await import('./screening-list.mjs');await screeningList(api,t)}))},'wk-record'))}
+   list.append(button(name+'　›',()=>{const detail=popup(name);detail.list.append(E('p','✓ 已完成'),E('p','计划日期　'+(t.date||data.week)),E('p',t.total!=null?'完成进度　'+(t.done||0)+' / '+t.total:''));if(t.kind==='screening')detail.list.append(button('查看筛词与下载生词单',async()=>{const {screeningList}=await import('./screening-list.mjs?v=duplex-1218');await screeningList(api,t)}))},'wk-record'))}
   if(!rows.length)list.append(E('p','此时段暂无完成记录'));
  }
  const completed=[...new Map([...pins.filter(t=>t.complete&&t.kind!=='weekly').map(t=>({...t,pin:true,date:t.starts_on})),...data.items.filter(i=>isDone(i)&&i.date>=data.week&&i.date<=weekEnd.toISOString().slice(0,10)),...completedOral.filter(t=>t.date>=data.week)].map(t=>[t.id||'oral:'+t.date,t])).values()];

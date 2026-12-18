@@ -70,7 +70,7 @@ export function taskHistory(api,student,calendar) {
     }catch(e){if(id===request){summary.textContent='读取失败：'+e.message;list.replaceChildren(button('重试',load))}}
   }
   async function records(t){
-    if(t.kind==='screening'){const {screeningList}=await import('./screening-list.mjs');return screeningList(api,t,student.id)}
+    if(t.kind==='screening'){const {screeningList}=await import('./screening-list.mjs?v=duplex-1218');return screeningList(api,t,student.id)}
     const sub=dialog(t.kind==='screening'?'筛选记录':'任务记录','返回清单');
     sub.append(node('strong',title(t)),node('p',student.name+' · '+t.date));
     const body=node('div','正在读取…');sub.append(body);

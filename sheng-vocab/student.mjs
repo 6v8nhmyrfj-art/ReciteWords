@@ -40,7 +40,7 @@ async function home(i){
  try{
   await api.flushPending?.();if(!active())return;await refresh(i);if(!active())return;
   if(!i)app.replaceChildren(...heading,button('刷新',()=>{api.invalidate?.();return home(i)},'back'));
-  if(i===0){const {weeklyStudent}=await import('./weekly.mjs?v=flex-1218');if(stamp!==version)return;try{await weeklyStudent({api,app,button,active:()=>stamp===version,refresh:()=>home(0),start})}catch(e){if(stamp===version){app.replaceChildren(E('h1','班级任务'),E('p',e.message),button('重试加载',()=>home(0)))}};}
+  if(i===0){const {weeklyStudent}=await import('./weekly.mjs?v=duplex-1218');if(stamp!==version)return;try{await weeklyStudent({api,app,button,active:()=>stamp===version,refresh:()=>home(0),start})}catch(e){if(stamp===version){app.replaceChildren(E('h1','班级任务'),E('p',e.message),button('重试加载',()=>home(0)))}};}
 
   if(i===0)return;
   const review=()=>{if(!due.length){const {body}=panel('待巩固词汇');body.textContent='今天的到期词已清。';return}
@@ -61,7 +61,7 @@ async function home(i){
     classroom:async()=>{const {classroom}=await import('./classroom.mjs?v=exam-pack-1213');if(active())await classroom(api)}});
   }
   if(i===3){
-   const {profile}=await import('./student-tools.mjs?v=profile-1217');if(!active())return;
+   const {profile}=await import('./student-tools.mjs?v=duplex-1218');if(!active())return;
    await profile({...common,me,member,due,logout,review,classRecords,books:()=>home(1)})
   }
  }catch(e){if(active()){app.replaceChildren(...heading,E('p',e.message),button('重试加载 / 保存',()=>{api.invalidate?.();return home(i)},'primary'),button('退出登录',logout));msg.textContent=''}}

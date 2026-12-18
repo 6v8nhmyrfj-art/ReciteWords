@@ -25,7 +25,7 @@ export async function downloadCombinedScreening(api,student,tasks){
  groups.sort((a,b)=>rank(a.title)-rank(b.title)||a.title.localeCompare(b.title,'zh-CN'));
  const total=groups.reduce((sum,g)=>sum+g.words.length,0);
  if(total){
-  const {saveSheet}=await import('./screening-word.mjs?v=combined-1210');
+  const {saveSheet}=await import('./screening-word.mjs?v=duplex-1218');
   await saveSheet(student.name,'全部',[],groups);
  }
  return {total,books:seen.size};
@@ -40,7 +40,7 @@ export async function screeningList(api,task,student){
  if(!d.open)return;
  const words=data.words||[],unknown=words.filter(w=>w.status==='不熟悉'),pending=words.filter(w=>w.status==='待筛选'),done=words.length-pending.length;
  const counts=node('p',data.student+' · '+screeningStats(done,words.length,done-unknown.length)),tabs=node('nav'),list=node('ol'),download=node('button','下载生词单（Word）'),message=node('small');
- download.disabled=!unknown.length;download.onclick=async()=>{try{const {saveSheet}=await import('./screening-word.mjs?v=combined-1210');await saveSheet(data.student,data.title,unknown)}catch(e){message.textContent='下载失败：'+e.message}};
+ download.disabled=!unknown.length;download.onclick=async()=>{try{const {saveSheet}=await import('./screening-word.mjs?v=duplex-1218');await saveSheet(data.student,data.title,unknown)}catch(e){message.textContent='下载失败：'+e.message}};
  body.replaceChildren(counts,tabs,list,download,message);
  function select(key){
  for(const b of tabs.children)b.setAttribute('aria-pressed',String(b.dataset.key===key));

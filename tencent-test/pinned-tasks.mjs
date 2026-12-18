@@ -35,7 +35,7 @@ export async function pinnedStudent({api,host,active,start,drawTask,data:provide
  const book=await api.loadBook('library',{id:t.library});if(!active())return;
  if(t.kind==='library')return start(book,'self');
  return openScreen(t,book);
- },local));if(t.kind==='screening')card.append(button('查看筛词与下载生词单',async()=>{const {screeningList}=await import('./screening-list.mjs');await screeningList(api,t)},local));card.append(local,body);host.append(card)}
+ },local));if(t.kind==='screening')card.append(button('查看筛词与下载生词单',async()=>{const {screeningList}=await import('./screening-list.mjs?v=duplex-1218');await screeningList(api,t)},local));card.append(local,body);host.append(card)}
  }catch(e){if(!active())return;status.textContent='置顶任务加载失败：'+e.message;host.append(button('重试置顶任务',load,status))}}
  await load();
 }

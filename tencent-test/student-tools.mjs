@@ -119,10 +119,10 @@ export async function profile({app,E,button,api,member,due,logout,active,review,
    body.append(button(label+' · Word',async()=>{
     status.textContent='正在准备…';
     try{
-     const [words,{saveSheet},{screeningPhonetic}]=await Promise.all([readProfile(api,key),import('./screening-word.mjs'),import('./screening-phonetics.mjs')]);
+     const [words,{saveSheet}]=await Promise.all([readProfile(api,key),import('./screening-word.mjs?v=duplex-1218')]);
      if(!d.open)return;
      if(!words.length){status.textContent='暂无可下载的词汇';return}
-     await saveSheet(member.display_name,label,words.map((w,i)=>({...w,n:i+1,phonetic:screeningPhonetic(w)})));
+     await saveSheet(member.display_name,label,words);
      status.textContent='已生成 '+words.length+' 词的 Word 文档'
     }catch(e){status.textContent=e.message}
    },'sh-full'))

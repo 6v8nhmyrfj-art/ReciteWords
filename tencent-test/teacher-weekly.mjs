@@ -1,6 +1,6 @@
-import {distinctScreenings,downloadCombinedScreening} from './screening-list.mjs?v=combined-1210';
+import {distinctScreenings,downloadCombinedScreening} from './screening-list.mjs?v=duplex-1218';
 import {screeningStats} from './screening-stats.mjs';
-import {taskHistory} from './teacher-task-history.mjs?v=pool-1216';
+import {taskHistory} from './teacher-task-history.mjs?v=duplex-1218';
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n};
 export function studentWeek(s,today){
  const tasks=[...s.items.map(i=>({...i,label:i.kind==='form'?i.title:({vocabulary:'学习',review:'复习',transform:'词形转换',test:'单词测试'})[i.kind]+' · '+i.title,unit:'条'})),...s.oral.map(i=>({...i,label:'每日口头抽查',unit:'轮'}))];
@@ -76,7 +76,7 @@ export async function teacherWeekly(api,host,{signal,onCheckin}={}){
    const sheets=button('',async()=>{
     sheets.disabled=true;
     try{
-     const {openClassSheets}=await import('./class-sheets.mjs?v=class-sheets-1216');
+     const {openClassSheets}=await import('./class-sheets.mjs?v=duplex-1218');
      if(title.isConnected&&!signal?.aborted)await openClassSheets(api,group,classes,signal)
     }catch{alert('生词单加载失败，请刷新页面重试。')}
     finally{sheets.disabled=false}
@@ -126,7 +126,7 @@ export async function teacherWeekly(api,host,{signal,onCheckin}={}){
   }
   for(const t of tasks){const item=el('div',null,'tw-detail-row');item.append(el('strong',t.title));
    if(t.total!=null)item.append(el('small',t.kind==='screening'?screeningStats(t.done,t.total,t.familiar):'已完成 '+t.done+' / '+t.total));
-   if(t.kind==='screening')item.append(button('查看已筛选、待筛选',async()=>{const {screeningList}=await import('./screening-list.mjs?v=combined-1210');await screeningList(api,t,s.id)}));
+   if(t.kind==='screening')item.append(button('查看已筛选、待筛选',async()=>{const {screeningList}=await import('./screening-list.mjs?v=duplex-1218');await screeningList(api,t,s.id)}));
    d.append(item);
   }
   d.addEventListener('close',()=>d.remove());document.body.append(d);d.showModal();

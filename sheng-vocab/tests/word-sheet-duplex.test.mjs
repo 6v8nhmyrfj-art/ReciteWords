@@ -1,0 +1,39 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {classPrintPages,classWordFiles,wordSheet} from '../screening-word.mjs';
+
+const entries=n=>Array.from({length:n},(_,i)=>({en:'go',pos:'v.',zh:'去',book:'基础突破词汇手册512',sourceNo:i+23}));
+const cls={cohort:'示例班',scope:'week',week:'2026-12-14',end:'2026-12-20',
+ students:[101,51,1].map((n,i)=>({id:String(i),name:'同名同学',words:entries(n)}))};
+// The offline writer uses the ZIP "store" method.
+async function body(file){
+ const xml=(await file.text()).match(/<w:body>(.*?)<\/w:body>/s);
+ assert(xml);return xml[1];
+}
+test('duplex boundaries and class estimate include only necessary blank backs',async()=>{
+ const {blob}=await classWordFiles(cls,false);
+ const xml=await body(blob);
+ assert.deepEqual([1,50,51,100,101,150,151,200].map(n=>classPrintPages(entries(n))),[2,2,2,2,4,4,4,4]);
+ const parts=xml.split('</w:sectPr>').slice(0,-1);
+ assert.deepEqual(parts.map(p=>p.match(/r:id="(rEmpty|rFooter)"/)[1]),['rFooter','rEmpty','rFooter','rFooter','rEmpty']);
+ assert.deepEqual(parts.map(p=>(p.match(/的本周生词表/g)||[]).length),[3,0,2,1,0]);
+ for(const i of [1,4])assert.doesNotMatch(parts[i],/<w:tbl>|<w:drawing>|<w:t [^>]*>[^<]+/);
+ assert.equal((xml.match(/w:val="oddPage"/g)||[]).length,2);
+ assert.match(parts[2],/同名同学（2）/);
+ assert.equal((xml.match(/w:pgNumType w:start="1"/g)||[]).length,3);
+ assert.match(xml,/基础突破512/);assert.match(xml,/>023</);assert.doesNotMatch(xml,/>001</);
+ const zip=await classWordFiles(cls,true);
+ assert.equal(zip.blob.type,'application/zip');
+ assert.match(await zip.blob.text(),/同名同学（3）_本周生词单/);
+});
+test('one pupil gets a continuous sheet across books, with source numbers and escaped labels',async()=>{
+ const groups=['基础突破512','进阶提升243','高分冲刺178'].map((title,i)=>({title,words:[{n:i+13,en:'be',pos:'v.',zh:'是',phonetic:'/biː/'}]}));
+ const xml=await body(wordSheet('甲&乙','全部',[],null,groups));
+ assert.match(xml,/甲&amp;乙的全部生词表/);
+ for(const s of ['013','014','015','was/were–been','/biː/','基础','进阶','高分'])assert.ok(xml.includes('>'+s+'<'));
+ assert.doesNotMatch(xml,/rEmpty|pageBreakBefore/);
+});
+test('unknown source does not invent a book position or duplicate the title',async()=>{
+ const xml=await body(wordSheet('小明','本周生词表',[{en:'go',zh:'去',n:1}]));
+ assert.match(xml,/来源未记录/);assert.doesNotMatch(xml,/生词表生词表|>001</);
+});
