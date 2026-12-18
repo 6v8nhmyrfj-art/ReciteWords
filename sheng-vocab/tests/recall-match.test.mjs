@@ -59,3 +59,28 @@ test('Chinese oral recall accepts notes and whole senses but rejects English ech
   expect({en:'mean',zh:'意思是；意味着'},ZH,['意思是','意味着','意思是；意味着。'],['mean','不是']);
   expect({en:'break into',zh:'闯入；突然开始（哭、笑等）'},ZH,['闯入；突然开始（哭、笑等）','闯入'],['哭','笑等']);
 });
+
+test('oral practice accepts equivalent Chinese senses across books; no opposite or mixed guesses',()=>{
+  expect({en:'GLAD',zh:'高兴的',pos:'adj.'},ZH,['开心','快乐的','非常开心','意思是：很高兴','开心、高兴'],['不开心','很不开心','开心或不开心','高','开心，悲伤','GLAD']);
+  expect({en:'joy',zh:'快乐'},ZH,['高兴','开心','愉快'],['不高兴','难过']);
+  expect({en:'sad',zh:'难过的'},ZH,['伤心','悲伤的'],['高兴','不伤心']);
+  expect({en:'kind',zh:'种类'},ZH,['种类'],['善良','友善']);
+  expect({en:'use AI',zh:'使用AI'},ZH,['使用ai','使用ＡＩ'],['不使用AI']);
+  expect({en:'work hard',zh:'认真地学习',kind:'phrase'},ZH,['认真学习'],['认真','认真地工作','不认真地学习']);
+  expect({en:'agree',zh:'完全同意这个意见'},ZH,['完全同意这个意见'],['完全不同意这个意见']);
+});
+
+test('noun endings remain meaningful',()=>{
+  expect({en:'birthplace',zh:'出生地',pos:'n.'},ZH,['出生地'],['出生']);
+  expect({en:'quickly',zh:'迅速地',pos:'adv.'},ZH,['快速'],['慢慢']);
+});
+
+test('practice and scheduled oral recall share one sense dictionary',async()=>{
+  const {readFileSync}=await import('node:fs');
+  const js=readFileSync(new URL('../recall-match.mjs',import.meta.url),'utf8');
+  const sql=readFileSync(new URL('../deploy/tencent/migrations/recall-flex-20261218.sql',import.meta.url),'utf8');
+  const groups=JSON.parse(js.split('const senseGroups = ')[1].split(';')[0]);
+  const map={};
+  for(const group of groups)for(const term of group)map[term]=[...new Set([...(map[term]||[]),...group])];
+  assert.deepEqual(map,JSON.parse(sql.split('$vocab$')[1]));
+});

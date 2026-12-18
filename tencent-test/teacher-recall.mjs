@@ -1,5 +1,5 @@
 import {backendConfig} from './backend-config.mjs?v=recall-1216';
-import {matchesRecall,recallPrompt} from './recall-match.mjs?v=zh-recall-1217';
+import {matchesRecall,recallPrompt} from './recall-match.mjs?v=flex-1218';
 import {startLocalSpeech} from './recall-speech.mjs?v=desk-mic-1217';
 
 // Teacher and free practice use snapshots. Only a scheduled student task writes answers.

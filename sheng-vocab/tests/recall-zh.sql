@@ -4,6 +4,18 @@ do $$
 declare x uuid; sid uuid; s jsonb; wk0 date:=date_trunc('week',now() at time zone 'Asia/Shanghai')::date;
  day0 date:=wk0-80; n int; bad int;
 begin
+ if not rw_private.recall_zh('{"en":"Glad","zh":"高兴的","pos":"adj."}','非常开心')
+ or not rw_private.recall_zh('{"en":"joy","zh":"快乐"}','愉快')
+ or not rw_private.recall_zh('{"en":"sad","zh":"难过的"}','悲伤的')
+ or not rw_private.recall_zh('{"en":"use AI","zh":"使用AI"}','使用ａｉ')
+ or not rw_private.recall_zh('{"en":"study hard","zh":"认真地学习"}','认真学习')
+ or rw_private.recall_zh('{"en":"agree","zh":"完全同意这个意见"}','完全不同意这个意见')
+ or rw_private.recall_zh('{"en":"happy","zh":"开心的"}','不高兴')
+ or rw_private.recall_zh('{"en":"kind","zh":"种类"}','善良')
+ or rw_private.recall_zh('{"en":"glad","zh":"高兴的"}','开心，难过')
+ or rw_private.recall_zh('{"en":"birthplace","zh":"出生地","pos":"n."}','出生')
+ or not rw_private.recall_zh('{"en":"quickly","zh":"迅速地","pos":"adv."}','快速')
+ then raise exception 'Flexible sense mismatch';end if;
  if not rw_private.recall_zh('{"en":"patient","zh":"adj. 有耐心的"}','耐心的')
  or rw_private.recall_zh('{"en":"patient","zh":"n. 病人"}','耐心的')
  or rw_private.recall_zh('{"en":"protect","zh":"保护"}','保护，破坏')

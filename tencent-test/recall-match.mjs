@@ -39,7 +39,7 @@ const english = text => clean(text).toLowerCase().replace(/[’‘]/g, "'")
   .replace(/\b(can't|cannot)\b/g, 'can not').replace(/\bwon't\b/g, 'will not')
   .replace(/\b(do|does|did|would|could|should|must|might|is|are|was|were|have|has|had|need)n't\b/g, '$1 not')
   .trim().replace(/\s+/g, ' ');
-const chinese = text => clean(text).replace(pos, '').replace(/\s+/g, '')
+const chinese = text => clean(text).toLowerCase().replace(pos, '').replace(/\s+/g, '')
   .replace(/\.{3,}/g, '……').replace(/[。.!?,、;]+$/, '');
 
 // A comma in a sentence or in a pattern such as “如果……，就……” is not
@@ -49,6 +49,175 @@ function senses(word) {
   if (word.kind === 'sentence' || /[。!?？！]/.test(text)) return [text.replace(pos, '')];
   const separators = /[()（）…]/.test(text) || text.includes('...') ? /[;；\n]/ : /[;；,，、/\n]/;
   return text.split(separators).map(s => s.trim().replace(pos, '')).filter(Boolean);
+}
+
+// Keep the exact same, non-transitive sense groups in the Tencent function.
+const senseGroups = [["悲伤","难过","伤心","悲哀"],
+  ["生气","发怒","愤怒","恼火"],
+  ["惊讶","吃惊","惊奇","诧异"],
+  ["害怕","恐惧","惧怕","害怕的"],
+  ["担心","担忧","忧虑"],
+  ["激动","兴奋"],
+  ["累","疲倦","疲劳","疲惫"],
+  ["漂亮","好看","美丽","漂亮的"],
+  ["友好","友善"],
+  ["善良","心地善良"],
+  ["聪明","聪慧","机灵"],
+  ["勇敢","有勇气"],
+  ["有趣","有意思"],
+  ["简单","容易","简易"],
+  ["有名","著名","出名"],
+  ["不同","不一样"],
+  ["相同","一样"],
+  ["快速","迅速","飞快","很快"],
+  ["慢","慢慢","缓慢"],
+  ["便宜","价钱低","价格低"],
+  ["昂贵","贵","价格高"],
+  ["干净","洁净"],
+  ["自信","有信心"],
+  ["糟糕","很糟"],
+  ["礼貌","有礼貌"],
+  ["幸运","走运"],
+  ["巨大","庞大"],
+  ["微小","很小"],
+  ["相似","类似"],
+  ["特别","特殊"],
+  ["美味","好吃","可口"],
+  ["贫穷","穷"],
+  ["富有","富裕","有钱"],
+  ["生病","有病"],
+  ["无聊","乏味"],
+  ["感谢","谢谢","感激"],
+  ["喜爱","喜欢"],
+  ["厌恶","讨厌"],
+  ["保护","保卫","防护"],
+  ["帮助","帮忙","协助"],
+  ["结束","终结"],
+  ["到达","抵达"],
+  ["离开","离去"],
+  ["获得","得到","取得"],
+  ["购买","买"],
+  ["选择","挑选","选取"],
+  ["参加","参与"],
+  ["照顾","照料","照看"],
+  ["沟通","交流"],
+  ["发觉","发现"],
+  ["寻找","寻觅"],
+  ["准备","预备"],
+  ["解释","说明"],
+  ["提高","提升"],
+  ["记住","记得"],
+  ["忘记","遗忘","忘掉"],
+  ["告诉","告知"],
+  ["回答","答复","回复"],
+  ["建造","修建","建设"],
+  ["减少","减低"],
+  ["增加","增多"],
+  ["明白","理解","懂得"],
+  ["学习","学"],
+  ["尝试","试一试","试试"],
+  ["期待","盼望","期盼"],
+  ["鼓舞","鼓励","激励"],
+  ["相信","信任"],
+  ["解决","处理好"],
+  ["展示","展现"],
+  ["机会","机遇"],
+  ["方法","办法","方式"],
+  ["原因","缘由"],
+  ["孩子","儿童","小孩"],
+  ["朋友","友人"],
+  ["教师","老师"],
+  ["父母","爸爸妈妈","双亲"],
+  ["礼物","礼品"],
+  ["假期","假日"],
+  ["影片","电影"],
+  ["旅行","旅游"],
+  ["信息","讯息"],
+  ["比赛","竞赛"],
+  ["技能","技巧"],
+  ["许多","很多","大量","好多"],
+  ["马上","立刻","立即"],
+  ["最后","最终"],
+  ["经常","常常","时常"],
+  ["有时","有时候"],
+  ["通常","一般来说"],
+  ["大约","大概","约"],
+  ["突然","忽然"],
+  ["因为","由于"],
+  ["虽然","尽管"],
+  ["但是","可是","然而"],
+  ["因此","所以","因而"],
+  ["此外","另外"],
+  ["例如","比如"],
+  ["擅长","善于"],
+  ["放弃","舍弃"],
+  ["意识到","认识到"],
+  ["对感兴趣","对有兴趣"],
+  ["准时","按时"],
+  ["照相","拍照"],
+  ["关心","在意"],
+  ["缺少","缺乏"],
+  ["小心","谨慎"],
+  ["有耐心","耐心的"],
+  ["认真","仔细"],
+  ["高兴","开心","快乐","愉快","喜悦","欢喜","快活","感到高兴","感到开心","感到快乐","感到愉快"],
+  ["紧张","紧张的"],
+  ["健康","健康的"],
+  ["安全","安全的"],
+  ["重要","重要的"],
+  ["有益","有好处"],
+  ["兴旺","繁荣"],
+  ["有价值","有价值的"],
+  ["困难","困难的","难的","艰难","难"],
+  ["安静","安静的","宁静"],
+  ["努力","尽力"],
+  ["出现","显现"],
+  ["到处","处处"],
+  ["同意","赞同"],
+  ["反对","不同意"],
+  ["不能","不可以"],
+  ["必须","一定要"],
+  ["回家","回到家"],
+  ["出发","动身"],
+  ["照顾好","照料好"],
+  ["花费时间","花时间"]];
+const aliases = new Map();
+for (const group of senseGroups) for (const term of group) {
+  if (!aliases.has(term)) aliases.set(term, new Set());
+  for (const variant of group) aliases.get(term).add(variant);
+}
+function addSpokenForms(allowed, word) {
+  if(word.kind==='sentence'||/[。!?？！]/.test(word.zh))return;
+  const adjective=/\b(?:adj|adv)\./i.test(word.pos||'')||/^(?:adj|adv)\./i.test(word.zh);
+  const base=[...allowed];
+  for(const s of base) {
+    // 地 can be part of a noun (出生地). Only strip it for adverbs.
+    const modifier=adjective||s.endsWith('的')&&!s.endsWith('目的');
+    const plain=modifier?s.replace(/[的地]$/,''):s;
+    if(modifier && plain.length>=2)allowed.add(plain);
+    const variants=aliases.get(s)||aliases.get(plain);
+    if(!variants)continue;
+    for(const v of variants){
+      allowed.add(v);
+      if(modifier&&!/[的地]$/.test(v))allowed.add(v+(s.endsWith('地')?'地':'的'));
+    }
+  }
+}
+// Preserve every content character and its order. Only optional spoken particles
+// may differ, with at least 80% coverage of the longer expression.
+const core=s=>s.replace(/了$/,'').replace(/^([一-龥]{2,}?)[的地]/,'$1');
+function matchesSense(s,allowed,word){
+  if(!s)return false;
+  if(allowed.has(s))return true;
+  if(word.kind==='sentence'||/[。!?？！]/.test(word.zh))return false;
+  const spoken=s.replace(/^(?:非常|特别|很)(?=.{2,}$)/,'');
+  if(spoken!==s && (/(?:adj|adv)\./i.test(word.pos||'')||/[的地]$/.test(word.zh)||/^(?:高兴|开心|快乐|愉快|难过|伤心|悲伤|生气|害怕|兴奋|喜欢)$/.test(spoken)) && allowed.has(spoken))return true;
+  if(!/^[一-龥]{4,}$/.test(s))return false;
+  for(const v of allowed){
+    if(!/^[一-龥]{4,}$/.test(v)||/目的|土地|了解|地方|地点|地区|地球|当地|基地|场地|目的地/.test(v+'|'+s))continue;
+    if(core(s)===core(v)&&core(s).length*5>=Math.max(v.length,s.length)*4)return true;
+  }
+  return false;
 }
 
 export function recallPrompt(word, lang) {
@@ -84,8 +253,9 @@ export function matchesRecall(word, lang, text) {
   }
   const group = synonyms.get(key);
   if (group?.some(s => allowed.has(s))) group.forEach(s => allowed.add(s));
+  addSpokenForms(allowed,word);
   // Never discard unrecognized words or negation, even after a correct meaning.
-  if ((chinese(text) && chinese(text)===chinese(word.zh)) || allowed.has(chinese(text)) || allowed.has(chinese(answers))) return true;
+  if ((chinese(text) && chinese(text)===chinese(word.zh)) || matchesSense(chinese(text),allowed,word) || matchesSense(chinese(answers),allowed,word)) return true;
   const parts = answers.split(/[;,、/\n]+/).map(chinese);
-  return parts.length > 0 && parts.length <= 8 && parts.every(s => allowed.has(s));
+  return parts.length > 0 && parts.length <= 8 && parts.every(s => matchesSense(s,allowed,word));
 }
