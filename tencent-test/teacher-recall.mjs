@@ -1,5 +1,5 @@
 import {backendConfig} from './backend-config.mjs?v=recall-1216';
-import {matchesRecall,recallPrompt} from './recall-match.mjs?v=flex-1218';
+import {matchesRecall,recallPrompt,RECALL_GRADE_VERSION} from './recall-match.mjs?v=meaning-1219-v2';
 import {startLocalSpeech} from './recall-speech.mjs?v=desk-mic-1217';
 
 // Teacher and free practice use snapshots. Only a scheduled student task writes answers.
@@ -45,7 +45,7 @@ export async function taskRecall(api,item,active,refresh){
 async function openRecall(api,teacher,assignment=null){
  if(document.getElementById('teacher-recall'))return;
  const host=document.createElement('div'),root=host.attachShadow({mode:'open'});
- host.id='teacher-recall';
+ host.id='teacher-recall';host.dataset.gradingVersion=RECALL_GRADE_VERSION;
  host.setAttribute('role','dialog');host.setAttribute('aria-label','生词口答');
  host.setAttribute('aria-modal','true');
  const style=document.createElement('link');

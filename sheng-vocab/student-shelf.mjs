@@ -27,7 +27,7 @@ export async function shelf({api,app,E,button,row,active,start,basic,due,review,
   const links=menu(line(button,'repeat','待巩固词汇',due.length+' 词',review,'gold'),wrong);
   if(checks)links.append(line(button,'target','熟词抽查',checks+' 词',check,'green'));
   main.append(banner(button,'生词口答','看英文，说中文 · 自选范围','选词练习',async()=>{
-   const {studentRecall}=await import('./teacher-recall.mjs?v=flex-1218');
+   const {studentRecall}=await import('./teacher-recall.mjs?v=meaning-1219-v2');
    if(active())await studentRecall(api);
   }),links);
   const container=bookSection(main,'我的词书',button);

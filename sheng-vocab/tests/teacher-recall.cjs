@@ -43,6 +43,7 @@ const audio=process.env.RECALL_AUDIO;
   const tap=id=>width<900?q(id).tap():q(id).click();
   const focus=async()=>assert(await q('input').evaluate(e=>e===e.getRootNode().activeElement));
   await q('start').waitFor();
+  assert.equal(await ui.getAttribute('data-grading-version'),'meaning-1219-v2');
   if(process.env.SHOTS)await p.screenshot({path:'/tmp/rw-setup'+width+'.png'});
   await q('studentSelect').selectOption('1');assert(await q('start').isDisabled());
   await q('studentSelect').selectOption('2');
@@ -87,7 +88,7 @@ const audio=process.env.RECALL_AUDIO;
    await tap('cn');await q('input').focus();
   }else{
    await p.keyboard.type('protect');await tap('send');await focus();
-   await tap('en');await focus();await p.keyboard.insertText('保卫。');await p.keyboard.press('Enter');await focus();
+   await tap('en');await focus();await p.keyboard.insertText('嗯，意思是：保，， 卫！！');await p.keyboard.press('Enter');await focus();
    await tap('cn')
   }
   assert.equal(await q('word').innerText(),'环境');
@@ -161,7 +162,7 @@ const audio=process.env.RECALL_AUDIO;
   if(process.env.SHOTS)await p.screenshot({path:'/tmp/rw-student-books'+width+'.png'});
   await q('hi').fill('1');await tap('start');await focus();assert.match(await q('group').innerText(),/1 \/ 1/);
   assert.equal(await q('word').innerText(),'protect');assert.match(await q('mic').innerText(),/说中文/);
-  await tap('skip');await tap('advance');await tap('retry');await q('input').fill('保护');await tap('send');
+  await tap('skip');await tap('advance');await tap('retry');await q('input').fill('  保！ ，，卫。  ');await tap('send');
   assert.match(await q('headline').innerText(),/全部答对/);
   await tap('leave');await tap('leave');await ui.waitFor({state:'detached'});
   assert.deepEqual(writes,[]);assert.deepEqual(errors,[]);console.log('PASS',width,height);

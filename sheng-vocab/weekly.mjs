@@ -99,7 +99,7 @@ export async function weeklyStudent({api,app,button,active,refresh,start}){
    detail.list.append(E('p',i.date+' · 看英文，说中文 · 已过关 '+i.done+' / '+i.total+' 词'),E('p','教师只读查看，可用测试学生试做。'));
    return
   }
-  const {taskRecall}=await import('./teacher-recall.mjs?v=flex-1218');
+  const {taskRecall}=await import('./teacher-recall.mjs?v=meaning-1219-v2');
   if(active())await taskRecall(api,i,active,()=>{if(active())refresh()});
  }
  const drawTask=(i,today=data.today)=>{
@@ -112,7 +112,7 @@ export async function weeklyStudent({api,app,button,active,refresh,start}){
      const done=()=>{if(active())refresh()};
      const adapter=(_,method,body)=>practice(body.p_action,body.p);
      if(i.desk===2){
-      const {taskRecall}=await import('./teacher-recall.mjs?v=flex-1218');
+      const {taskRecall}=await import('./teacher-recall.mjs?v=meaning-1219-v2');
       if(active())await taskRecall(adapter,i,active,done)
      }else if(i.desk===0){
       const {bookScreening}=await import('./book-screening.mjs?v=desk-1217');
