@@ -1,16 +1,16 @@
-import {classWordFiles,classPrintPages} from './screening-word.mjs?v=duplex-1218';
+import {classWordFiles,classPrintPages,sheetFilename} from './screening-word.mjs?v=names-1218';
 const markup=`<dialog id="picker" aria-labelledby="title"><header class="row"><div class="inline hero"><div class="logo" data-icon="doc"></div><div><h2 id="title" autofocus tabindex="-1" style="outline:none">下载生词单</h2><label class="classpick"><select id="grade" aria-label="切换班级"></select><span data-icon="down"></span></label></div></div><button class="close" data-icon="close" aria-label="关闭" id="exit"></button></header>
 <div class="scroll" id="scroll"><div class="row"><h4>生词范围</h4><small id="date"></small></div><div class="tabs" id="period"><button>本周生词</button><button>全部生词</button></div><div class="help" id="range"></div>
 <div class="row head"><h4>选择学生<strong id="selected"></strong></h4><div class="inline tools"><button class="link" id="all">全选</button><i></i><button class="link" id="none">清空</button></div></div>
 <div class="grid" id="students"></div><div id="empty" class="help" hidden></div>
 <div class="format"><h4>下载方式</h4><div class="tabs" id="format"><button><span data-icon="doc"></span>合并为 Word</button><button><span data-icon="zip"></span>分开打包 ZIP</button></div><div id="desc" class="help"></div></div></div>
-<footer><div id="notice" role="status"></div><div class="row"><div class="sum" aria-live="polite" id="summary"></div><button class="primary" id="download"><span data-icon="save"></span><span id="verb"></span></button></div></footer></dialog>
+<footer><div id="filename" class="muted" hidden></div><div id="notice" role="status"></div><div class="row"><div class="sum" aria-live="polite" id="summary"></div><button class="primary" id="download"><span data-icon="save"></span><span id="verb"></span></button></div></footer></dialog>
 `;
 export async function openClassSheets(api,initial,classes,signal){
  const host=document.createElement('div'),root=host.attachShadow({mode:'open'});
  root.innerHTML=markup;
  const css=document.createElement('link');
- css.rel='stylesheet';css.href='./class-sheets.css?v=class-sheets-1216';
+ css.rel='stylesheet';css.href='./class-sheets.css?v=names-1218';
  const ready=new Promise((resolve,reject)=>{css.onload=resolve;css.onerror=()=>reject(Error('样式加载失败，请刷新重试'))});
  root.prepend(css);document.body.append(host);
  try{await ready}catch(e){host.remove();throw e}
@@ -29,6 +29,10 @@ root.querySelectorAll('[data-icon]').forEach(e=>e.innerHTML=icon(e.dataset.icon)
  $('exit').onclick=close;
  const eligible=()=>snapshot?.students.filter(s=>s.words.length)||[];
  const picked=()=>eligible().filter(s=>allMode||marks.has(s.id));
+ function selection(students){
+  const wholeClass=students.length>1&&(allMode||students.length===snapshot.students.length);
+  return {...snapshot,students,wholeClass};
+ }
  function tabs(id,sel){
   [...$(id).children].forEach((b,j)=>{b.classList.toggle('on',j===sel);b.setAttribute('aria-pressed',String(j===sel))})
  }
@@ -44,7 +48,10 @@ root.querySelectorAll('[data-icon]').forEach(e=>e.innerHTML=icon(e.dataset.icon)
   $('selected').textContent=snapshot?n+' / '+snapshot.students.length+' 人':'';
   $('all').disabled=allMode||!k;$('none').disabled=!n;
   $('summary').innerHTML=n?'<b>'+n+'</b> 人 · <b>'+total.toLocaleString('en-US')+'</b> 词<small>'+(format?n+' 份 Word · 1 个压缩包':'1 份 Word · 约 '+ms.reduce((a,m)=>a+m.printPages,0)+' 页')+'</small>':snapshot?(k?'请选择学生<small>点击姓名可多选</small>':'暂无可下载的生词'):'';
-  $('verb').textContent=n&&n===k?'下载全班生词单':n?'下载所选生词单':'下载生词单';
+  const choice=selection(ms);
+  $('filename').hidden=!n;
+  $('filename').textContent=sheetFilename(choice,!!format);
+  $('verb').textContent=choice.wholeClass?'下载全班生词单':n>1?'下载所选生词单':'下载生词单';
   $('download').disabled=busy||!n
  }
  function render(){
@@ -102,7 +109,7 @@ root.querySelectorAll('[data-icon]').forEach(e=>e.innerHTML=icon(e.dataset.icon)
   $('scroll').inert=true;$('grade').disabled=true;$('download').disabled=true;$('verb').textContent='正在生成…';
   $('notice').textContent='';
   try{
-   const file=await classWordFiles({...snapshot,students},!!format,logo);
+   const file=await classWordFiles(selection(students),!!format,logo);
    if(id!==request||!dialog.open)return;
    const url=URL.createObjectURL(file.blob),a=document.createElement('a');
    a.href=url;a.download=file.name;document.body.append(a);a.click();a.remove();

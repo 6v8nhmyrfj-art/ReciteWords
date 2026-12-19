@@ -13,6 +13,7 @@ small{font-size:13px;color:var(--muted)}
 .row{justify-content:space-between}
 .link{color:var(--blue);font-size:14px;padding:5px}
 .link:disabled{color:#97a9c1}
+#filename{margin-bottom:7px;overflow-wrap:anywhere;line-height:1.4}
 #notice{font-size:13px;color:#975017;overflow-wrap:anywhere}
 
 #notice:not(:empty){margin-bottom:8px}

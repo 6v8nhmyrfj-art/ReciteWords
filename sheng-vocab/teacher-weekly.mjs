@@ -76,7 +76,7 @@ export async function teacherWeekly(api,host,{signal,onCheckin}={}){
    const sheets=button('',async()=>{
     sheets.disabled=true;
     try{
-     const {openClassSheets}=await import('./class-sheets.mjs?v=duplex-1218');
+     const {openClassSheets}=await import('./class-sheets.mjs?v=names-1218');
      if(title.isConnected&&!signal?.aborted)await openClassSheets(api,group,classes,signal)
     }catch{alert('生词单加载失败，请刷新页面重试。')}
     finally{sheets.disabled=false}

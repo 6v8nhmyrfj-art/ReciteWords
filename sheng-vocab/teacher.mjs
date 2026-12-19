@@ -1,7 +1,7 @@
 import {studentPortal} from './test-students.mjs?v=media-volume-1213';
 import {shortBookTitle,bookDescription,shortInstructions} from './book-label.mjs?v=exam-pack-1213';
 import {pinnedTeacher} from './pinned-tasks.mjs?v=duplex-1218';
-import {teacherWeekly} from './teacher-weekly.mjs?v=duplex-1218';
+import {teacherWeekly} from './teacher-weekly.mjs?v=names-1218';
 import {classProgress} from './class-progress.mjs?v=class-modes-20261129';
 import {teacherLibrary} from './teacher-library.mjs?v=book-print-1216';
 

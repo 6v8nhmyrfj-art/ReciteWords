@@ -181,27 +181,48 @@ export async function saveSheet(student,title,words,groups=null){
  a.href=url;a.download=(groups?student+'的全部生词表.docx':student+'-'+title+'-生词复习单.docx').replace(/[/\\:*?"<>|]/g,'_');document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
 }
 
-const safePart=s=>String(s).replace(/[\u0000-\u001f\u007f/\\:*?"<>|]/g,'_').replace(/^\.+|\.+$/g,'').trim().slice(0,60)||'未命名';
+const safePart=s=>String(s??'').normalize('NFC').replace(/[\u0000-\u001f\u007f/\\:*?"<>|]/g,'_').replace(/^\.+|\.+$/g,'').trim()||'未命名';
+
+// Shorten unusually long names independently to fit common 255-byte file limits.
+function distinctNames(students,limit=60){
+ const used=new Set();
+ return students.map(s=>{
+  const chars=Array.from(safePart(s.name));
+  const fit=suffix=>chars.slice(0,limit-Array.from(suffix).length).join('')+suffix;
+  let name=fit(''),k=1;
+  while(used.has(name.toLowerCase()))name=fit('（'+(++k)+'）');
+  used.add(name.toLowerCase());
+  return name;
+ });
+}
+
+export function sheetFilename({cohort,students,wholeClass},separate=false){
+ const n=students.length;
+ if(!n)return '';
+ const group=Array.from(safePart(cohort)).slice(0,50).join('');
+ let who=n===1?distinctNames(students,55)[0]
+  :wholeClass?group+'全班'
+  :n<=5?distinctNames(students,55).join('、')
+  :group+'（'+n+'人）';
+ if(new TextEncoder().encode(who).length>235)who=distinctNames(students,Math.floor(55/n)).join('、');
+ return who+'的生词单'+(separate?'.zip':'.docx');
+}
 
 // One immutable roster snapshot. Never join by name; names can repeat.
-export async function classWordFiles({cohort,scope,week,end,students},separate,logo){
+export async function classWordFiles(selection,separate,logo){
+ const {cohort,scope,week,end,students}=selection;
  if(!students.length||students.some(s=>!s.words?.length))throw Error('请选择有生词的学生');
  const title=scope==='week'?'本周':'全部';
  const period=scope==='week'?week.replaceAll('-','.')+' — '+end.slice(5).replace('-','.'):'';
  const subtitle=[cohort,period].filter(Boolean).join('    /    ');
- const base=safePart(cohort)+'_'+title+'生词单'+(scope==='week'?'_'+week+'_'+end:'');
- const used=new Set();
- const list=students.map(s=>{
-  let name=safePart(s.name),k=1;
-  while(used.has(name.toLowerCase()))name=safePart(s.name)+'（'+(++k)+'）';
-  used.add(name.toLowerCase());
-  return {name,subtitle,words:s.words};
- });
+ const name=sheetFilename(selection,separate);
+ const names=distinctNames(students,55);
+ const list=students.map((s,i)=>({name:names[i],subtitle,words:s.words}));
  const build=groups=>wordSheet('',title,[],logo,groups,true);
- if(!separate)return {name:base+'.docx',blob:build(list)};
+ if(!separate)return {name,blob:build(list)};
  const files=Object.create(null);
  for(const s of list){
-  files[s.name+'_'+title+'生词单.docx']=new Uint8Array(await build([s]).arrayBuffer());
+  files[s.name+'的生词单.docx']=new Uint8Array(await build([s]).arrayBuffer());
  }
- return {name:base+'.zip',blob:zip(files,'application/zip')};
+ return {name,blob:zip(files,'application/zip')};
 }

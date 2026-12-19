@@ -11,7 +11,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  await page.goto((process.env.SHEET_URL||'http://127.0.0.1:8956/')+'teacher.css?v=class-sheets-1216');
  await page.evaluate(async()=>{
   document.body.replaceChildren();const v=document.createElement('meta');v.name='viewport';v.content='width=device-width,initial-scale=1';document.head.append(v);
-  const {teacher}=await import('./teacher.mjs?v=class-sheets-1216');
+  const {teacher}=await import('./teacher.mjs?v=names-1218');
   const students=Array.from({length:10},(_,i)=>({id:String(i),name:i<2?'同名同学':'学生'+i,cohort:i===9?'九年级强化班':'八年级青云班',items:[],oral:[]}));
   window.failOnce=true;
   const api=async(path,method,params)=>{
@@ -32,16 +32,25 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  assert(await q('#download').evaluate(e=>e.getBoundingClientRect().bottom<=innerHeight));
  assert(await q('#scroll').evaluate(e=>e.scrollWidth<=e.clientWidth));
  if(process.env.QA_DIR)await page.screenshot({path:process.env.QA_DIR+'/picker'+width+'.png'});
- async function download(ext){
+ async function download(expected){
+  const ext=expected.slice(expected.lastIndexOf('.'));
+  assert.equal(await q('#filename').textContent(),expected);
   const [d]=await Promise.all([page.waitForEvent('download'),q('#download').click()]);
-  assert(d.suggestedFilename().endsWith(ext));assert.equal(await d.failure(),null);
+  assert.equal(d.suggestedFilename(),expected);assert.equal(await d.failure(),null);
   if(process.env.QA_DIR)await d.saveAs(process.env.QA_DIR+'/out'+width+ext)
  }
- await download('.docx');await q('#none').click();assert(await q('#download').isDisabled());
- await q('.person').nth(0).click();await q('.person').nth(1).click();
+ await download('八年级青云班全班的生词单.docx');await q('#none').click();assert(await q('#download').isDisabled());
+ assert(await q('#filename').isHidden());
+ await q('.person').nth(0).click();
+ await download('同名同学的生词单.docx');
+ for(let i=1;i<5;i++)await q('.person').nth(i).click();
+ await download('同名同学、同名同学（2）、学生2、学生3、学生4的生词单.docx');
+ await q('.person').nth(5).click();
+ await download('八年级青云班（6人）的生词单.docx');
+ for(let i=2;i<6;i++)await q('.person').nth(i).click();
  await q('#period button').last().click();await q('#format button').last().click();
- await wait(2);assert((await q('#summary').textContent()).includes('204'));await download('.zip');
- await q('#grade').selectOption('九年级强化班');await wait(1);await q('#exit').click();
+ await wait(2);assert((await q('#summary').textContent()).includes('204'));await download('同名同学、同名同学（2）的生词单.zip');
+ await q('#grade').selectOption('九年级强化班');await wait(1);await download('学生9的生词单.zip');await q('#exit').click();
  await page.getByRole('button',{name:'截屏视图'}).click();await page.locator('.to-class-picker button').first().click();
  assert.equal(await page.locator('.to-shot .to-sheets').count(),0);
  assert.deepEqual(errors,[]);console.log(width,'PASS');await page.close()
