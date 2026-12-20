@@ -25,7 +25,7 @@ export async function taskDesk({host,api,libs,groups,tools,oldTasks,signal}){
  const root=document.createElement('div'),q=s=>root.querySelector(s);
  root.id='rw-task-desk';
  host.replaceChildren(root);
- const link=document.createElement('link');link.rel='stylesheet';link.href='./teacher-desk.css?v=desk-1217';
+ const link=document.createElement('link');link.rel='stylesheet';link.href='./teacher-desk.css?v=sunday-1220';
  root.textContent='正在加载班级和本周任务…';
  const styled=new Promise((resolve,reject)=>{link.onload=resolve;link.onerror=()=>reject(Error('样式加载失败'))});
  if(document.getElementById('desk-css')?.sheet){link.onload()}else{link.id='desk-css';document.head.append(link)}
@@ -173,7 +173,7 @@ export async function taskDesk({host,api,libs,groups,tools,oldTasks,signal}){
   return ''
  }
  function auto(){
-  show('自动发布设置',info('每周一 10:00','北京时间')+
+  show('自动发布设置',info('每周日 10:00','北京时间')+
    [1,2].map((t,j)=>'<label class="td-check"><input type="checkbox" data-rule="'+j+'" '+(editRules[j]?'checked':'')+'><strong>'+actions[t][0]+'</strong></label>'+note(t===1?'周一至周四 · 按个人生词安排':'周二至周四 · 看英文，说中文',plan(t))).join('')+
    '<small>全班级规则。以 200 词为例，按实际生词数分配。无生词不发空任务，测试账号独立同步。</small>'+action('保存设置','rules'))
  }
@@ -236,7 +236,7 @@ export async function taskDesk({host,api,libs,groups,tools,oldTasks,signal}){
    if(weekly&&!d.week&&meta.today>plus(meta.week,3))throw Error('本周发布窗口已结束，请改选下周。');
    if(d.repeat)request.part=d.part;
    description=d.repeat?'本周个人生词 · 原批次':(d.week?'下周':'本周')+'个人生词';
-   extra=d.repeat?'每人按原批次词单重做':plan(t)+'<small>以 200 词为例。已有安排跳过，无生词不发空任务。'+(d.week?'周一 10:00 生成。':'仅补发缺少的计划。')+'</small>';
+   extra=d.repeat?'每人按原批次词单重做':plan(t)+'<small>以 200 词为例。已有安排跳过，无生词不发空任务。'+(d.week?'周日 10:00 起生成，可提前做。':'仅补发缺少的计划。')+'</small>';
   }else{
    if(!l)throw Error('请先选择词书。');
    const lo=d.range==='整本词书'?1:d.lo,hi=d.range==='整本词书'?l.word_count:d.hi;

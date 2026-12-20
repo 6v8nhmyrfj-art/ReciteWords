@@ -1,3 +1,3 @@
 # Tencent server in Asia/Shanghai. The DB checks the local date and skips replays.
-0 10 * * 1 root /opt/recitewords-weekly/weekly-pool-job.sh >> /var/log/recitewords-weekly.log 2>&1
-15 * * * 1-4 root /opt/recitewords-weekly/weekly-pool-job.sh >> /var/log/recitewords-weekly.log 2>&1
+0 10 * * 0 root /opt/recitewords-weekly/weekly-pool-job.sh >> /var/log/recitewords-weekly.log 2>&1
+15 * * * 0-4 root /opt/recitewords-weekly/weekly-pool-job.sh >> /var/log/recitewords-weekly.log 2>&1

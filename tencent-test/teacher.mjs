@@ -1,6 +1,6 @@
 import {studentPortal} from './test-students.mjs?v=media-volume-1213';
 import {shortBookTitle,bookDescription,shortInstructions} from './book-label.mjs?v=exam-pack-1213';
-import {pinnedTeacher} from './pinned-tasks.mjs?v=duplex-1218';
+import {pinnedTeacher} from './pinned-tasks.mjs?v=sunday-1220';
 import {teacherWeekly} from './teacher-weekly.mjs?v=names-1218';
 import {classProgress} from './class-progress.mjs?v=class-modes-20261129';
 import {teacherLibrary} from './teacher-library.mjs?v=book-print-1216';
@@ -8,7 +8,7 @@ import {teacherLibrary} from './teacher-library.mjs?v=book-print-1216';
 import {teacherClasses} from './teacher-classes.mjs?v=duplex-1218';
 import {taskHistory} from './teacher-task-history.mjs?v=duplex-1218';
 export async function teacher(api,logout,enroll,accountId){
- const css=document.createElement('link');css.rel='stylesheet';css.href='./teacher.css?v=class-sheets-1216';document.head.append(css);
+ const css=document.createElement('link');css.rel='stylesheet';css.href='./teacher.css?v=sunday-1220';document.head.append(css);
  const body=document.body,main=document.createElement('main');main.id='teacher-main';body.replaceChildren(main);
  const nav=document.createElement('nav'),v=document.createElement('div'),notice=document.createElement('p');notice.id='msg';notice.setAttribute('role','status');main.append(nav,notice,v);
  const tabs=['教学概览','班级与学生','我的词库','任务管理'];
@@ -62,9 +62,9 @@ export async function teacher(api,logout,enroll,accountId){
    btn('发音过关',async()=>{const {speechTrial}=await import('./speech-trial.mjs?v=media-volume-1213');await speechTrial(api)}),
    btn('学生端',()=>studentPortal(api),'to-portal'),
    btn('＋ 布置任务',()=>publish(),'to-task'),
-   btn('每周任务',async()=>{const {weeklyTeacher}=await import('./weekly.mjs?v=meaning-1219-v2');await weeklyTeacher(api)},'to-task'),
+   btn('每周任务',async()=>{const {weeklyTeacher}=await import('./weekly.mjs?v=sunday-1220');await weeklyTeacher(api)},'to-task'),
    btn('置顶任务',()=>pinnedTeacher(api),'to-task'),
-   btn('单词测试',async()=>{const {publishWordTest}=await import('./weekly.mjs?v=meaning-1219-v2');await publishWordTest(api)},'to-task')
+   btn('单词测试',async()=>{const {publishWordTest}=await import('./weekly.mjs?v=sunday-1220');await publishWordTest(api)},'to-task')
   );
   v.append(heading,tools,weeklyHost);
   overviewLife=new AbortController();
@@ -82,15 +82,15 @@ export async function teacher(api,logout,enroll,accountId){
  }
  const life=overviewLife=new AbortController();
  const tools={
-  test:async()=>{const {publishWordTest}=await import('./weekly.mjs?v=meaning-1219-v2');await publishWordTest(api)},
+  test:async()=>{const {publishWordTest}=await import('./weekly.mjs?v=sunday-1220');await publishWordTest(api)},
   forms:async()=>{const {teacherForms}=await import('./word-form-cards.mjs?v=screen-audio-1213');await teacherForms(api,groups,()=>{if(!life.signal.aborted)open(3)})},
   classroom:async()=>{const {classroom}=await import('./classroom.mjs?v=exam-pack-1213');await classroom(api)},
-  weekly:async()=>{const {weeklyTeacher}=await import('./weekly.mjs?v=meaning-1219-v2');await weeklyTeacher(api)},
+  weekly:async()=>{const {weeklyTeacher}=await import('./weekly.mjs?v=sunday-1220');await weeklyTeacher(api)},
   speech:async()=>{const {speechTrial}=await import('./speech-trial.mjs?v=media-volume-1213');await speechTrial(api)},
   pin:()=>pinnedTeacher(api),oldPublish:()=>publish()
  };
  v.textContent='正在加载任务管理…';
- import('./teacher-desk.mjs?v=desk-1217').then(({taskDesk})=>{
+ import('./teacher-desk.mjs?v=sunday-1220').then(({taskDesk})=>{
   if(!life.signal.aborted)return taskDesk({host:v,api,libs,groups,oldTasks:tasks,tools,signal:life.signal})
  }).catch(e=>{
   if(life.signal.aborted)return;

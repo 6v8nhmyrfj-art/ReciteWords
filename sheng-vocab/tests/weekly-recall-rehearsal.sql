@@ -3,7 +3,7 @@
 begin;
 do $$
 declare now_cn timestamp:=now() at time zone 'Asia/Shanghai';
- w date:=greatest(date '2026-12-21',date_trunc('week',now_cn)::date+7);
+ w date:=greatest(date '2026-12-21',date_trunc('week',now_cn)::date+14);
  old_w date:=date_trunc('week',now_cn)::date-7; t uuid; x uuid; y uuid; id0 uuid; id1 uuid;
  teacher uuid; info jsonb; req jsonb; res jsonb; ans text; expected int; actual int; tested int:=0; denied bool;
 begin
@@ -13,8 +13,8 @@ begin
   where p.wk=w and required and personal_volume is null and m.role='student' and m.cohort<>'MySelf'
    and (not is_test or test_active) and rw_private.in_class(m.user_id) group by student
  ) e;
- if rw_private.publish_recall(w+time '09:59:59')<>0 or rw_private.publish_recall(w+4+time '10:00')<>0 then raise exception 'schedule guards';end if;
- actual:=rw_private.publish_recall(w+time '10:00');
+ if rw_private.publish_recall(w-1+time '09:59:59')<>0 or rw_private.publish_recall(w+4+time '10:00')<>0 then raise exception 'schedule guards';end if;
+ actual:=rw_private.publish_recall(w-1+time '10:00');
  if actual is distinct from expected or rw_private.publish_recall(w+time '10:15')<>0 then raise exception 'recall release or replay';end if;
  if exists(select from rw_private.recall_tasks r cross join lateral unnest(r.words) s where r.wk=w group by student,s having count(*)>1)
  or exists(select from rw_private.recall_tasks r cross join lateral unnest(r.words) s where r.wk=w
@@ -28,7 +28,7 @@ begin
   perform set_config('request.jwt.claim.sub',x::text,true);
   denied:=false;
   begin perform public.rw_recall_task('open',jsonb_build_object('direction','en-zh','task',t));exception when raise_exception then denied:=true;end;
-  if not denied then raise exception 'unreleased task opened';end if;
+  if denied then raise exception 'published oral not accessible';end if;
   -- Simulate last week's unfinished work, without modifying any previous plan.
   while exists(select from rw_private.pool_words where student=x and wk=old_w) loop old_w:=old_w-7;end loop;
   insert into rw_private.pool_words(student,wk,sig,card,lib,seq,required)

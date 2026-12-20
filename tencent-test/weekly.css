@@ -91,3 +91,8 @@ body.weekly-page>main{min-height:0;padding-bottom:calc(66px + env(safe-area-inse
 .pr-sheet .pr-hint,.pr-sheet .pr-note{margin:13px 0;font-size:13px;line-height:1.6;color:#536d8c}.pr-sheet .pr-note{padding:12px;border-radius:10px;color:#285c92;background:#e3f0ff}.pr-error{color:#ba3241}.pr-error:empty{display:none}.pr-goals ul,.pr-goals ol{padding-left:0}.pr-goals .wk-goal-link,.pr-goals .wk-book-line{color:#1962bc;background:white}
 @media(max-width:550px){.pr-sheet{width:100%;max-width:100%;border-radius:20px 20px 0 0;margin:auto 0 0;padding-bottom:calc(22px + env(safe-area-inset-bottom))}}
 @media(max-width:365px){.pr-extra{gap:6px;padding:10px}.pr-extra svg{padding:6px}.wk-root .pr-add{padding:10px 7px}.pr-info small{font-size:11px}.wk-root .pr-top{padding:12px;gap:11px}}
+
+.wk-root .wk-advance{background:#fff;border:1px solid #c9def7;border-radius:15px;margin:12px 0;padding:0 14px}
+.wk-root .wk-advance>summary{cursor:pointer;color:#195eaf;font-size:15px;font-weight:700;padding:14px 0}
+.wk-root .wk-early-date{color:#526b88;font-size:13px;background:#f2f7fe;margin:6px 0 0;border-radius:8px;padding:7px 10px}
+.wk-advance .wk-text{min-width:0;overflow-wrap:anywhere}

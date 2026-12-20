@@ -26,7 +26,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
    await page.locator('input').fill(zh);await page.getByText('提交答案').click()
   }
-  await page.getByText('今日口头抽查已过关').waitFor();
+  await page.getByText('本次口头抽查已过关').waitFor();
   console.log('PASS daily oral, English cues, Mandarin input, three rounds, mobile widths')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

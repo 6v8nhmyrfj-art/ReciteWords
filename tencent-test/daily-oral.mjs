@@ -1,7 +1,7 @@
 import {backendConfig} from './backend-config.mjs?v=media-volume-1213';
 import {startLocalSpeech} from './recall-speech.mjs?v=desk-mic-1217';
 export async function dailyOral(api,day,onClose){
- for(const [id,href] of [['classroom-css','./classroom.css?v=oral-text-20261122'],['pronunciation-css','./pronunciation.css'],['daily-oral-css','./daily-oral.css?v=oral-fix-20261127']])if(!document.getElementById(id)){const l=document.createElement('link');l.id=id;l.rel='stylesheet';l.href=href;document.head.append(l)}
+ for(const [id,href] of [['classroom-css','./classroom.css?v=oral-text-20261122'],['pronunciation-css','./pronunciation.css'],['daily-oral-css','./daily-oral.css?v=sunday-1220']])if(!document.getElementById(id)){const l=document.createElement('link');l.id=id;l.rel='stylesheet';l.href=href;document.head.append(l)}
  const root=document.createElement('div');root.className='cr-root do-root';root.innerHTML='<main class="cr-main cr-test"></main>';document.body.append(root);const main=root.firstChild;let state,recorder,closed=false,busy=false,recordingBusy=false;const old=document.body.style.overflow;document.body.style.overflow='hidden';
  const E=(tag,text)=>{const x=document.createElement(tag);x.textContent=text;return x};
  const close=()=>{closed=true;recorder?.dispose();root.remove();document.body.style.overflow=old;onClose?.()};
@@ -11,7 +11,7 @@ export async function dailyOral(api,day,onClose){
  let consent=false;
  function draw(){if(closed)return;recorder?.dispose();const back=button('‹ 返回班级任务',close);back.onclick=close;back.className='do-back';main.replaceChildren(back);message=E('p','');message.setAttribute('role','status');
  const card=E('section','');card.className='cr-test-card';main.append(card);
- if(state.round>=state.questions.length){card.append(E('h1','今日口头抽查已过关'),E('p',`${state.passed_rounds.length} 轮全部完成 · 云端已保存`));return}
+ if(state.round>=state.questions.length){card.append(E('h1','本次口头抽查已过关'),E('p',`${state.passed_rounds.length} 轮全部完成 · 云端已保存`));return}
  const questions=state.questions[state.round];
  if(state.offset_index===questions.length){const hits=state.answers.filter(a=>a.correct).length;card.append(E('h2','本轮还需巩固'),E('p',`答对 ${hits}/${questions.length} · 需答对 ${Math.ceil(questions.length*.9)} 题`));const list=E('details','');list.append(E('summary','查看错题'));state.answers.forEach((a,i)=>{if(!a.correct)list.append(E('p',questions[i].word.en+' → '+questions[i].word.zh))});card.append(list,button('重新测试本轮',async()=>{state=await call('retry');draw()}),message);return}
  const q=questions[state.offset_index],word=q.word;card.append(E('small',`第 ${state.round+1}/${state.questions.length} 轮 · ${state.offset_index+1}/${questions.length} 题 · 90%过关`),E('h1',word.en),E('p','看英文，说出中文意思'));

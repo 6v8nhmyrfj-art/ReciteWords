@@ -11,9 +11,7 @@ added=0
 if [ "${1:-}" != '--audit-only' ]; then
  added=$(pool_psql -qAt <<'SQL'
 begin;
-select (now() at time zone 'Asia/Shanghai') as local_now \gset
-select rw_private.publish_pool(:'local_now'::date)+rw_private.publish_ielts(:'local_now'::date) as words \gset
-select :words+rw_private.publish_recall(:'local_now'::timestamp);
+select rw_private.publish_scheduled(now() at time zone 'Asia/Shanghai');
 commit;
 SQL
  )
@@ -25,5 +23,6 @@ if [ "$added" -gt 0 ] || [ "${1:-}" = '--audit' ] || [ "${1:-}" = '--audit-only'
  pool_psql < task-publication-audit.sql
  pool_psql < weekly-pool-audit.sql
  pool_psql < weekly-recall-audit.sql
+ pool_psql < sunday-release-audit.sql
  rm -f .needs-audit
 fi

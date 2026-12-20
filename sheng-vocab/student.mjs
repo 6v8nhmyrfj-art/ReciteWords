@@ -5,7 +5,7 @@ import {shortBookTitle} from './book-label.mjs?v=exam-pack-1213';
 import {speak,audible,quiet} from './reading-audio.mjs?v=media-volume-1213';
 import {example,choices,norm,partOfSpeech} from './word-context.mjs?v=books-periods-20261106';
 export async function student(api,me,member,basic,logout){
-const link=document.createElement('link');link.rel='stylesheet';link.href='./student.css?v=focus-batches-20261106';document.head.append(link);const mobile=link.cloneNode();mobile.href='./student-mobile.css?v=profile-1217';document.head.append(mobile);
+const link=document.createElement('link');link.rel='stylesheet';link.href='./student.css?v=sunday-1220';document.head.append(link);const mobile=link.cloneNode();mobile.href='./student-mobile.css?v=profile-1217';document.head.append(mobile);
 const E=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
 const header=E('header'),app=E('main'),nav=E('nav'),msg=E('p');msg.setAttribute('role','status');const logo=E('img');logo.src='./assets/brand/logo-s-blue.svg';logo.alt='S 品牌标志';logo.width=36;logo.height=29;header.append(logo,E('strong','盛老师词汇训练'),E('small',member.display_name));document.body.replaceChildren(header,msg,app,nav);
 let known=[],tasks=[],progress=[],due=[],tab=0,version=0,loadedDay='';
@@ -40,7 +40,7 @@ async function home(i){
  try{
   await api.flushPending?.();if(!active())return;await refresh(i);if(!active())return;
   if(!i)app.replaceChildren(...heading,button('刷新',()=>{api.invalidate?.();return home(i)},'back'));
-  if(i===0){const {weeklyStudent}=await import('./weekly.mjs?v=meaning-1219-v2');if(stamp!==version)return;try{await weeklyStudent({api,app,button,active:()=>stamp===version,refresh:()=>home(0),start})}catch(e){if(stamp===version){app.replaceChildren(E('h1','班级任务'),E('p',e.message),button('重试加载',()=>home(0)))}};}
+  if(i===0){const {weeklyStudent}=await import('./weekly.mjs?v=sunday-1220');if(stamp!==version)return;try{await weeklyStudent({api,app,button,active:()=>stamp===version,refresh:()=>home(0),start})}catch(e){if(stamp===version){app.replaceChildren(E('h1','班级任务'),E('p',e.message),button('重试加载',()=>home(0)))}};}
 
   if(i===0)return;
   const review=()=>{if(!due.length){const {body}=panel('待巩固词汇');body.textContent='今天的到期词已清。';return}

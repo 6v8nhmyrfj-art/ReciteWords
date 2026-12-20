@@ -16,7 +16,7 @@ begin
     or rw_private.recall_zh('{"en":"protect","zh":"保护"}','不保护')
  then raise exception 'oral grading contract';end if;
  -- The launch week was backfilled Thursday. Later weeks still start Monday at 10.
- if d<timestamp '2026-12-17 16:00' or d<w+time '10:00' then
+ if d<timestamp '2026-12-17 16:00' then
   if exists(select from rw_private.recall_tasks where wk=w) then raise exception 'premature weekly recall';end if;
   raise notice 'No early weekly recall before the scheduled release';return;
  end if;
@@ -48,7 +48,7 @@ begin
    if exists(select from jsonb_array_elements(overview->'students') st where st->>'id'=r.u::text) then raise exception 'test counted';end if;
    perform set_config('request.jwt.claim.sub',r.u::text,true);
    forms:=public.rw_form_cards('list','{"upcoming":true,"book_goals":true,"pool_v1":true}');
-   if exists(select from rw_private.recall_tasks t where t.student=r.u and t.wk=w and t.day<=d::date
+   if exists(select from rw_private.recall_tasks t where t.student=r.u and t.wk=w
     and (public.rw_recall_task('open',jsonb_build_object('task',t.id,'direction','en-zh'))->>'direction') is distinct from 'en-zh')
    then raise exception 'unexpected oral direction';end if;
    nt:=nt+1;

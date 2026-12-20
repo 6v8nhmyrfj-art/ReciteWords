@@ -21,11 +21,7 @@ begin
  for pupil in select user_id from public.rw_members where is_test and test_active and rw_private.in_class(user_id) loop
   perform set_config('request.jwt.claim.sub',pupil::text,true);
   select id into strict first_id from rw_private.pool_runs where student=pupil and wk=w and part=3;
-  if d<w+3 then
-   closed:=false;
-   begin perform public.rw_form_cards('open',jsonb_build_object('task',first_id));exception when raise_exception then closed:=true;end;
-   if not closed then raise exception 'early access';end if;
-  end if;
+  if d<w+3 and not (public.rw_form_cards('open',jsonb_build_object('task',first_id)) ? 'question') then raise exception 'future review not accessible';end if;
   select rw_private.week_task_counts(pupil,d) into snap;
   info:=public.rw_form_cards('pool_add','{"amount":10}');
   extra_id:=(info->>'id')::uuid;
