@@ -1,0 +1,79 @@
+.rw-sf{color-scheme:light;--ink:#18385a;--mut:#526e8c;--surface:#fff;--sky:#edf5ff;--edge:#cfdfef;--brand:#175fb8;--tray:#e3ecf6;background:var(--sky);color:var(--ink);font:14px/1.45 system-ui,"PingFang SC",sans-serif;border-radius:16px;overflow:hidden;border:1px solid var(--edge);container:forms / inline-size}
+.rw-sf *{box-sizing:border-box}
+.rw-sf [hidden]{display:none!important}
+.rw-sf :is(button,select){appearance:none;border:1px solid var(--edge);background:var(--surface);color:inherit;font:inherit;line-height:1.25;min-height:36px;border-radius:9px;padding:8px 13px;font-weight:550}
+.rw-sf button{display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+.rw-sf button:hover{border-color:var(--brand)}
+.rw-sf svg{display:block;width:17px;height:17px;flex-shrink:0}
+.rw-sf .sf-wrap{background:var(--surface);border-top:1px solid var(--edge)}
+.rw-sf .sf-line{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 17px}
+.rw-sf .sf-choice{display:flex;border-radius:10px;background:var(--sky);padding:3px;gap:3px}
+.rw-sf .sf-choice button{min-height:32px;background:none;border-color:transparent;color:var(--mut);padding:5px 15px}
+.rw-sf .sf-choice button[aria-pressed=true]{background:var(--surface);color:var(--brand);box-shadow:0 1px 4px #0b3c7320}
+.rw-sf .sf-pick{position:relative;display:inline-flex;align-items:center;min-width:0}
+.rw-sf select{width:100%;padding-right:31px}
+.rw-sf .sf-pick:after{content:"";pointer-events:none;position:absolute;right:13px;top:calc(50% - 5px);width:7px;height:7px;transform:rotate(45deg);border-bottom:1.6px solid var(--mut);border-right:1.6px solid var(--mut)}
+.rw-sf .sf-main{background:#1764c0;color:white;border-color:#1764c0;margin-left:auto}
+.rw-sf .sf-stage{background:var(--tray);padding:0 17px 16px}
+.rw-sf .sf-meta,.rw-sf .sf-foot{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px 14px;color:var(--mut);font-size:12px;padding:11px 0}
+.rw-sf .sf-meta button,.rw-sf .sf-foot button{padding:3px 0;color:var(--brand);background:none;border:0;min-height:22px;font-size:13px}
+.rw-sf .sf-foot{padding:11px 17px}
+.rw-sf .sf-paper{position:relative;width:100%;aspect-ratio:297/210;container-type:inline-size;color-scheme:light;background:white;color:#202730;box-shadow:0 2px 8px #162b4518,0 0 0 1px #0d2e4c0b}
+.rw-sf .sf-paper table{margin:0;padding:0;position:absolute;border-collapse:collapse;table-layout:fixed;left:4.04%;top:var(--y);width:var(--w);height:var(--h);background:white;border:1.5px solid #38434e;font:500 1.39cqw/1.22 "PingFang SC","Microsoft YaHei",sans-serif}
+.rw-sf .sf-paper :is(th,td){background:white;text-align:center;vertical-align:middle;border:1px solid #65707b;padding:0;line-height:1.22;color:#202730}
+.rw-sf .sf-paper th{font-size:1.33cqw;font-weight:600;background:#f6f8fa}
+.rw-sf .sf-paper .sf-ttl{font-size:1.89cqw;letter-spacing:.06em;font-weight:650;background:white;border-bottom:1.4px solid #394552}
+.rw-sf .sf-date{font-size:1.53cqw;letter-spacing:0;font-weight:450;display:inline-block;margin-right:2.1cqw}
+.rw-sf .sf-date b{display:inline-block;width:4.4cqw;border-bottom:1px solid;margin-right:.35cqw}
+.rw-sf .sf-paper .sf-score{display:block;height:1.5cqw;margin:.45cqw auto .25cqw;width:62%;border-bottom:1px solid #707c87}
+.rw-sf .sf-paper thead tr:first-child th{height:4.2cqw}
+.rw-sf .sf-paper thead tr:last-child th{height:5.5cqw}
+.rw-sf .sf-paper tbody tr:nth-child(5n) td{border-bottom:1.4px solid #43505c}
+.rw-sf .sf-paper tbody td:first-child{font-weight:600;letter-spacing:.06em}
+.rw-sf .sf-edit{display:flex;gap:16px;flex-wrap:wrap;border-top:1px solid var(--edge);padding:13px 17px}
+.rw-sf .sf-edit label{flex:1 1 155px;font-size:13px}
+.rw-sf output{float:right;font-variant-numeric:tabular-nums;color:var(--brand)}
+.rw-sf input{width:100%;accent-color:#1764c0;display:block;margin:9px 0}
+.rw-sf .sf-stamp{display:flex;align-items:center;gap:6px}
+.rw-sf .sf-lens .sf-paper{aspect-ratio:var(--ratio)}
+.rw-sf .sf-lens .sf-paper table{inset:0;width:100%;height:100%;font-size:1.8cqw}
+.rw-sf .sf-lens .sf-paper th{font-size:1.64cqw}
+.rw-sf .sf-lens .sf-paper .sf-ttl{font-size:2.25cqw}
+@container forms (max-width:620px){
+.rw-sf .sf-line{display:grid;grid-template-columns:1fr auto;gap:9px;padding:11px}
+.rw-sf .sf-choice{grid-row:1;grid-column:1/-1}
+.rw-sf .sf-choice button{flex:1}
+.rw-sf .sf-stage{padding-inline:10px;padding-bottom:10px}
+.rw-sf .sf-meta{font-size:11px;gap:4px}
+.rw-sf .sf-foot{padding:9px 12px}
+.rw-sf .sf-stamp{font-size:12px}
+}
+@media(pointer:coarse){.rw-sf :is(button,select),.rw-sf .sf-meta button,.rw-sf .sf-foot button{min-height:44px}.rw-sf .sf-choice button{min-height:40px}}
+body.sf-active{overflow:hidden}
+dialog.rw-sf{width:min(96vw,950px);max-width:none;max-height:94vh;max-height:94dvh;margin:auto;padding:0;overflow:auto;overscroll-behavior:contain}
+dialog.rw-sf::backdrop{background:#102e5066}
+.rw-sf .sf-header{padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.rw-sf .sf-header h2{font-size:17px;margin:0}
+.rw-sf button,.rw-sf select,.rw-sf label{margin:0}
+.rw-sf label{display:block}
+.rw-sf .sf-line .sf-pick{display:flex}
+.rw-sf .sf-edit input{padding:0;border:0;box-shadow:none}
+.rw-sf .sf-stack{display:grid;gap:12px}
+.rw-sf .sf-lens .sf-stack{display:block;overflow:auto;max-height:60vh;overscroll-behavior:contain}
+.rw-sf .sf-lens .sf-paper{min-width:860px;margin-bottom:10px}
+.rw-sf .sf-lens .sf-paper:last-child{margin:0}
+.rw-sf .sf-paper table{border-spacing:0;word-break:normal}
+.rw-sf .sf-paper td:first-child{overflow-wrap:anywhere}
+.rw-sf.sf-output{display:none}
+@media print{
+ html:has(body.sf-active),body.sf-active{background:white!important;overflow:visible!important;margin:0!important;padding:0!important;min-height:0!important;display:block!important}
+ body.sf-active>:not(.sf-output){display:none!important}
+ body.sf-active dialog::backdrop{background:none!important}
+ body.sf-active>.sf-output{display:block;overflow:visible;border:0;border-radius:0;background:white;width:297mm;container-type:normal}
+ .rw-sf.sf-output .sf-paper{width:297mm;height:209.6mm;box-shadow:none;break-inside:avoid;break-after:page}
+ .rw-sf.sf-output .sf-paper:last-child{break-after:auto}
+ .rw-sf.sf-output .sf-paper table{font-size:12pt}
+ .rw-sf.sf-output .sf-paper th{font-size:11pt}
+ .rw-sf.sf-output .sf-paper .sf-ttl{font-size:16pt}
+ .rw-sf.sf-output .sf-paper :is(td,th){border-width:.24mm}
+}
