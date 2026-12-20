@@ -5,10 +5,10 @@ import {teacherWeekly} from './teacher-weekly.mjs?v=names-1218';
 import {classProgress} from './class-progress.mjs?v=class-modes-20261129';
 import {teacherLibrary} from './teacher-library.mjs?v=book-print-1216';
 
-import {teacherClasses} from './teacher-classes.mjs?v=duplex-1218';
+import {teacherClasses} from './teacher-classes.mjs?v=crm-1220';
 import {taskHistory} from './teacher-task-history.mjs?v=duplex-1218';
 export async function teacher(api,logout,enroll,accountId,liveApi=api){
- const css=document.createElement('link');css.rel='stylesheet';css.href='./teacher.css?v=register-1220';document.head.append(css);
+ const css=document.createElement('link');css.rel='stylesheet';css.href='./teacher.css?v=crm-1220';document.head.append(css);
  const body=document.body,main=document.createElement('main');main.id='teacher-main';body.replaceChildren(main);
  const nav=document.createElement('nav'),v=document.createElement('div'),notice=document.createElement('p');notice.id='msg';notice.setAttribute('role','status');main.append(nav,notice,v);
  const tabs=['教学概览','班级与学生','我的词库','任务管理'];
@@ -40,7 +40,7 @@ export async function teacher(api,logout,enroll,accountId,liveApi=api){
   const a=rows(data.answers,m.user_id),l=rows(data.learned,m.user_id);v.append(btn('‹ '+(m.cohort||'待分班'),()=>roster(m.cohort||'待分班')),stats([['累计已学',l.length],['本周正确率',acc(a)],['今日打卡',checked([m])?'已完成':'待完成']]),E('h3','逐词作答'));if(!a.length)v.append(E('p','本周尚无任务测验记录'));for(const r of a)v.append(E('p',r.word+'　答对 '+r.hits+' / '+r.n));v.append(btn('调整班级',()=>move(m)),btn('重置密码为 12345678',()=>resetPassword(m)),E('h3','已学单词'),E('p',l.map(r=>r.word).join(' · ')||'尚无记录'));
  }
  function roster(g){page(1,'');showClasses(g)}
- function showClasses(g=null){teacherClasses({api,container:v,groups,members,initial:g,onSync:async()=>{api.invalidate?.();await sync()},onMove:move,onReset:resetPassword,onLegacy:legacy,onHistory:history,notice})}
+ function showClasses(g=null){teacherClasses({api,liveApi,container:v,groups,members,initial:g,onSync:async()=>{api.invalidate?.();await sync()},onMove:move,onReset:resetPassword,onLegacy:legacy,onHistory:history,notice})}
 
  function form(i,title){page(i,title);const f=E('form');v.append(f);return f}
  function field(f,label,tag,opts){const l=E('label',label),n=E(tag);if(opts)for(const [value,name] of opts){const o=E('option',name);o.value=value;n.append(o)}l.append(n);f.append(l);return n}

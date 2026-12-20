@@ -12,11 +12,28 @@ function modal(headline){const d=E('dialog',null,'tc-dialog'),header=E('div',nul
 function request(api,action,params={}){return api('/rest/v1/rpc/rw_teacher_class_students','POST',{p_action:action,...params})}
 function info(n,text,cls){const b=E('div',null,cls);b.append(E('b',String(n)),E('small',text));return b}
 function message(box,e,retry){box.replaceChildren(E('p','读取失败：'+e.message,'tc-message'),button('重试',retry))}
-export function teacherClasses({api,container,groups,members,initial=null,onSync,onMove,onReset,onHistory,onLegacy,notice}){
+export function teacherClasses({api,liveApi=api,container,groups,members,initial=null,onSync,onMove,onReset,onHistory,onLegacy,notice}){
  const root=E('div',null,'tc-root'),top=E('div',null,'tc-top'),actions=E('div',null,'tc-top-actions'),page=E('div');root.append(top,page);container.append(root);
  let selected=initial,revision=0;
  top.append(E('h2','班级与学生'),actions);
- actions.append(button('学生端',()=>studentPortal(api)),button('＋ 添加学生',()=>add(),'tc-primary'));
+ async function openCRM(group,uid){
+  const cohorts=groups.filter(g=>members(g).some(m=>!m.is_test&&!m.pause_id))
+  const back=()=>{top.style.display='';selected?roster(selected):home()}
+  const requestId=++revision
+  top.style.display='none'
+  const mount=E('div'),info=E('p','正在读取学生档案…','tc-message')
+  page.replaceChildren(info,mount)
+  try{
+   if(!cohorts.length)throw Error('暂无在读学生')
+   const {teacherCRM}=await import('./teacher-crm.mjs?v=crm-1220')
+   if(!mount.isConnected||revision!==requestId)return
+   await teacherCRM(liveApi,mount,cohorts,cohorts.includes(group)?group:cohorts[0],uid,back)
+   info.remove()
+  }catch(err){
+   if(revision===requestId)page.replaceChildren(button('‹ 返回',back),E('p',err.message,'tc-message'),button('重试',()=>openCRM(group,uid)))
+  }
+ }
+ actions.append(button('学生档案',()=>openCRM(selected)),button('学生端',()=>studentPortal(api)),button('＋ 添加学生',()=>add(),'tc-primary'));
  function home(){revision++;selected=null;page.replaceChildren();const h=E('div',null,'tc-between');h.append(E('h3','我的班级'),E('small',groups.length+' 个班级 · '+groups.reduce((s,g)=>s+members(g).length,0)+' 名学生'));page.append(h);
  const grid=E('div',null,'tc-grid');for(const g of groups){const b=button('',()=>roster(g),'tc-class'),label=E('span',null,'tc-class-label'),people=E('span',null,'tc-class-people');people.append(E('b',members(g).length),E('span','名学生'));label.append(E('strong',g),people);b.append(label,E('span','›','tc-chevron'));grid.append(b)}page.append(grid);records()}
  const enrollment=(p_action='list',s)=>api('/rest/v1/rpc/rw_enrollment','POST',
@@ -75,7 +92,7 @@ export function teacherClasses({api,container,groups,members,initial=null,onSync
    E('p','学生可继续使用原账号背单词，学习记录保留。','tc-hint'),action);
  }
 
- async function roster(g){const rev=++revision;selected=g;page.replaceChildren(button('‹ 全部班级',home,'tc-link'));const h=E('div',null,'tc-between'),count=E('small',members(g).length+' 名学生');h.append(E('h3',g),count);page.append(h);const box=E('section',null,'tc-section');page.append(box);
+ async function roster(g){const rev=++revision;selected=g;page.replaceChildren(button('‹ 全部班级',home,'tc-link'));const h=E('div',null,'tc-between'),count=E('small',members(g).length+' 名学生');h.append(E('h3',g),count,button('全班学情',()=>openCRM(g)));page.append(h);const box=E('section',null,'tc-section');page.append(box);
  const search=E('input');search.type='search';search.placeholder='搜索学生姓名 / 学号';search.setAttribute('aria-label','搜索学生');box.append(search);const status=E('p','正在读取班级记录…','tc-message');box.append(status);
  const {wrap,body}=table(['学生','累计过关','生词数','详情'],['43%','22%','19%','16%']);box.append(wrap);let students=[];
  function draw(){body.replaceChildren();const q=search.value.trim().toLowerCase(),filtered=students.filter(s=>(s.display_name+' '+(s.account||'')).toLowerCase().includes(q));for(const s of filtered){const tr=E('tr'),person=button('',()=>student(s),'tc-person');person.append(E('strong',s.display_name),E('small',s.account||'—'));cell(tr,person);cell(tr,num(s.passed),'tc-num tc-green');cell(tr,num(s.unknown),'tc-num tc-red');cell(tr,button('查看 ›',()=>student(s),'tc-enter'));body.append(tr)}if(!filtered.length)empty(body,4,'暂无匹配学生')}
@@ -94,7 +111,7 @@ export function teacherClasses({api,container,groups,members,initial=null,onSync
  }
  function student(s){const {d,content,msg}=modal(s.display_name+' · 学生详情');let tab='pass',pageIndex=0,version=0,books=null;
  const card=E('div',null,'tc-info'),person=E('div');person.append(E('strong',s.display_name),E('small',(s.cohort||'待分班')+' · '+(headings[s.status]||s.account||'—')));card.append(person);if(!s.pause_id)card.append(info(num(s.passed),'累计过关词条','tc-big'));content.append(card);
- const tools=E('div',null,'tc-student-tools');tools.append(button('查看该学生的学生端',async()=>{try{await openStudentPreview(api,{id:s.user_id,name:s.display_name},'real')}catch(e){msg.textContent=e.message}}),button('任务记录',()=>onHistory(s)));content.append(tools);
+ const tools=E('div',null,'tc-student-tools');tools.append(button('查看该学生的学生端',async()=>{try{await openStudentPreview(api,{id:s.user_id,name:s.display_name},'real')}catch(e){msg.textContent=e.message}}),button('任务记录',()=>onHistory(s)));if(!s.pause_id)tools.append(button('个人档案',()=>{d.close();openCRM(selected,s.user_id)}));content.append(tools);
  const tabs=E('div',null,'tc-tabs'),panel=E('div');content.append(tabs,panel);
  const extra=E('details',null,'tc-manage');extra.append(E('summary','更多管理'));
  if(!s.pause_id)extra.append(button('调整班级',()=>{d.close();onMove(s)}));

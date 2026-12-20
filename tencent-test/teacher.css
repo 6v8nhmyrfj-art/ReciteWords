@@ -114,3 +114,6 @@
 .to-group h3 .to-sheets{display:inline-flex;align-items:center;justify-content:center;flex:none;gap:3px;padding:5px 7px;background:white;border-radius:8px;color:#155db7;font-size:13px;white-space:nowrap}
 .to-group h3 .to-sheets:hover{background:#f8fbff;box-shadow:0 0 0 1px #accef7}
 @media(max-width:360px){.to-group h3 .to-sheets{font-size:12px;padding-inline:5px}.to-group h3 .to-checkin{font-size:10px}}
+.tc-top-actions,.tc-student-tools{flex-wrap:wrap}
+.tc-student-tools:has(button:nth-child(3)){display:flex;gap:6px}
+.tc-student-tools:has(button:nth-child(3)) button{flex:1 0 auto}
