@@ -2,7 +2,7 @@ import {configureSpeechMedia} from './media-playback.mjs?v=media-volume-1213';
 import {mountAccountSecurity} from './account-security.mjs?v=profile-1217';
 import {createDataClient} from './data-client.mjs?v=profile-1217';
 import {backendConfig} from './backend-config.mjs?v=media-volume-1213';
-import {createClassClient,loginIdentity} from './class-api.mjs?v=desk-1217';
+import {createClassClient,loginIdentity} from './class-api.mjs?v=crm-1220b';
 const el=id=>document.getElementById(id);
 const viewStudent=new URLSearchParams(location.search).get('studentView');
 const realView=!!viewStudent;
