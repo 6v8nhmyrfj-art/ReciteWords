@@ -1,4 +1,4 @@
-import {poolControls} from './pool-review.mjs?v=sunday-1220';
+import {poolControls} from './pool-review.mjs?v=screen50-1222';
 import {shortBookTitle,bookDescription,shortInstructions} from './book-label.mjs?v=exam-pack-1213';
 const E=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n};
 const labels={vocabulary:'词汇学习',review:'巩固复习',transform:'词形转换',test:'单词测试'};
@@ -115,12 +115,12 @@ export async function weeklyStudent({api,app,button,active,refresh,start}){
       const {taskRecall}=await import('./teacher-recall.mjs?v=meaning-1219-v2');
       if(active())await taskRecall(adapter,i,active,done)
      }else if(i.desk===0){
-      const {bookScreening}=await import('./book-screening.mjs?v=desk-1217');
+      const {bookScreening}=await import('./book-screening.mjs?v=screen50-1222');
       const state=await practice('list',{}),book=await api.loadBook('library',{id:state.library});
       if(active())await bookScreening({api,book,indices:state.indices,onLearn:done,onClose:done,
-       screenCall:practice,finishLabel:'返回班级任务'})
+       screenCall:practice,taskKey:i.id,finishLabel:'返回班级任务'})
      }else{
-      const {studentForms}=await import('./word-form-cards.mjs?v=pool-1216');
+      const {studentForms}=await import('./word-form-cards.mjs?v=screen50-1222');
       if(active())await studentForms(adapter,i,done)
      }
     }});
@@ -130,7 +130,7 @@ export async function weeklyStudent({api,app,button,active,refresh,start}){
   if(i.kind==='form'){
    return taskRow({title:i.title,subtitle:i.cycle&&i.planned&&!i.pool?'按个人记录准备题目':`${i.pool?'生词复习':i.cycle?'个人周期任务':i.title.startsWith('作文默写 ·')?'中译英默写':'词形考查'} · 已完成 ${i.done}/${i.total} 题`,
     action:complete?'查看结果':i.done?'继续作答':early?'提前做':'去完成',complete,onClick:async()=>{
-     const {studentForms}=await import('./word-form-cards.mjs?v=pool-1216');
+     const {studentForms}=await import('./word-form-cards.mjs?v=screen50-1222');
      await studentForms(api,i,()=>{if(active())refresh()});
     }});
   }
@@ -158,13 +158,13 @@ export async function weeklyStudent({api,app,button,active,refresh,start}){
   const title=items[0].handbook_type==='study'?'词汇学习':'巩固复习';
   const books=new Set(items.map(i=>i.book_id||i.book_level)).size;
   return taskRow({title,subtitle:books+' 本词书 · '+items.length+' 段待完成',action:items.some(i=>i.done)?'继续':'去完成',complete:false,onClick:async()=>{
-   const {studentForms}=await import('./word-form-cards.mjs?v=pool-1216');
+   const {studentForms}=await import('./word-form-cards.mjs?v=screen50-1222');
    if(active())await studentForms(api,items[0],()=>{if(active())refresh()},items.slice(1));
   }});
  }
  const todayGroups=groupHandbooks(data.items.filter(i=>i.date===data.today&&!pinTargets.has(i.target))),panel=E('section',null,'wk-today'),todayHead=E('div',null,'wk-between wk-today-heading'),todayCount=E('strong','0'),todayStat=E('div',null,'wk-today-stat');
  todayStat.append(todayCount,E('span',' 项待完成'));todayHead.append(E('h2','今日任务'),todayStat);panel.append(todayHead);root.append(panel);
- const pinnedHost=E('div',null,'wk-pins');panel.append(pinnedHost);const {pinnedStudent}=await import('./pinned-tasks.mjs?v=sunday-1220');if(!active())return;await pinnedStudent({api,host:pinnedHost,active,start,drawTask,data:{...pinData,tasks:pins.filter(t=>!t.complete)},onRefresh:refresh});if(!active())return;
+ const pinnedHost=E('div',null,'wk-pins');panel.append(pinnedHost);const {pinnedStudent}=await import('./pinned-tasks.mjs?v=screen50-1222');if(!active())return;await pinnedStudent({api,host:pinnedHost,active,start,drawTask,data:{...pinData,tasks:pins.filter(t=>!t.complete)},onRefresh:refresh});if(!active())return;
  const pendingGroups=todayGroups.map(group=>group.filter(i=>!isDone(i))).filter(group=>group.length);
  if(pendingGroups.length)panel.append(...pendingGroups.map(group=>controls&&group[0].pool?controls.task(group[0]):drawGroup(group)));
  if(controls)root.append(controls.extra,controls.entry);

@@ -7,3 +7,44 @@
 .bs-dialog .bs-prior{flex-shrink:0;min-height:44px;padding:0 10px;border:1px solid #c8ddf4;border-radius:11px;background:#e8f2ff;color:#205d9e;font-size:13px;white-space:nowrap}
 .bs-bookline{display:flex;justify-content:space-between;align-items:center;gap:8px;color:#526f8b}
 .bs-bookline small{white-space:nowrap;font-size:12px}
+
+/* One task, with optional stops between batches. */
+.bs-grouped[open]{width:min(100vw,480px);height:min(100dvh,700px);gap:12px;padding:14px 16px max(15px,env(safe-area-inset-bottom));background:#eff6ff;font-variant-numeric:tabular-nums}
+.bs-grouped .bs-head{gap:2px;display:grid;grid-template-columns:auto auto 1fr auto}
+.bs-grouped .bs-head h1{text-align:center;font-size:clamp(15px,4.5vw,18px);color:#162f51}
+.bs-grouped .bs-head button{color:#1762c9;background:none;padding:0 5px;font-size:13px;min-height:44px;font-weight:600;border:none}
+.bs-grouped .bs-back{min-width:26px}
+.bs-grouped .bs-book{color:#193a61;font-size:15px;font-weight:600;overflow-wrap:anywhere}
+.bs-grouped .bs-bookline small{font-size:13px}
+.bs-grouped progress[hidden]{display:none}
+.bs-steps{display:flex;gap:4px}
+.bs-steps i{flex:1;height:6px;border-radius:5px;overflow:hidden;background:#d3e3f7}
+.bs-steps i span{display:block;height:100%;background:#1762c9}
+.bs-grouped .bs-card{gap:10px;justify-content:safe center;padding:16px 12px;border:1px solid #d4e4f7;border-radius:20px}
+.bs-grouped .bs-card>*{flex-shrink:0;max-width:100%;overflow-wrap:anywhere;margin:0}
+.bs-grouped .bs-card p{color:#56708e;font-size:14px}
+.bs-grouped .bs-card h2:not(.bs-word){font-size:23px}
+.bs-grouped .bs-card .bs-word{font-size:clamp(26px,8vw,40px);color:#162f51;line-height:1.25}
+.bs-grouped .bs-card .bs-tag{color:#1762c9;background:#eff6ff;padding:6px 14px;border-radius:22px;font-size:13px;font-weight:600;margin-bottom:auto}
+.bs-grouped .bs-card .bs-hint,.bs-grouped .bs-card .bs-custom{margin-top:auto}
+.bs-grouped .bs-card .bs-meaning{margin-top:auto;padding:12px}
+.bs-grouped .bs-ipa,.bs-grouped .bs-pos{font-size:16px;color:#56708e}
+.bs-grouped .bs-mark{border-radius:50%;background:#e5f7ef;color:#087c59;width:54px;line-height:54px;font-size:26px}
+.bs-grouped .bs-card:has(.bs-mark):not(:has(.bs-custom)) p{margin-bottom:auto}
+.bs-grouped .bs-options{display:flex;justify-content:center;flex-wrap:wrap;gap:6px}
+.bs-grouped .bs-options:empty{display:none}
+.bs-grouped .bs-options button{padding:0 15px}
+.bs-grouped .bs-card label{margin-bottom:auto}
+.bs-grouped .bs-card input{display:inline-block;color:#193b63;background:#eff6ff;width:98px;min-height:44px;border-radius:10px;font-size:16px;border:1px solid #cedeef;text-align:center;margin:0}
+.bs-grouped .bs-card .bs-custom{color:#1762c9;font-weight:600;background:none}
+.bs-grouped .bs-actions button{font-weight:600;min-height:56px;padding:4px}
+.bs-grouped .bs-yes{background:#07805c}
+.bs-grouped .bs-no{background:#c73c45}
+.bs-grouped .bs-rest{background:white;border:1px solid #c8ddf4;color:#1762c9}
+.bs-grouped .bs-learn{background:#1f68cb}
+.bs-grouped .bs-counts{display:flex;justify-content:center;gap:24px;font-size:14px;color:#087c59;font-weight:600}
+.bs-grouped .bs-counts span+span{color:#be393d}
+.bs-grouped .bs-message{min-height:18px;color:#75501e}
+@media(max-width:500px){.bs-grouped[open]{height:100dvh;border-radius:0;padding-top:max(8px,env(safe-area-inset-top))}}
+@media(max-width:355px),(max-height:590px){.bs-grouped[open]{padding-inline:9px;gap:7px}.bs-grouped .bs-head button{padding:0 3px;font-size:12px}.bs-grouped .bs-card{gap:6px;padding:10px}.bs-grouped .bs-actions button{min-height:48px;font-size:15px}.bs-grouped .bs-options button{padding:0 9px}}
+@media(max-height:455px){.bs-grouped[open]{height:auto;max-height:100dvh}.bs-grouped .bs-card{flex:none;min-height:130px}.bs-grouped .bs-message:empty{display:none}}

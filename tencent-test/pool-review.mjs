@@ -23,7 +23,7 @@ export function poolControls({api,summary:s,forms,openRecall,active,refresh,week
  async function play(item,status){
   try{
    if(item.recall)return await openRecall(item);
-   const {studentForms}=await import('./word-form-cards.mjs?v=pool-1216');
+   const {studentForms}=await import('./word-form-cards.mjs?v=screen50-1222');
    if(active())await studentForms(api,item,()=>{if(active())refresh()});
   }catch(e){status.textContent=e.message||'打开失败，请重试'}
  }

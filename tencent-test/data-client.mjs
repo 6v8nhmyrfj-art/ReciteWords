@@ -56,6 +56,14 @@ export function createDataClient(transport,userId,{storage=globalThis.localStora
   const stamp=generation,promise=transport(path,method,body).then(value=>{if(stamp===generation)cache.set(key,{at:now(),value:copyResponse(value)});return value}).finally(()=>{if(flights.get(key)===promise)flights.delete(key)});
   flights.set(key,promise);return copyResponse(await promise);
  }
+ // Only the optional stopping point is device-local. Decisions come from the server.
+ call.screenGoal=(scope,goal)=>{
+  const key=namespace+'screen-goal:'+scope;
+  try{
+   if(goal===undefined)return Number(storage.getItem(key));
+   if(goal===null)storage.removeItem(key);else storage.setItem(key,String(goal));
+  }catch{} // Private browsing may disable storage.
+ };
  call.invalidate=()=>invalidate();
  call.pendingCount=()=>pending.length;
  call.flushPending=async()=>{for(const entry of [...pending])await send(entry.path,'POST',entry.body,entry)};

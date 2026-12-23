@@ -8,7 +8,7 @@ function button(text,fn,status){const b=E('button',text);b.type='button';b.oncli
 export async function pinnedStudent({api,host,active,start,drawTask,data:provided,onRefresh}){
  css();const status=E('p',null,'pin-status');status.setAttribute('role','status');
  async function openScreen(pin,book){
-  const {bookScreening}=await import('./book-screening.mjs?v=path-1216');
+  const {bookScreening}=await import('./book-screening.mjs?v=screen50-1222');
   if(!active())return;
   const refresh=()=>{if(active())return onRefresh?.()};
   return bookScreening({api,book,finishLabel:pin.recipient?'返回班级任务':undefined,
