@@ -25,9 +25,9 @@ export function metadata(b){
  else if(!explicit&&text.includes('作文话题1'))name=prefix+'写作话题一';
  return {grade,purpose,sub,name,pack,explicit}
 }
-export function teacherLibrary({api,host,accountId,state,groups,items,onSaved}){
+export function teacherLibrary({api,host,accountId,state,groups,members=()=>[],items,onSaved}){
  if(!document.getElementById('sl-style')){
-  const link=el('link');link.rel='stylesheet';link.id='sl-style';link.href='./teacher-library.css?v=library-1213';document.head.append(link)
+  const link=el('link');link.rel='stylesheet';link.id='sl-style';link.href='./teacher-library.css?v=pick1223';document.head.append(link)
  }
  const root=el('div');root.id='shane-library';host.append(root);
  const head=el('div',null,'sl-head'),brand=el('div',null,'sl-brand'),logo=el('img'),create=btn('新建词库',()=>edit(),'sl-primary');
@@ -241,17 +241,40 @@ export function teacherLibrary({api,host,accountId,state,groups,items,onSaved}){
   if(!groups.length){body.append(el('p','请先在班级与学生中添加学生。'));return}
   const cohort=field(body,'班级',previous.cohort||'',['请选择班级',...groups]);
   cohort.selectedIndex=previous.cohort?groups.indexOf(previous.cohort)+1:0;
+  const scope=el('div',null,'sl-scope'),switches=el('div',null,'sl-scope-tabs'),names=el('div',null,'sl-roster');
+  let personal=!!previous.students;
+  const chosen=new Set(previous.students||[]);
+  const everyone=btn('全班',()=>{personal=false;renderScope()}),specific=btn('指定学生',()=>{personal=true;renderScope()});
+  switches.append(everyone,specific);scope.append(switches,names);body.append(scope);
+  const roster=()=>members(cohort.value).filter(m=>!m.is_test&&m.user_id);
+  function renderScope(){
+   scope.hidden=method.value!=='生词筛选'||!groups.includes(cohort.value);
+   everyone.setAttribute('aria-pressed',String(!personal));specific.setAttribute('aria-pressed',String(personal));
+   names.replaceChildren();names.hidden=!personal;
+   const count=()=>specific.textContent='指定学生'+(personal?' · '+chosen.size+' 人':'');
+   count();if(!personal||scope.hidden)return;
+   for(const m of roster()){
+    const tag=btn(m.display_name,()=>{
+     if(chosen.has(m.user_id))chosen.delete(m.user_id);else chosen.add(m.user_id);
+     tag.setAttribute('aria-pressed',String(chosen.has(m.user_id)));count();error.textContent=''
+    });
+    tag.setAttribute('aria-pressed',String(chosen.has(m.user_id)));names.append(tag)
+   }
+   if(!names.childElementCount)names.append(el('small','暂无在课学生'))
+  }
+  cohort.onchange=()=>{chosen.clear();error.textContent='';renderScope()};
   const method=field(body,'任务类型',previous.method||'生词筛选',['生词筛选','词汇学习','巩固复习','单词测试']);
   const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai'}).format(new Date());
   const date=field(body,'开始日期',today),hint=el('div',null,'sl-info'),error=el('p',null,'sl-message');
   date.type='date';date.min=today;body.append(hint,error);
   function adjust(){
+   renderScope();error.textContent='';
    const weekly=['词汇学习','巩固复习'].includes(method.value);
    if(weekly){
     const day=new Date(today+'T00:00:00Z');day.setUTCDate(day.getUTCDate()+(8-day.getUTCDay())%7);
     date.value=day.toISOString().slice(0,10);
     hint.textContent='选择周一开始，按课堂目标范围分 5 天完成。'
-   }else{date.value=today;hint.textContent=method.value==='生词筛选'?'全书筛选置顶，自动安排 3 次生词复习。':'全书范围抽查，熟悉词也参与。'}
+   }else{date.value=today;hint.textContent=method.value==='生词筛选'?'筛选固定置顶 · 每组 50 词，生词并入每周复习。':'全书范围抽查，熟悉词也参与。'}
   }
   method.onchange=adjust;adjust();if(previous.date)date.value=previous.date;
   const next=footer('返回',()=>detail(b),'预览任务',async()=>{
@@ -260,14 +283,18 @@ export function teacherLibrary({api,host,accountId,state,groups,items,onSaved}){
    const weekly=kind==='review'||kind==='vocabulary';
    if(!groups.includes(c)){error.textContent='请选择班级';return}
    if(!start||start<today||weekly&&new Date(start+'T00:00:00Z').getUTCDay()!==1){error.textContent=weekly?'请选择今天或以后的周一':'请选择今天或以后的日期';return}
+   const selected=kind==='screening'&&personal?roster().filter(m=>chosen.has(m.user_id)):null;
+   if(selected&&(!selected.length||selected.length!==chosen.size)){error.textContent='请勾选本班学生';return}
+   const audience=c+' · '+(selected?selected.map(m=>m.display_name).join('、')+'（'+selected.length+' 人）':'全班');
    next.disabled=true;
    const rpc=(name,action,payload)=>api('/rest/v1/rpc/rw_'+name,'POST',{p_action:action,p_payload:payload});
    try{
     const goal=weekly?(await rpc('classroom','catalog',{})).goals.find(x=>x.cohort===c&&x.library===b.id):null;
     if(!next.isConnected||!d.open)return;
-    const plan={cohort:c,method:m,date:start},id=crypto.randomUUID(),first=goal?.start||1,last=goal?.end||b.words.length;
+    const plan={cohort:c,method:m,date:start,students:selected?.map(m=>m.user_id)},id=crypto.randomUUID(),first=goal?.start||1,last=goal?.end||b.words.length;
     show('任务预览');
-    body.append(el('strong',c+' · '+m),el('div',b.name+' · 第 '+first+'–'+last+' 条','sl-info'),el('p',start+' 开始'),el('p',hint.textContent));
+    body.append(el('strong',audience+' · '+m),el('div',b.name+' · 第 '+first+'–'+last+' 条','sl-info'),el('p',start+' 开始'),el('p',hint.textContent));
+    if(selected)body.append(el('small','已有置顶不重复发，未筛完接着做。已筛完且已归档的词书会开启新一轮，保留旧记录。'));
     if(weekly&&!goal)body.append(el('p','该班尚无本书课堂目标，确认发布时将创建全书目标。'));
     const status=el('p',null,'sl-message');status.setAttribute('role','status');body.append(status);
     let goalId=goal?.id;
@@ -275,6 +302,12 @@ export function teacherLibrary({api,host,accountId,state,groups,items,onSaved}){
      send.disabled=true;send.previousElementSibling.disabled=true;close.disabled=true;d.oncancel=e=>e.preventDefault();
      try{
       const base={cohort:c,library:b.id};
+      if(selected){
+       const result=await api('/rest/v1/rpc/rw_assign_screening','POST',{p_cohort:c,p_library:b.id,p_students:plan.students,p_start:start});
+       api.invalidate?.();show('筛选任务 · 固定置顶');
+       body.append(el('strong',audience),el('p',b.name+' · '+start),el('div','新增 '+result.created+' 人，其中重新筛选 '+result.restarted+' 人 · 已置顶跳过 '+result.skipped+' 人','sl-info'));
+       return
+      }
       if(kind==='screening')await rpc('pinned','save',{...base,id,kind,starts_on:start,ends_on:null,title:b.name.slice(0,66)+' · 全书生词筛选',instructions:'筛选全书词汇，确认熟悉的词会从生词复习中剔除。'});
       else if(kind==='test')await rpc('weekly','publish_test',{...base,id,date:start,start:1,end:last});
       else{

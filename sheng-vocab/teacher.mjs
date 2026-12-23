@@ -3,7 +3,7 @@ import {shortBookTitle,bookDescription,shortInstructions} from './book-label.mjs
 import {pinnedTeacher} from './pinned-tasks.mjs?v=sunday-1220';
 import {teacherWeekly} from './teacher-weekly.mjs?v=names-1218';
 import {classProgress} from './class-progress.mjs?v=class-modes-20261129';
-import {teacherLibrary} from './teacher-library.mjs?v=exam95a';
+import {teacherLibrary} from './teacher-library.mjs?v=pick1223';
 
 import {teacherClasses} from './teacher-classes.mjs?v=crm-1220';
 import {taskHistory} from './teacher-task-history.mjs?v=duplex-1218';
@@ -80,7 +80,7 @@ export async function teacher(api,logout,enroll,accountId,liveApi=api){
   if(!i){overview();return}
  if(i===1){showClasses();return}
  if(i===2){
-  teacherLibrary({api,items:libs,host:v,accountId,state:libraryState,groups:groups.filter(g=>members(g).length&&g!=='待分班'),
+  teacherLibrary({api,members,items:libs,host:v,accountId,state:libraryState,groups:groups.filter(g=>members(g).length&&g!=='待分班'),
    onSaved:async()=>{await sync();return libs}});
   return
  }
