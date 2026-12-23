@@ -11,7 +11,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  await page.route('**/reading-audio.mjs*',r=>r.fulfill({contentType:'text/javascript',body:'export function speak(){};export function quiet(){}'}))
  await page.goto(process.env.RECALL_URL||'http://127.0.0.1:18973/')
  await page.evaluate(async()=>{
-  const {bookScreening}=await import('./book-screening.mjs?v=screen50-1222')
+  const {bookScreening}=await import('./book-screening.mjs?v=screen50-1222b')
   const {createDataClient}=await import('./data-client.mjs?v=screen50-1222')
   const book={id:'demo',title:'基础突破词汇手册512',category:'reading',words:Array.from({length:512},(_,i)=>({en:'word'+(i+1),zh:'词义'+(i+1),phonetic:'/wɜːd/',pos:'n.'}))}
   window.checked=0
@@ -43,7 +43,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
    b.click();await new Promise(r=>setTimeout(r,0))
   }
  },n)
- await check(49);assert.equal(await txt('.bs-book'),'基础突破 512')
+ await check(49);assert(await page.evaluate(()=>!!document.getElementById('book-screening-css').sheet));assert.equal(await txt('.bs-book'),'基础突破 512')
  if(process.env.CRM_SCREEN)await page.screenshot({path:'/tmp/rw-zhgrade/first50.png'})
  await click('.bs-yes');await click('.bs-yes');await check(50)
  await page.evaluate(()=>window.fail=true);await click('.bs-no');assert.equal(await txt('.bs-message'),'网络重试');await check(50)
@@ -54,7 +54,9 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  assert.match(await txt('.bs-counts'),/熟悉 50/)
  await click('.bs-custom')
  for(const [width,height] of [[320,568],[390,780],[768,900],[1280,850]]){
-  await page.setViewportSize({width,height});await fit()
+  await page.setViewportSize({width,height})
+  await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))))
+  await fit()
  }
  await at('input').fill('463');await click('.bs-actions .bs-learn');assert(await at('input').isVisible())
  await at('input').fill('3');await click('.bs-actions .bs-learn');await check(51)
@@ -85,7 +87,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  await click('.bs-prior');await next(50);await fit()
  await click('.bs-back')
  await page.evaluate(async()=>{
-  const {pinnedStudent}=await import('./pinned-tasks.mjs?v=screen50-1222')
+  const {pinnedStudent}=await import('./pinned-tasks.mjs?v=screen50-1222b')
   const host=document.createElement('div');document.body.append(host)
   const words=Array.from({length:512},(_,i)=>({en:'task'+i,zh:'词'+i}))
   const api=async(_,m,p)=>p.p_action==='list'?{rows:words.slice(0,49).map((w,index)=>({word:w.en,meaning:w.zh,index,decided:true,familiar:true}))}:{ok:true}

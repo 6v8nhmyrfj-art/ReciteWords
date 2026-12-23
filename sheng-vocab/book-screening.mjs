@@ -4,12 +4,22 @@ import {screeningPhonetic} from './screening-phonetics.mjs';
 import {shortBookTitle} from './book-label.mjs?v=exam-pack-1213';
 import {partOfSpeech} from './word-context.mjs';
 export async function bookScreening({api,book,onLearn,onClose,indices,finishLabel,assessment,nextScreen,screenCall,taskKey}){
- const css=document.getElementById('book-screening-css')||document.createElement('link');
  const href='./book-screening.css?v=screen50-1222';
- if(css.getAttribute('href')!==href){css.id='book-screening-css';css.rel='stylesheet';css.href=href;if(!css.isConnected)document.head.append(css)}
+ const existing=document.getElementById('book-screening-css');
+ let ready;
+ if(existing?.getAttribute('href')!==href){
+  const css=document.createElement('link');
+  css.id='book-screening-css';css.rel='stylesheet';
+  ready=css.screenReady=new Promise((resolve,reject)=>{
+   css.onload=()=>resolve();
+   css.onerror=()=>{css.remove();reject(Error('筛词页面加载失败，请重试'))};
+  });
+  css.href=href;
+  if(existing)existing.replaceWith(css);else document.head.append(css);
+ }else ready=existing.screenReady;
  const call=screenCall||assessment?.call||((action,extra={})=>api('/rest/v1/rpc/rw_screen_book','POST',{p_action:action,p_library:book.id,...extra}));
  const writing=book.category==="writing"||book.words[0]?.screen_direction==="zh-en";
- const data=await call('list'),matches=r=>book.words[r.index]?.en===r.word&&book.words[r.index]?.zh===r.meaning;
+ const [data]=await Promise.all([call('list'),ready]),matches=r=>book.words[r.index]?.en===r.word&&book.words[r.index]?.zh===r.meaning;
  const scope=indices??book.words.map((_,i)=>i),allowed=new Set(scope);
  const decisions=new Map(data.rows.filter(r=>allowed.has(r.index)&&r.decided&&matches(r)).map(r=>[r.index,r.familiar]));
  const queue=scope.filter(i=>!decisions.has(i));let cursor=0,revealed=null,busy=false,closed=false,lastSpokenIndex=null;
