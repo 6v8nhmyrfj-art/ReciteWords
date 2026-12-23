@@ -92,7 +92,7 @@ export function classPrintPages(words){
  const n=layoutSheet(prepareSheet(words)).length;
  return n+n%2;
 }
-export function wordSheet(student,title,words,logo,groups=null,batch=false){
+export function wordSheet(student,title,words,logo,groups=null,batch=false,exam=null){
  const rel='http://schemas.openxmlformats.org/package/2006/relationships',o='http://schemas.openxmlformats.org/officeDocument/2006/relationships',w='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
  const blue='194A7F',slate='455F77',widths=[794,2211,2380,794,2211,2380];
  const run=(s,size,color,bold=false)=>'<w:r><w:rPr>'+(bold?'<w:b/>':'')+'<w:color w:val="'+color+'"/><w:sz w:val="'+size+'"/></w:rPr><w:t xml:space="preserve">'+escape(s)+'</w:t></w:r>';
@@ -103,15 +103,17 @@ export function wordSheet(student,title,words,logo,groups=null,batch=false){
  const illustration=logo?'<w:p><w:pPr><w:spacing w:after="20"/></w:pPr><w:r><w:drawing><wp:inline><wp:extent cx="216000" cy="216000"/><wp:docPr id="1" name="盛老师 S 标志"/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="0" name="brandmark"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rLogo"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="216000" cy="216000"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>':'';
  const cell=(body,width,fill='')=>'<w:tc><w:tcPr><w:tcW w:w="'+width+'" w:type="dxa"/>'+(fill?'<w:shd w:val="clear" w:fill="'+fill+'"/>':'')+'<w:vAlign w:val="center"/></w:tcPr>'+body+'</w:tc>';
  const table=(rows,widths)=>'<w:tbl><w:tblPr><w:tblW w:w="10770" w:type="dxa"/><w:jc w:val="center"/><w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="58" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="58" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>'+widths.map(n=>'<w:gridCol w:w="'+n+'"/>').join('')+'</w:tblGrid>'+rows.join('')+'</w:tbl>';
- const row=(cells,h,header=false)=>'<w:tr><w:trPr><w:cantSplit/><w:trHeight w:val="'+h+'" w:hRule="atLeast"/>'+(header?'<w:tblHeader/>':'')+'</w:trPr>'+cells.join('')+'</w:tr>';
+ const row=(cells,h,header=false)=>'<w:tr><w:trPr><w:cantSplit/><w:trHeight w:val="'+h+'" w:hRule="'+(exam?'exact':'atLeast')+'"/>'+(header?'<w:tblHeader/>':'')+'</w:trPr>'+cells.join('')+'</w:tr>';
  function cells(v,fill){
   if(!v)return widths.slice(0,3).map(width=>cell(para(''),width,fill));
   const mark={size:16,bold:true,line:210,color:v.source.color,center:true};
-  const word=para(v.en,{bold:true,size:21,line:214})+
+  const word=exam?para(v.en,{bold:true,size:v.en.length>17?15:19,line:192})+
+   (v.phonetic?para(v.phonetic,{size:v.phonetic.length>21?13:16,color:slate,line:170}):'')+
+   (v.change?para(v.change,{size:14,color:slate,line:163}):''):para(v.en,{bold:true,size:21,line:214})+
    (v.phonetic?para(v.phonetic,{size:17,color:slate,line:188}):'')+
    (v.change?para(v.change,{size:16,color:slate,line:174}):'');
-  return [cell(para(v.source.code,mark)+para(v.original,mark),widths[0],fill),cell(word,widths[1],fill),
-   cell(para(v.pos?v.pos+'  ':'',{size:17,line:244,color:slate,extra:run(v.zh,18,'172A3B')}),widths[2],fill)];
+  return [cell(para(exam?(v.added?'★':'')+'P'+v.passage:v.source.code,mark)+para(v.original,mark),widths[0],fill),cell(word,widths[1],fill),
+   cell(para(v.pos?v.pos+'  ':'',{size:17,line:244,color:slate,extra:run(exam&&v.zh.length>19?v.zh.slice(0,18)+'…':v.zh,exam?16:18,'172A3B')}),widths[2],fill)];
  }
  const headings=row(widths.map((width,i)=>cell(para(['来源','单词 / IPA','词性与释义'][i%3],{size:18,bold:true,color:'FFFFFF',line:260,center:i%3===0}),width,blue)),380,true);
  function legend(books){
@@ -134,24 +136,24 @@ export function wordSheet(student,title,words,logo,groups=null,batch=false){
  for(const packet of packets){
   const single=!batch&&!groups&&!named;
   const sheet=prepareSheet(packet.words,single?title:'');
-  const pages=layoutSheet(sheet),caption=[packet.subtitle,sheet.books.length+' 本词书',packet.words.length+' 个生词'].filter(Boolean).join('    /    ');
+  const pages=exam?Array.from({length:Math.ceil(words.length/50)},(_,i)=>sheet.entries.slice(i*50,i*50+50)):layoutSheet(sheet),caption=exam?exam.caption:[packet.subtitle,sheet.books.length+' 本词书',packet.words.length+' 个生词'].filter(Boolean).join('    /    ');
   let body='';
   for(const [k,slice] of pages.entries()){
-   const split=Math.ceil(slice.length/2);
+   const split=exam?25:Math.ceil(slice.length/2);
    const shown=pageBooks(sheet.books,slice);
-   const heading=packet.name+'的'+bookLabel(mainTitle);
+   const heading=exam?exam.heading:packet.name+'的'+bookLabel(mainTitle);
    body+=para(heading,{size:heading.length>23?28:40,bold:true,color:blue,line:520,center:true,breakBefore:k>0})+
-    para(caption,{color:slate,line:355,after:78,center:true})+legend(shown)+para('',{line:100,size:2})+
+    para(caption,{color:slate,line:355,after:78,center:true})+(exam?'':legend(shown))+para('',{line:100,size:2})+
     table([headings,...Array.from({length:split},(_,i)=>{
      const fill=i%2?'FFFFFF':'F0F5FA';
-     return row([...cells(slice[i],fill),...cells(slice[i+split],fill)],445);
-    })],widths)+para('来源栏的数字为原词书序号。',{size:16,line:238,color:slate});
+     return row([...cells(slice[i],fill),...cells(slice[i+split],fill)],exam?548:445);
+    })],widths)+para(exam?'P 为篇目编号，★ 为补充词。按左列、右列顺序阅读。':'来源栏的数字为原词书序号。',{size:16,line:238,color:slate});
   }
   if(!pages.length)continue;
   sections.push({body});
   // Keep real blank backs in exported DOCX/PDF, including the final pupil.
   // A standalone one-page download doesn't need an extra sheet.
-  if(pages.length%2&&(batch||pages.length>1))sections.push({blank:true,body:''});
+  if(!exam&&pages.length%2&&(batch||pages.length>1))sections.push({blank:true,body:''});
  }
  // Word can additionally enforce recto starts after a font-driven reflow.
  // Readers without that support use the explicit empty sections above.

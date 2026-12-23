@@ -10,7 +10,7 @@ function summaryNodes(s,E){
  const bar=E('progress');bar.max=100;bar.value=s.estimate??0;bar.setAttribute('aria-label',heading);bar.style.cssText='width:100%;height:12px;accent-color:#347bc8';
  return [E('h2',heading),bar,E('p','已测覆盖 '+s.tested+' / '+s.total+' 词 · '+s.coverage+'%'),E('small','最近独立答对 '+s.correct+' 词 · 延迟复测通过 '+s.delayed+' 词'),E('p',s.last_test?'最近测评：'+new Date(s.last_test).toLocaleString('zh-CN'):'尚无有效测评'),...(s.ungraded?[E('small','含 '+s.ungraded+' 个未分级条目，暂按常用层抽取。')]:[])];
 }
-export async function masteryBooks({api,app,E,button,active,start,preferredGrade,classroom,selfTest,classRecords}){
+export async function masteryBooks({exam,api,app,E,button,active,start,preferredGrade,classroom,selfTest,classRecords}){
  const books=await api('/rest/v1/rpc/rw_mastery_books','POST',{});if(!active())return;
  const rate=s=>s.tested?Math.round(100*s.correct/s.tested)+'%':'—';
  const filters={};let scroll=0;
@@ -35,7 +35,7 @@ export async function masteryBooks({api,app,E,button,active,start,preferredGrade
   if(!active())return;
   const main=screen(app),test=line(button,'target','生词自测','',selfTest,'green');
   readProfile(api,'summary').then(x=>{test.querySelector('small').textContent=x.unknown+' 词'}).catch(()=>{});
-  main.append(banner(button,'课堂过关','复习、词汇学习、单词变形','进入',classroom),
+  main.append(banner(button,'真题生词单','PDF / Word · 补足至 95%','上传',()=>exam()),banner(button,'课堂过关','复习、词汇学习、单词变形','进入',classroom),
     menu(test,line(button,'clock','课堂过关记录','',classRecords)));
   const container=bookSection(main,'词书测试',button);
   bookFilter({items:books,container,state:filters,preferredGrade,render:(visible,list)=>{

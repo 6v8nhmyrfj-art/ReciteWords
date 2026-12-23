@@ -37,7 +37,10 @@ export function teacherLibrary({api,host,accountId,state,groups,items,onSaved}){
  search.type='search';search.maxLength=100;search.setAttribute('aria-label','搜索词书或单词');
  main.setAttribute('aria-live','polite');box.append(icon('search'),search);
  const d=el('dialog'),heading=el('div',null,'sl-line'),title=el('h2'),close=btn('关闭',()=>d.close(),'sl-link'),body=el('div');
- title.id='sl-title';d.setAttribute('aria-labelledby',title.id);heading.append(title,close);d.append(heading,body);root.append(head,box,main,d);
+ title.id='sl-title';d.setAttribute('aria-labelledby',title.id);heading.append(title,close);d.append(heading,body);root.append(head,btn('真题生词单 · 上传 PDF / Word',async()=>{
+  const {examSheet}=await import('./exam-sheet.mjs');
+  examSheet({api,accountId,refresh:async()=>{catalog(await onSaved());draw()}})
+ },'sl-primary'),box,main,d);
  let books,grade='',purpose='',timer,generation=0;
  const storageKey='rw-library-recent:'+backendConfig.environment+':'+accountId;
  if(!state.recent){

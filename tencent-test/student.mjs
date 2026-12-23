@@ -45,7 +45,10 @@ async function home(i){
   if(i===0)return;
   const review=()=>{if(!due.length){const {body}=panel('待巩固词汇');body.textContent='今天的到期词已清。';return}
    return start({title:'到期复习',words:due.slice(0,20).map(r=>({en:r.word,zh:r.meaning}))},'review')};
-  const common={api,app,E,button,row,active,preferredGrade:member.cohort?.match(/[七八九]年级/)?.[0]};
+  const common={exam:async(history=false)=>{
+   const {examSheet}=await import('./exam-sheet.mjs');
+   if(active())examSheet({api,accountId:me.id,preferredGrade:member.cohort,history})
+  },api,app,E,button,row,active,preferredGrade:member.cohort?.match(/[七八九]年级/)?.[0]};
   async function shelfPage(pickTest){
    const {shelf}=await import('./student-shelf.mjs?v=screen50-1222b');if(!active())return;
    const checks=known.filter(x=>x.state!=='relearn'&&Date.parse(x.due_at)<=Date.now()).length;
@@ -56,12 +59,12 @@ async function home(i){
   })}
   if(i===1)await shelfPage(false);
   if(i===2){
-   const {masteryBooks}=await import('./mastery.mjs?v=profile-1217');if(!active())return;
+   const {masteryBooks}=await import('./mastery.mjs?v=exam95a');if(!active())return;
    await masteryBooks({...common,start:t=>start({...t,words:[]},'quiz'),classRecords,selfTest:()=>shelfPage(true),
     classroom:async()=>{const {classroom}=await import('./classroom.mjs?v=exam-pack-1213');if(active())await classroom(api)}});
   }
   if(i===3){
-   const {profile}=await import('./student-tools.mjs?v=duplex-1218');if(!active())return;
+   const {profile}=await import('./student-tools.mjs?v=exam95a');if(!active())return;
    await profile({...common,me,member,due,logout,review,classRecords,books:()=>home(1)})
   }
  }catch(e){if(active()){app.replaceChildren(...heading,E('p',e.message),button('重试加载 / 保存',()=>{api.invalidate?.();return home(i)},'primary'),button('退出登录',logout));msg.textContent=''}}

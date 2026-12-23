@@ -1,0 +1,15 @@
+dialog.ex95{margin:auto;width:min(94vw,560px);max-width:none;max-height:92dvh;padding:0;border:none;border-radius:22px;background:#f3f7fe;color:#162f51;box-shadow:0 18px 65px #10294633;font:15px/1.55 system-ui;text-align:left;overflow:auto}
+.ex95::backdrop{background:#0a234763;backdrop-filter:blur(3px)}
+.ex95 *{box-sizing:border-box;overflow-wrap:anywhere}
+.ex95 .ex95-head{display:flex;align-items:center;justify-content:space-between;background:white;padding:12px 18px;position:sticky;top:0;z-index:1;font-size:18px}
+.ex95 section{display:grid;gap:12px;padding:16px;min-width:0;grid-template-columns:100%}
+.ex95 article,.ex95 details{display:grid;gap:9px;padding:16px;background:white;border:1px solid #dfebfb;border-radius:16px;margin:0}
+.ex95 button{margin:0;padding:10px 12px;min-height:42px;height:auto;width:auto;border:0;border-radius:12px;background:#e8f1ff;font:600 15px system-ui;color:#175aaf;cursor:pointer}
+.ex95 button.main95{width:100%;min-height:68px;background:linear-gradient(120deg,#246fe6,#1050bd);color:white;font-size:20px;box-shadow:0 5px 13px #175aaf2b}
+.ex95 button:disabled{opacity:.65}
+.ex95 small{display:block;font-size:13px;color:#536983}
+.ex95 strong{color:#08775c;font-size:22px}
+.ex95 summary{cursor:pointer;font-weight:bold}
+.ex95 details div{padding:9px 0;border-bottom:1px solid #edf2fb;font-size:14px}
+.ex95 progress{width:100%;accent-color:#1869de}
+.ex95 select{width:100%;height:44px;border:1px solid #d5e5fc;border-radius:10px;background:white;color:inherit}

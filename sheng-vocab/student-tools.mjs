@@ -15,7 +15,7 @@ function corrections(rows,E){
 }
 function score(rows){return [...new Set(rows.map(x=>x.type))].map(type=>{const a=rows.filter(x=>x.type===type);return type+' '+a.filter(x=>x.correct).length+' / '+a.length}).join('　·　')}
 
-export async function profile({app,E,button,api,member,due,logout,active,review,classRecords,books}){
+export async function profile({exam,app,E,button,api,member,due,logout,active,review,classRecords,books}){
  const completed=()=>api('/rest/v1/rpc/rw_form_cards','POST',{p_action:'list',p:{history:'completed'}});
  const s=await readProfile(api,'summary');if(!active())return;
  const main=screen(app);main.innerHTML=bioMarkup;
@@ -48,7 +48,7 @@ export async function profile({app,E,button,api,member,due,logout,active,review,
   },'primary'))
  },'sh-logout');leave.insertAdjacentHTML('afterbegin',icon('exit',16));
  main.append(metrics,
-  menu(line(button,'book','我的生词本',s.unknown+' 词',()=>wordList(api,'unknown','我的生词本')),
+  menu(line(button,'book','真题生词单','本机记录',()=>exam(true)),line(button,'book','我的生词本',s.unknown+' 词',()=>wordList(api,'unknown','我的生词本')),
    line(button,'errors','我的错词本',s.wrong+' 词',()=>wordList(api,'wrong','我的错词本'),'red'),
    line(button,'repeat','待巩固词汇',due.length+' 词',review,'gold')),
   menu(line(button,'target','课堂过关记录',s.lastClass?'上次 '+shortDate(s.lastClass):'',classRecords,'green'),
