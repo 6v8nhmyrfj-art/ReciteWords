@@ -11,6 +11,7 @@ begin
  or rw_private.release_day(week0+time '00:00') is distinct from week0 or has_function_privilege('authenticated','rw_private.publish_scheduled(timestamp)','execute')
  then raise exception 'Sunday boundary or grants';end if;
  if rw_private.release_day(local_now) is distinct from week0 then return;end if;
+ if week0>=date '2026-12-28' then perform rw_private.audit_month50(week0);return;end if;
  create temp table simulated on commit drop as
  select user_id,cohort,is_test,count(sig) n from public.rw_members s left join rw_private.pool_words p on p.student=s.user_id and p.wk=week0 and p.required
  where role='student' and cohort<>'MySelf' and (not is_test or test_active) and rw_private.in_class(user_id) group by 1,2,3;

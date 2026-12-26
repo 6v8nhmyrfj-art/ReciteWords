@@ -19,7 +19,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
    if(key==='rw_class_word_sheets'){
     if(window.failOnce){window.failOnce=false;throw Error('offline')}
     const {p_cohort:cohort,p_scope:scope}=params;
-    return {week:'2026-12-14',end:'2026-12-20',cohort,scope,students:students.filter(s=>s.cohort===cohort).map(s=>({...s,words:Array.from({length:s.id==='8'&&scope==='week'?0:scope==='week'?51:102},(_,j)=>({n:j+1,en:'go'+s.id+'_'+j,zh:'去',pos:'v.'}))}))};
+    return {week:'2026-12-14',end:'2026-12-20',cohort,scope,students:students.filter(s=>s.cohort===cohort).map(s=>({...s,words:Array.from({length:s.id==='8'&&scope==='month'?0:scope==='month'?51:102},(_,j)=>({current:j<50,n:j+1,en:'go'+s.id+'_'+j,zh:'去',pos:'v.'}))}))};
    }
    return ({rw_dashboard:{members:[],answers:[],checked:[]},rw_teacher_weekly:{week:'2026-12-14',end:'2026-12-20',today:'2026-12-16',students},rw_teacher_pinned:{students:students.map(s=>({id:s.id,tasks:[]}))}})[key]||[]
   };

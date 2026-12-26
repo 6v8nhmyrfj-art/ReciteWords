@@ -21,6 +21,7 @@ begin
   raise notice 'No early weekly recall before the scheduled release';return;
  end if;
  if rw_private.publish_recall(d)<>0 then raise exception 'weekly recall missing on replay';end if;
+ if w>=date '2026-12-28' then perform rw_private.audit_month50(w);return;end if;
  -- Full membership, order and disjoint day slices. Current enrolment can change
  -- after a publication. Check old assignments against their frozen pool too.
  with candidates as (

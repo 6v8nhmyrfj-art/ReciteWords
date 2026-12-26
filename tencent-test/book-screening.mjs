@@ -93,6 +93,10 @@ export async function bookScreening({api,book,onLearn,onClose,indices,finishLabe
  }
  updateProgress();
  const card=E('section',null,'bs-card');d.append(card);
+ if(grouped&&data.week_full&&queue.length&&!api.readOnly){
+  pause.disabled=prior.disabled=true;
+  card.append(E('h2','本周已满 50 词'),E('p','筛选进度已保留，下周继续。'),button('返回班级任务',()=>close(),'bs-learn'));return
+ }
  if(grouped&&cursor>=queue.length)d.append(counts);
  if(grouped&&cursor<queue.length&&(paused||position()>=stop)){
   quiet();lastSpokenIndex=null;
@@ -197,10 +201,11 @@ export async function bookScreening({api,book,onLearn,onClose,indices,finishLabe
    const r=await call('reveal',{p_index:index});if(closed)return;
    if(r.word!==w.en)throw Error('词书已更新，请刷新后重新进入');revealed=r;
   }else{
-   await call(known?'confirm':'unknown',{p_index:index,p_token:known?revealed.token:null});
+   const saved=await call(known?'confirm':'unknown',{p_index:index,p_token:known?revealed.token:null});
    if(closed)return;
    const changed=decisions.has(index)&&decisions.get(index)!==known;
    decisions.set(index,known);
+   if(saved?.week_full&&!assessment){data.week_full=true;quiet();message.textContent='本周已筛满 50 个生词，已保存筛选位置。';updateProgress();actions.replaceChildren(button('返回班级任务',()=>close(),'bs-learn'));return}
    if(writing&&!known){
     const next=button('下一个',()=>{quiet();cursor++;revealed=null;render()},'bs-next');
     savedPreview=true;prior.textContent='↶ 重选本词';prior.disabled=false;

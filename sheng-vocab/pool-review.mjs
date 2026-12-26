@@ -36,7 +36,7 @@ export function poolControls({api,summary:s,forms,openRecall,active,refresh,week
    const a=el('span');a.append(el('b',i.title),el('small',i.date.slice(5)+' · '+i.total+' 词'));
    b.append(a,el('span',i.complete?'✓ 已完成':i.done?i.done+' / '+i.total+' ›':i.date>today?'提前做 ›':i.recall?'去口答 ›':'去复习 ›'));b.disabled=i.complete;d.append(b);
   }
-  d.append(el('p','周四再复习本周必做词，重复练习只计一次词数。自主加量不影响必做进度。','pr-hint'));
+  d.append(el('p','可提前完成。自主加量不计入必做进度。','pr-hint'));
   if(otherGoals.children.length){
    const details=el('details',null,'pr-goals');details.append(el('summary','其他任务与词书'),otherGoals);d.append(details);
   }
@@ -45,6 +45,7 @@ export function poolControls({api,summary:s,forms,openRecall,active,refresh,week
  const top=btn('',plan,'pr-top'),ring=el('div',null,'pr-ring'),line=el('div');
  ring.style.setProperty('--pct',rate+'%');ring.append(el('b',rate+'%'));
  line.append(el('strong','本周目标　'+done+' / '+total+' 项'),el('small','已复习 '+s.reviewed+' / '+s.required+' 词'));
+ if(s.monthly)line.append(el('small','本月已积累 '+s.monthcount+' / 150 词'));
  top.append(ring,line,el('span','›'));
  const msg=el('p',null,'pr-error');msg.setAttribute('role','status');
  function choose(){
@@ -52,6 +53,9 @@ export function poolControls({api,summary:s,forms,openRecall,active,refresh,week
   const d=sheet(api.readOnly||!s.remaining?'我的生词池':'自主加量');
   d.append(stats(s),el('p','本周自主加量已学 '+s.extra+' / '+s.chosen+' 词','pr-hint'));
   if(api.readOnly||!s.remaining){d.append(el('p',api.readOnly?'教师只读查看，可用测试学生试做。':'本周没有待安排的生词。','pr-hint'));return}
+  if(s.monthly&&(s.required!==50||total!==done||+week.slice(8)>21||s.remaining<10)){
+   d.append(el('p',+week.slice(8)>21?'错词巩固周不新增任务。':s.remaining<10?'剩余生词不足 10 个。':'完成 50 个新词和本周复习后解锁。'));return
+  }
   const choices=el('div',null,'pr-choices'),input=el('input'),feedback=el('p',null,'pr-hint'),error=el('p',null,'pr-error');
   input.type='number';input.inputMode='numeric';input.min='1';input.max=String(s.remaining);input.placeholder='输入 1 至 '+s.remaining+' 的整数';input.setAttribute('aria-label','自定义加量词数');
   let amount=0,busy=false;
@@ -74,16 +78,16 @@ export function poolControls({api,summary:s,forms,openRecall,active,refresh,week
    input.hidden=n!==0;amount=n||input.valueAsNumber;update();if(!n)input.focus();
   }
   input.oninput=()=>{amount=input.valueAsNumber;update()};
-  for(const n of [10,20,50,0]){
+  for(const n of (s.monthly?[10]:[10,20,50,0])){
    const b=btn(n?n+' 词':'自定义',()=>select(n));b.dataset.n=n;b.disabled=n>s.remaining;choices.append(b);
   }
   d.append(el('strong','这次想多学多少词？'),choices,input,feedback,el('p','自选练习不计入必做，也不会产生逾期。','pr-note'),error,go);
-  select(s.remaining>=20?20:s.remaining>=10?10:0);
+  select(s.monthly?10:s.remaining>=20?20:s.remaining>=10?10:0);
  }
  const extra=el('div',null,'pr-extra'),info=btn('',plan,'pr-info');
  info.append(el('b','我的生词池 ›'),el('small',s.chosen?'已加量 '+s.extra+' / '+s.chosen+' 词':'共 '+s.total+' 词 · 待安排 '+s.remaining+' 词'));
  extra.append(icon('M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5'),info,
- btn(api.readOnly?'查看详情':s.resume?'继续加量':s.remaining?'+ 自主加量':'查看进度',choose,'pr-add'));
+ btn(api.readOnly?'查看详情':s.resume?'继续加量':s.remaining?(s.monthly?'＋ 10 词':'+ 自主加量'):'查看进度',choose,'pr-add'));
  function task(i){
   const box=el('div',null,'pr-task'),line=el('div',null,'pr-line'),t=el('span');
   t.append(el('b',i.title),el('small','跨词书复习'));

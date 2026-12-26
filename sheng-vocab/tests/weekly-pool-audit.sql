@@ -5,6 +5,7 @@ declare
  d date:=(now() at time zone 'Asia/Shanghai')::date; w date:=date_trunc('week',d::timestamp)::date;
  pupil uuid; teacher uuid; a record; info jsonb; extra_id uuid; first_id uuid; r jsonb; snap jsonb; res jsonb; ans text; key uuid; n int:=0; attempted int:=0; closed boolean:=false;
 begin
+ if w>=date '2026-12-28' then perform rw_private.audit_month50(w);return;end if;
  select user_id into strict teacher from public.rw_members where role='teacher';
  if exists(select student from rw_private.pool_words where wk=w group by student having count(*)filter(where required)<>least(case when max(personal_volume) is null then 200 else 600 end,count(*))) then raise exception 'cap';end if;
  if exists(select from rw_private.pool_runs z where z.wk=w and z.part=3 and (

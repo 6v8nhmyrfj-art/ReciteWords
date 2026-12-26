@@ -14,21 +14,21 @@ begin
    if report is distinct from tier_no then raise exception 'Expected tier %, got %',tier_no,report;end if;
    if not exists(select from rw_private.handbook_screen_path(pupil) where level=tier_no and lib=item.library and remaining<>'[]') then raise exception 'Wrong grade or scope';end if;
    insert into public.rw_book_screening(student,library,signature,word_index,familiar,decided)
-   select pupil,l.id,rw_private.screen_signature(w),n-1,case when tier_no=1 then n>148 when tier_no=2 then n>1 else true end,true
+   select pupil,l.id,rw_private.screen_signature(w),n-1,case when tier_no=1 then n>48 when tier_no=2 then n>1 else true end,true
    from public.rw_libraries l cross join lateral jsonb_array_elements(l.words) with ordinality e(w,n)
    where l.id=item.library and n<jsonb_array_length(l.words);
    if (select max(level) from rw_private.handbook_screen_path(pupil)) is distinct from tier_no then raise exception 'Incomplete book skipped';end if;
    insert into public.rw_book_screening(student,library,signature,word_index,familiar,decided)
     select pupil,l.id,rw_private.screen_signature(l.words->-1),jsonb_array_length(words)-1,true,true from public.rw_libraries l where l.id=item.library;
    if tier_no=1 then
-    foreach total in array array[149,150,151,148] loop
+    foreach total in array array[49,50,51,48] loop
      update public.rw_book_screening set familiar=word_index>=total where student=pupil and library=l1;
      select max(level) into report from rw_private.handbook_screen_path(pupil);
-     if report is distinct from (case when total<150 then 2 else 1 end) then raise exception 'Threshold % failed',total;end if;
+     if report is distinct from (case when total<50 then 2 else 1 end) then raise exception 'Threshold % failed',total;end if;
     end loop;
    elsif tier_no=2 then
     update public.rw_book_screening set familiar=false where student=pupil and library=l2 and word_index=1;
-    if (select max(level) from rw_private.handbook_screen_path(pupil)) is distinct from 2 then raise exception 'Cumulative 150 must stop';end if;
+    if (select max(level) from rw_private.handbook_screen_path(pupil)) is distinct from 2 then raise exception 'Cumulative 50 must stop';end if;
     update public.rw_book_screening set familiar=true where student=pupil and library=l2 and word_index=1;
    end if;
   end loop;
@@ -36,6 +36,6 @@ begin
   if report<>5 or actual<>0 then raise exception 'Exhaustion failed';end if;
  end loop;
  if exists(select from rw_private.handbook_screen_path((select user_id from public.rw_members where cohort='MySelf' limit 1))) then raise exception 'Personal account assigned';end if;
- raise notice 'G7-G9, 149/150/151, partial, cumulative and exhausted paths passed';
+ raise notice 'G7-G9, 49/50/51, partial, cumulative and exhausted paths passed';
 end$$;
 rollback;

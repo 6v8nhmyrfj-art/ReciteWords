@@ -1,10 +1,10 @@
-import {poolControls} from './pool-review.mjs?v=screen50-1222b';
+import {poolControls} from './pool-review.mjs?v=month50';
 import {shortBookTitle,bookDescription,shortInstructions} from './book-label.mjs?v=exam-pack-1213';
 const E=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n};
 const labels={vocabulary:'词汇学习',review:'巩固复习',transform:'词形转换',test:'单词测试'};
 export function weeklySummary(data){const targets=data.targets.map(t=>{const items=data.items.filter(i=>i.target===t.id),total=items.reduce((s,i)=>s+i.total,0),done=items.reduce((s,i)=>s+Math.min(i.done,i.total),0);return {...t,total,done,percent:total?Math.floor(100*done/total):100}});const ids=new Set(targets.map(t=>t.id)),current=data.items.filter(i=>ids.has(i.target));return {targets,total:current.length,done:current.filter(i=>i.done>=i.total).length,days:new Set(current.map(i=>i.date)).size,vocabulary:targets.filter(t=>t.kind==='vocabulary').reduce((s,t)=>s+t.total,0),transform:targets.filter(t=>t.kind==='transform').reduce((s,t)=>s+t.total,0)}}
 function css(){if(document.getElementById('weekly-css'))return;const l=E('link');l.id='weekly-css';l.rel='stylesheet';l.href='./weekly.css?v=sunday-1220';document.head.append(l)}
-export async function weeklyStudent({api,app,button,active,refresh,start}){
+export async function weeklyStudent({studentName,api,app,button,active,refresh,start}){
  css();const [week,pinData,formResponse]=await Promise.all([api('/rest/v1/rpc/rw_weekly','POST',{p_action:'list',p_payload:{}}),api('/rest/v1/rpc/rw_pinned','POST',{p_action:'list',p_payload:{}}),api('/rest/v1/rpc/rw_form_cards','POST',{p_action:'list',p:{upcoming:true,book_goals:true,progress_v2:true,pool_v1:true}})]);if(!active())return;
  const forms=formResponse.filter(f=>!f.book_goal),bookGoals=formResponse.filter(f=>f.book_goal&&!f.week_summary),weekCounts=formResponse.find(f=>f.week_summary&&!f.pool_info),pool=formResponse.find(f=>f.pool_info)?.pool_info;
  const data={...week,items:[...week.items],targets:[...week.targets]};
@@ -80,7 +80,12 @@ export async function weeklyStudent({api,app,button,active,refresh,start}){
  if(ol.children.length)hero.append(ol);else hero.append(E('p','暂无本周词书目标','wk-empty'));
  const required=forms.filter(f=>(f.pool||f.recall)&&f.date>=data.week&&f.date<=weekEnd.toISOString().slice(0,10));
  const controls=pool?.required?poolControls({api,summary:pool,forms:required,openRecall,active,refresh,week:data.week,today:data.today,done:required.filter(isDone).length,total:required.length,otherGoals:ol}):null;
- root.append(controls?.top||hero);
+ const goalBar=E('div');goalBar.style.cssText='position:relative;margin-bottom:12px';
+ const goalMain=controls?.top||hero;
+ const print=button('打印生词单',async()=>{const {weeklyPrint}=await import('./weekly-print.mjs?v=month50');await weeklyPrint(api,studentName)},'');
+ print.style.cssText='position:absolute;right:12px;bottom:10px;font:600 13px system-ui;padding:9px 13px;color:#1253a5;background:#fff;border:1px solid #c8dfff;border-radius:10px;min-height:36px;width:auto';
+ goalMain.style.paddingBottom='56px';goalMain.style.marginBottom='0';
+ goalBar.append(goalMain,print);root.append(goalBar);
  if(controls)root.append(controls.msg);
  // Keep future goals available, below today's work rather than above it.
  let schedule;
@@ -115,7 +120,7 @@ export async function weeklyStudent({api,app,button,active,refresh,start}){
       const {taskRecall}=await import('./teacher-recall.mjs?v=meaning-1219-v2');
       if(active())await taskRecall(adapter,i,active,done)
      }else if(i.desk===0){
-      const {bookScreening}=await import('./book-screening.mjs?v=screen50-1222b');
+      const {bookScreening}=await import('./book-screening.mjs?v=month50');
       const state=await practice('list',{}),book=await api.loadBook('library',{id:state.library});
       if(active())await bookScreening({api,book,indices:state.indices,onLearn:done,onClose:done,
        screenCall:practice,taskKey:i.id,finishLabel:'返回班级任务'})
@@ -164,7 +169,7 @@ export async function weeklyStudent({api,app,button,active,refresh,start}){
  }
  const todayGroups=groupHandbooks(data.items.filter(i=>i.date===data.today&&!pinTargets.has(i.target))),panel=E('section',null,'wk-today'),todayHead=E('div',null,'wk-between wk-today-heading'),todayCount=E('strong','0'),todayStat=E('div',null,'wk-today-stat');
  todayStat.append(todayCount,E('span',' 项待完成'));todayHead.append(E('h2','今日任务'),todayStat);panel.append(todayHead);root.append(panel);
- const pinnedHost=E('div',null,'wk-pins');panel.append(pinnedHost);const {pinnedStudent}=await import('./pinned-tasks.mjs?v=screen50-1222b');if(!active())return;await pinnedStudent({api,host:pinnedHost,active,start,drawTask,data:{...pinData,tasks:pins.filter(t=>!t.complete)},onRefresh:refresh});if(!active())return;
+ const pinnedHost=E('div',null,'wk-pins');panel.append(pinnedHost);const {pinnedStudent}=await import('./pinned-tasks.mjs?v=month50');if(!active())return;await pinnedStudent({api,host:pinnedHost,active,start,drawTask,data:{...pinData,tasks:pins.filter(t=>!t.complete)},onRefresh:refresh});if(!active())return;
  const pendingGroups=todayGroups.map(group=>group.filter(i=>!isDone(i))).filter(group=>group.length);
  if(pendingGroups.length)panel.append(...pendingGroups.map(group=>controls&&group[0].pool?controls.task(group[0]):drawGroup(group)));
  if(controls)root.append(controls.extra,controls.entry);
