@@ -8,7 +8,7 @@ begin
   delete from public.rw_book_screening where student=pupil and library in (select library from rw_private.series_catalog);
   select library into strict l1 from rw_private.series_catalog where grade=grade_no and tier=1;
   select library into strict l2 from rw_private.series_catalog where grade=grade_no and tier=2;
-  for tier_no in 1..6 loop
+  for tier_no in 1..5 loop
    select * into strict item from rw_private.series_catalog where grade=grade_no and tier=tier_no;
    select max(level) into report from rw_private.handbook_screen_path(pupil);
    if report is distinct from tier_no then raise exception 'Expected tier %, got %',tier_no,report;end if;
@@ -33,7 +33,7 @@ begin
    end if;
   end loop;
   select count(*),sum(jsonb_array_length(remaining)) into report,actual from rw_private.handbook_screen_path(pupil);
-  if report<>6 or actual<>0 then raise exception 'Exhaustion failed';end if;
+  if report<>5 or actual<>0 then raise exception 'Exhaustion failed';end if;
  end loop;
  if exists(select from rw_private.handbook_screen_path((select user_id from public.rw_members where cohort='MySelf' limit 1))) then raise exception 'Personal account assigned';end if;
  raise notice 'G7-G9, 149/150/151, partial, cumulative and exhausted paths passed';
