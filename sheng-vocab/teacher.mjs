@@ -5,7 +5,7 @@ import {teacherWeekly} from './teacher-weekly.mjs?v=month50';
 import {classProgress} from './class-progress.mjs?v=class-modes-20261129';
 import {teacherLibrary} from './teacher-library.mjs?v=pick1223';
 
-import {teacherClasses} from './teacher-classes.mjs?v=crm-1220';
+import {teacherClasses} from './teacher-classes.mjs?v=flexscore1';
 import {taskHistory} from './teacher-task-history.mjs?v=duplex-1218';
 export async function teacher(api,logout,enroll,accountId,liveApi=api){
  const css=document.createElement('link');css.rel='stylesheet';css.href='./teacher.css?v=crm-1220';document.head.append(css);

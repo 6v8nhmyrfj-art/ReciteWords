@@ -232,3 +232,11 @@
  #se-students .tools .row{flex-wrap:wrap}
  #se-students .entry time{grid-column:1/-1}
 }
+
+#se-students .scope-tools,#se-students .scope-head{display:flex;align-items:center;gap:6px;justify-content:space-between;margin:10px 0}
+#se-students .scope-tools select{flex:1;min-width:0;width:0}
+#se-students .scope-tools button,#se-students .scope-head button{background:#eaf3ff;color:#175ab4;font-size:13px;padding:7px 9px;white-space:nowrap;border-radius:9px}
+#se-students .scope-tools button[aria-pressed=true]{background:#185ebd;color:white}
+#se-students .skipped strong,#se-students .skipped input{color:#657388;background:#f3f6fa}
+#se-students .skipped strong{font-size:11px}
+#se-students [hidden]{display:none!important}

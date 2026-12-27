@@ -81,7 +81,7 @@ function rankText(row){
 export async function teacherCRM(api,container,classes,cohort,uid,onBack){
  const host=el('div'),shadow=host.attachShadow({mode:'open'}),root=el('section')
  root.id='se-students';root.innerHTML=shell
- const style=el('link');style.rel='stylesheet';style.href=new URL('./teacher-crm.css?v=crm-1220',import.meta.url)
+ const style=el('link');style.rel='stylesheet';style.href=new URL('./teacher-crm.css?v=flexscore1',import.meta.url)
  const styled=new Promise((ok,fail)=>{style.onload=ok;style.onerror=()=>fail(Error('无法加载档案样式'))})
  shadow.append(style,root);root.hidden=true;container.replaceChildren(host)
  const $=sel=>root.querySelector(sel),all=sel=>Array.from(root.querySelectorAll(sel))
@@ -197,6 +197,10 @@ function chart(){
  $('#se-kind').hidden=$('.result').hidden=false
  $('#se-ranks').textContent=individual?[rankText(getRow(nowExam())),getRow(nowExam())?.note].filter(Boolean).join('　'):''
  const e=nowExam(),prev=events()[selected-1],t=e.template.parts
+ const totals=e.template.totalOnly===true
+ if(totals)mode=0
+ $('#se-kind').hidden=totals
+ $('.ledger').hidden=totals
  if(!part(e)){section=t[0].key;q=0;if(mode)mode=0}
  if(q>=part(e).n)q=0
  all('#se-kind button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===mode)))
@@ -362,24 +366,61 @@ function template(){
  plans().forEach((p,i)=>which.add(new Option(p.name+' · '+number(maxOf(p.parts))+' 分',i)))
  which.value=String(plans().length-1)
  fields.append(fieldLabel('复制自',which),fieldLabel('新模板名称',title))
- form.append(fields,summary,table)
- let t
+ const tools=el('div',null,'scope-tools'),single=el('select'),full=input(100,'考试满分','number')
+ single.setAttribute('aria-label','仅考一个题型')
+ full.min=.01;full.max=150;full.step=.01
+ const fullBox=fieldLabel('考试满分',full)
+ let t,totals=false
+ const previous=new Map()
+ function toggle(p,on){
+  if(p.n>0)previous.set(p.key,p.n)
+  p.n=on?(p.n||previous.get(p.key)||1):0
+ }
+ const all=action('全部题型',()=>{totals=false;t.forEach(p=>toggle(p,true));drawSheet()})
+ const only=action('仅录总分',()=>{totals=!totals;drawSheet()})
+ single.onchange=()=>{if(single.value==='')return;totals=false;t.forEach(p=>toggle(p,p.key===Number(single.value)));drawSheet()}
+ tools.append(all,single,only)
+ form.append(fields,tools,summary,fullBox,table)
+ full.oninput=()=>update()
  function update(){
-  const count=calc(t.map(p=>p.n))
-  summary.replaceChildren(el('strong','满分 '+number(maxOf(t))+' 分'),el('span','共 '+count+' 小题'),el('span','阅读 A / B / C　'+[6,7,8].map(key=>{const p=t.find(a=>a.key===key);return p?number(p.n*p.pts):'—'}).join(' / ')))
-  groupNames.forEach((g,i)=>{table.children[i].querySelector('b').textContent=g+' '+number(maxOf(t.filter(a=>a.group===g)))})
+  const active=t.filter(p=>p.n>0)
+  const count=calc(active.map(p=>p.n))
+  summary.replaceChildren(el('strong','满分 '+number(totals?+full.value:maxOf(active))+' 分'),el('span',totals?'仅录总分 · 不分题型':'共 '+count+' 小题'))
+  if(totals)return
+  const reading=active.filter(p=>[6,7,8].includes(p.key))
+  if(reading.length)summary.append(el('span','阅读 '+reading.map(p=>'ABC'[p.key-6]).join(' / ')+'　'+reading.map(p=>number(p.n*p.pts)).join(' / ')))
+  groupNames.forEach((g,i)=>{
+   const set=table.children[i],list=active.filter(a=>a.group===g)
+   set.querySelector('b').textContent=g+(list.length?' '+number(maxOf(list)):' · 不考')
+   set.querySelector('button').textContent=list.length?'整组不考':'启用整组'
+   set.querySelector('button').disabled=!t.some(p=>p.group===g)
+  })
+  single.value=active.length===1?String(active[0].key):''
  }
  function drawSheet(){
   table.replaceChildren()
+  table.hidden=totals;fullBox.hidden=full.disabled=!totals
+  only.setAttribute('aria-pressed',String(totals))
+  single.replaceChildren(new Option('仅考单项…',''),...t.map(p=>new Option('仅考 '+p.name,p.key)))
+  single.value=''
+  if(totals){update();return}
   groupNames.forEach(g=>{
    const set=el('div',null,'tset'),cap=el('div',null,'tr cap')
    cap.append(el('b',g),el('span','题量'),el('span','每题'),el('span','小计'),el('span',''))
-   set.append(cap)
+   const bar=el('div',null,'scope-head')
+   bar.append(cap.firstChild,action('整组不考',()=>{
+    const list=t.filter(p=>p.group===g),enable=!list.some(p=>p.n>0)
+    list.forEach(p=>toggle(p,enable));drawSheet()
+   }))
+   cap.prepend(el('span','题型'))
+   set.append(bar,cap)
    t.filter(p=>p.group===g).forEach(p=>{
     const row=el('div',null,'tr'),name=input(p.name,'题型名称'),n=input(p.n,p.name+' 题量','number'),v=input(p.pts,p.name+' 每题分值','number'),sub=el('strong',number(p.n*p.pts))
-    n.min=1;n.max=60;n.step=1;v.min=.01;v.max=150;v.step=.01
-    name.oninput=()=>p.name=name.value.trim()
-    n.oninput=v.oninput=()=>{p.n=Number(n.value);p.pts=Number(v.value);sub.textContent=number(p.n*p.pts);update()}
+    n.min=0;n.max=60;n.step=1;v.min=.01;v.max=150;v.step=.01
+    const sync=()=>{row.classList.toggle('skipped',!p.n);v.disabled=!p.n;name.required=!!p.n;sub.textContent=p.n?number(p.n*p.pts):'不考'}
+    sync()
+    name.oninput=()=>{p.name=name.value.trim();[...single.options].find(o=>o.value===String(p.key)).text='仅考 '+p.name}
+    n.oninput=v.oninput=()=>{p.n=Number(n.value);p.pts=Number(v.value);sync();update()}
     const del=action('−',()=>{t=t.filter(a=>a!==p);drawSheet()},'remove')
     del.setAttribute('aria-label','移除'+p.name)
     row.append(name,n,v,sub,del);set.append(row)
@@ -390,17 +431,23 @@ function template(){
   update()
  }
  which.onchange=()=>{
-  t=copy(plans()[Number(which.value)].parts)
+  const src=plans()[Number(which.value)]
+  totals=!!src.totalOnly;previous.clear()
+  full.value=totals?maxOf(src.parts):100
+  t=copy(totals?model:src.parts)
   title.value=gradeLabel()+'期末 · '+(plans().length===1?'本学期':'版本 '+plans().length)
   drawSheet()
  }
  which.onchange()
- form.append(el('p','另存后用于新考试。已录入的考试保留原分值。','mini smallprint'))
+ form.append(el('p','题量填 0 表示不考，不计入成绩。另存不影响历史考试。','mini smallprint'))
  finish('另存为新模板',async()=>{
   if(!title.value.trim()||plans().some(p=>p.name===title.value.trim()))return '请给新版本起一个不同的名称。'
-  if(!t.length||t.some(p=>!p.name)||new Set(t.map(p=>p.name)).size!==t.length)return '请检查题型名称是否为空或重复。'
-  if(calc(t.map(p=>p.n))>200)return '最多支持 200 小题。'
-  const body={name:title.value.trim(),parts:copy(t)};await rpc('template',{body});plans().push(body)
+  const parts=totals?[{key:serial++,name:'英语总分',group:'阅读与完形',n:1,pts:+full.value}]:t.filter(p=>p.n>0)
+  if(!parts.length)return '请启用至少一个题型，或选择「仅录总分」。'
+  if(parts.length>60)return '最多支持 60 个题型。'
+  if(parts.some(p=>!p.name)||new Set(parts.map(p=>p.name)).size!==parts.length)return '请检查题型名称是否为空或重复。'
+  if(calc(parts.map(p=>p.n))>200)return '最多支持 200 小题。'
+  const body={name:title.value.trim(),parts:copy(parts),totalOnly:totals};await rpc('template',{body});plans().push(body)
   closeEditor();$('#se-tip').textContent='已另存「'+title.value.trim()+'」，录成绩时可选。'
  })
 }
@@ -436,7 +483,8 @@ function enter(adjust){
   fields.append(fieldLabel('英语总分 / '+number(maxOf(t.parts)),total),fieldLabel('英语等级（选填）',level),fieldLabel('班级排名（选填）',cr),fieldLabel('年级排名（选填）',gr))
   summary.append(fieldLabel('出勤',attendance),fieldLabel('登记记录（选填）',note))
   const preview=el('div',null,'meta-sum')
-  details.append(fields,preview,el('p','可只填等级或排名。分数留空不计入均分，填齐小题后自动合计。','mini'),items)
+  items.hidden=!!t.totalOnly
+  details.append(fields,preview,el('p',t.totalOnly?'仅录总分。未录分数不计入均分。':'可只填等级或排名。分数留空不计入均分，填齐小题后自动合计。','mini'),items)
   const controls=t.parts.map((f,k)=>{
    const row=el('div',null,'score-row'),d=el('details'),grid=el('div',null,'items')
    const max=number(f.n*f.pts),sub=optional(f.name+' 小计',old.sections?.[k],max)
