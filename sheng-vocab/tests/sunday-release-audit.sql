@@ -7,18 +7,18 @@ declare local_now timestamp:=now() at time zone 'Asia/Shanghai';
  m record; teacher uuid; forms jsonb; n int:=0; t int:=0; cr int:=0; co int:=0; cnt int:=0; u uuid;
  rid uuid; q jsonb; req jsonb; res jsonb; ans text;
 begin
- if rw_private.release_day(week0-1+time '09:59:59') is not null or rw_private.release_day(week0-1+time '10:00') is distinct from week0
+ if rw_private.release_day(week0-1+time '02:59:59') is not null or rw_private.release_day(week0-1+time '03:00') is distinct from week0
  or rw_private.release_day(week0+time '00:00') is distinct from week0 or has_function_privilege('authenticated','rw_private.publish_scheduled(timestamp)','execute')
  then raise exception 'Sunday boundary or grants';end if;
  if rw_private.release_day(local_now) is distinct from week0 then return;end if;
- if week0>=date '2026-12-28' then perform rw_private.audit_month50(week0);return;end if;
+ if week0>=date '2026-12-28' then perform rw_private.audit_month50(week0);end if;
  create temp table simulated on commit drop as
  select user_id,cohort,is_test,count(sig) n from public.rw_members s left join rw_private.pool_words p on p.student=s.user_id and p.wk=week0 and p.required
  where role='student' and cohort<>'MySelf' and (not is_test or test_active) and rw_private.in_class(user_id) group by 1,2,3;
  if rw_private.publish_scheduled(local_now)<>0 then raise exception 'Sunday replay';end if;
  select user_id into strict teacher from public.rw_members where role='teacher';
  if rw_private.publish_pool(week0)<>0 or rw_private.publish_recall(week0+time '10:15')<>0 then raise exception 'replay';end if;
- if exists(select from simulated s where s.n>200 or s.n<>(select coalesce(sum(size),0) from rw_private.pool_runs r where r.student=s.user_id and r.wk=week0 and r.part<3) or s.n<>(select coalesce(sum(size),0) from rw_private.pool_runs r where r.student=s.user_id and r.wk=week0 and r.part=3) or s.n<>(select coalesce(sum(cardinality(words)),0) from rw_private.recall_tasks r where r.student=s.user_id and r.wk=week0)) then raise exception 'batch sizes';end if;
+ if week0<date '2026-12-28' and exists(select from simulated s where s.n>200 or s.n<>(select coalesce(sum(size),0) from rw_private.pool_runs r where r.student=s.user_id and r.wk=week0 and r.part<3) or s.n<>(select coalesce(sum(size),0) from rw_private.pool_runs r where r.student=s.user_id and r.wk=week0 and r.part=3) or s.n<>(select coalesce(sum(cardinality(words)),0) from rw_private.recall_tasks r where r.student=s.user_id and r.wk=week0)) then raise exception 'batch sizes';end if;
  for m in select * from simulated loop
   u:=m.user_id;
   if m.is_test then
