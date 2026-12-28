@@ -81,7 +81,7 @@ function rankText(row){
 export async function teacherCRM(api,container,classes,cohort,uid,onBack){
  const host=el('div'),shadow=host.attachShadow({mode:'open'}),root=el('section')
  root.id='se-students';root.innerHTML=shell
- const style=el('link');style.rel='stylesheet';style.href=new URL('./teacher-crm.css?v=flexscore1',import.meta.url)
+ const style=el('link');style.rel='stylesheet';style.href=new URL('./teacher-crm.css?v=gradegrid1',import.meta.url)
  const styled=new Promise((ok,fail)=>{style.onload=ok;style.onerror=()=>fail(Error('无法加载档案样式'))})
  shadow.append(style,root);root.hidden=true;container.replaceChildren(host)
  const $=sel=>root.querySelector(sel),all=sel=>Array.from(root.querySelectorAll(sel))
@@ -529,9 +529,113 @@ function enter(adjust){
   if(![...layout.querySelectorAll('input')].every(n=>n.reportValidity())){person.value=String(who);return}
   who=Number(person.value);show()
  }
- which.onchange=show
+ let batch=false,pending=false,edited=false
+ const toggle=action('全班登记表',()=>{
+  if(pending||![...layout.querySelectorAll('input')].every(n=>n.reportValidity()))return
+  batch=!batch;renderMode()
+ },'main')
+ header.before(toggle)
+ function renderMode(){
+  person.parentElement.hidden=batch
+  toggle.textContent=batch?'切换单人登记':'全班登记表'
+  if(!batch)return show()
+  layout.oninput=layout.onchange=null
+  const t=current(),parts=t.totalOnly?[]:t.parts
+  const cols=['总分',...parts.map(f=>f.name),'等级','班排','年排']
+  const limit=[maxOf(t.parts),...parts.map(f=>f.n*f.pts),0,9999999,9999999]
+  const box=el('div',null,'cg-box'),area=el('textarea'),report=el('div'),wrap=el('div',null,'cg-wrap'),table=el('table')
+  area.placeholder='每人一行，例如 张三 85 分，班排 3，等级 A。也可粘贴首列为姓名的带表头表格。'
+  area.rows=3;area.maxLength=30000;area.setAttribute('aria-label','粘贴成绩')
+  let patches=new Map(),prior=null,filtered=false
+  const row=s=>draft.get(s.uid)||getRow(exam,s)||{}
+  const values=r=>[r.total,...parts.map((_,j)=>r.sections?.[j]),r.absent?'缺考':r.level,r.classRank,r.gradeRank].map(v=>String(v??''))
+  const record=(s,v)=>{
+   const r=row(s),num=x=>x===''?null:Number(x)
+   if(v.at(-3)==='缺考')return {absent:true,note:r.note||''}
+   return {absent:false,note:r.note||'',level:v.at(-3),gradeRank:num(v.at(-1)),classRank:num(v.at(-2)),total:num(v[0]),sections:t.parts.map((_,i)=>t.totalOnly?null:num(v[i+1])),points:r.points||t.parts.map(f=>Array(f.n).fill(null))}
+  }
+  function set(s,v){
+   const r=record(s,v)
+   if(!v.some(Boolean)&&!getRow(exam,s)&&!r.note&&!r.points.flat().some(x=>x!=null))draft.delete(s.uid)
+   else draft.set(s.uid,r)
+  }
+  const apply=action('确认填入',()=>{
+   prior=new Map(draft)
+   for(const [s,v] of patches)set(s,v)
+   patches.clear();area.value='';report.textContent='已填入，请核对后保存。';drawRows()
+  },'main')
+  const undo=action('撤销填入',()=>{draft.clear();prior.forEach((v,k)=>draft.set(k,v));prior=null;area.value='';parse()})
+  const filter=action('只看未录',()=>{filtered=!filtered;filter.textContent=filtered?'显示全班':'只看未录';drawRows()})
+  box.append(el('strong','粘贴成绩，自动填表'),area,report,apply,undo,filter)
+  wrap.append(table);layout.replaceChildren(box,wrap)
+  function sync(){
+   pending=patches.size>0;which.disabled=adjust||draft.size>0||pending;toggle.disabled=pending
+   apply.disabled=!pending;undo.disabled=!prior||pending
+   status.textContent='已登记 '+students.filter(s=>values(row(s)).some(Boolean)||row(s).note).length+' / '+students.length+' 人　·　待确认 '+patches.size+' 人'
+  }
+  function drawRows(){
+   table.replaceChildren()
+   const head=table.insertRow()
+   ;['姓名',...cols.map((c,i)=>c+(limit[i]&&limit[i]<9999999?' / '+number(limit[i]):''))].forEach(c=>head.append(el('th',c)))
+   students.forEach(s=>{
+    const orig=values(row(s)),v=patches.get(s)||orig.slice()
+    if(filtered&&orig.some(Boolean)&&!patches.has(s))return
+    const tr=table.insertRow();tr.insertCell().textContent=s.name
+    v.forEach((x,j)=>{
+     const a=limit[j]?optional(s.name+' '+cols[j],x,number(limit[j]),limit[j]===9999999?1:0,limit[j]===9999999?1:.01):el('select')
+     if(!limit[j]){for(const text of ['','缺考',...levels])a.add(new Option(text||'—',text));a.value=x;a.setAttribute('aria-label',s.name+' 等级')}
+     if(x!==orig[j])a.className='cg-new'
+     a.disabled=patches.size>0||v.at(-3)==='缺考'&&!!limit[j]
+     a.oninput=()=>{prior=null;v[j]=a.value
+      if(!limit[j]&&a.value==='缺考'){v.fill('');v[j]='缺考'}
+      set(s,v);sync();if(!limit[j])drawRows()
+     }
+     a.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();tr.nextElementSibling?.cells[j+1].firstChild.focus()}}
+     tr.insertCell().append(a)
+    })
+   });sync()
+  }
+  function parse(){
+   patches.clear()
+   const errors=[],seen=new Set(),alias=new Map([['英语','总分'],['英语总分','总分'],['班级排名','班排'],['年级排名','年排'],['完形','完形填空'],['完型','完形填空'],['作文','书面表达'],['语法','语法填空']])
+   cols.forEach(k=>alias.set(k.replace(/\s/g,''),k))
+   const lines=area.value.normalize('NFKC').split(/[\n;。]/).filter(l=>l.trim())
+   const keys=lines[0]?.trim().startsWith('姓名')?lines.shift().replace(/阅读\s+([ABC])/g,'阅读$1').trim().split(/[\s,]+/).slice(1):null
+   for(const line of lines){
+    const raw=line.trimStart(),match=students.filter(s=>raw.startsWith(s.name))
+    if(match.length!==1){errors.push(raw.slice(0,12)+' 姓名需核对');continue}
+    const s=match[0],v=values(row(s)),fields=new Set()
+    if(seen.has(s)){patches.delete(s);errors.push(s.name+' 重复');continue}
+    seen.add(s)
+    let src=raw.slice(s.name.length)
+    try{
+     if(keys){
+      const cells=src.startsWith('\t')?src.slice(1).split('\t'):src.trim().replace(/^,/,'').split(/,|\s+/)
+      if(cells.length!==keys.length)throw 0
+      src=cells.map((x,i)=>x.trim()?keys[i]+x:'').join(',')
+     }
+     src=src.replace(/\s/g,'').replace(/^[,:]+/,'')
+     while(src){
+      let label=[...alias.keys()].sort((a,b)=>b.length-a.length).find(k=>src.startsWith(k))
+      const k=label?alias.get(label):/^(缺考|[ABC])/.test(src)?'等级':fields.size?'':'总分',i=cols.indexOf(k)
+      src=src.slice(label?.length||0).replace(/^:/,'')
+      const x=src.match(i===cols.length-3?/^(缺考|[ABC]\+?)/:/^\d+(?:\.\d{1,2})?/)?.[0]
+      if(i<0||!x||fields.has(i)||v[i]&&v[i]!==x||limit[i]&&+x>limit[i]||i>=cols.length-2&&(!Number.isInteger(+x)||+x<1))throw 0
+      fields.add(i);v[i]=x;src=src.slice(x.length).replace(/^[分名]?[、,]*/,'')
+     }
+     if(!fields.size||v.at(-3)==='缺考'&&v.filter(Boolean).length>1)throw 0
+     patches.set(s,v)
+    }catch{errors.push(s.name+' 分值、题型或原成绩需核对')}
+   }
+   report.textContent=errors.join('　')||(patches.size?'绿色为待填内容，修改原文可重新识别。':'')
+   drawRows()
+  }
+  area.oninput=parse;drawRows()
+ }
+ which.onchange=renderMode
  show()
  finish('保存成绩',async()=>{
+  if(pending)return '请先确认填入或清空粘贴内容'
   const rows=Object.fromEntries(draft)
   if(!draft.size&&exam&&getRow(exam,students[who]))rows[students[who].uid]=getRow(exam,students[who])
   if(!title.value.trim())return '请填写考试名称'

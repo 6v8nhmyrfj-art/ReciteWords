@@ -25,7 +25,7 @@ export function teacherClasses({api,liveApi=api,container,groups,members,initial
   page.replaceChildren(info,mount)
   try{
    if(!cohorts.length)throw Error('暂无在读学生')
-   const {teacherCRM}=await import('./teacher-crm.mjs?v=flexscore1')
+   const {teacherCRM}=await import('./teacher-crm.mjs?v=gradegrid1')
    if(!mount.isConnected||revision!==requestId)return
    await teacherCRM(liveApi,mount,cohorts,cohorts.includes(group)?group:cohorts[0],uid,back)
    info.remove()

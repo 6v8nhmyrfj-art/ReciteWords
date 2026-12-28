@@ -104,6 +104,16 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
    await click('保存成绩')
    assert(!await el('#se-kind').isVisible())
    assert.equal(await el('#se-students .score').innerText(),'69')
+   await el('#se-input').click();await click('全班登记表')
+   await el('[aria-label="考试名称"]').fill('表格录入')
+   const raw=el('.cg-box textarea')
+   await raw.fill('其他 99')
+   assert.match(await el('.cg-box div').innerText(),/核对/)
+   await raw.fill('姓名\t总分\t班排\n其他\t73\t2')
+   await click('确认填入');await click('撤销填入')
+   await raw.fill('其他 72分，等级 A，班排 2')
+   await click('确认填入');await click('保存成绩')
+   assert.equal(await el('#se-students .score').innerText(),'72')
    assert.deepEqual(errors,[]);console.log('PASS CRM',width);await page.close()
   }
  } finally {await browser.close()}

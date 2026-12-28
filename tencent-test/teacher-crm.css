@@ -240,3 +240,13 @@
 #se-students .skipped strong,#se-students .skipped input{color:#657388;background:#f3f6fa}
 #se-students .skipped strong{font-size:11px}
 #se-students [hidden]{display:none!important}
+#se-students .cg-box{background:#edf5ff;padding:12px;border-radius:12px;margin:12px 0}
+#se-students .cg-box textarea{display:block;width:100%;margin:8px 0}
+#se-students .cg-box div{color:#9a5114}
+#se-students .cg-wrap{overflow:auto;max-height:50vh}
+#se-students .cg-wrap table{border-spacing:4px;white-space:nowrap;font-size:13px;width:100%}
+#se-students .cg-wrap :is(input,select){width:100%;min-width:78px;padding:7px;text-align:center}
+#se-students .cg-wrap tr>*:first-child{position:sticky;left:0;background:white;padding:6px;z-index:1}
+#se-students .cg-wrap th{position:sticky;top:0;background:#eaf3ff;padding:8px}
+#se-students .cg-wrap th:first-child{z-index:2}
+#se-students .cg-wrap .cg-new{background:#dcf8ea;color:#006b48;opacity:1}
