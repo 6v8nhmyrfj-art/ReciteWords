@@ -5,6 +5,8 @@ export async function weeklyPrint(api,name){
  d.innerHTML='<div style="display:flex;align-items:center;justify-content:space-between"><strong>本周生词单</strong><button class="soft">关闭</button></div><p role="status">正在读取生词…</p><div hidden><label><input type="checkbox" style="width:auto" checked> 包含本月之前的生词</label><p></p><input style="width:100%" aria-label="打印词数" type="range" min="1"><p style="display:flex;gap:10px;align-items:center;justify-content:space-between"><button class="soft">− 10</button><b></b><button class="soft">＋ 10</button></p><button class="primary" style="width:100%">下载 Word · 每面 50 词</button></div>';
  document.body.append(d);d.onclose=()=>d.remove();d.showModal();
  const [exit,less,more,save]=d.querySelectorAll('button'),[month,number]=d.querySelectorAll('input'),status=d.querySelector('p');
+ const lab=document.createElement('button');lab.textContent='生词记忆练习　›';lab.className='primary';lab.style.cssText='width:100%;margin-top:12px'
+ status.before(lab);lab.onclick=async()=>{try{const {practice}=await import('./practice-sheet.mjs?v=lab01');d.close();practice(api,null,name)}catch{status.textContent='加载失败，请重试'}}
  exit.onclick=()=>d.close();
  try{
   const rows=await api('/rest/v1/rpc/rw_learning_profile','POST',{p_view:'weekly_sheet'});
