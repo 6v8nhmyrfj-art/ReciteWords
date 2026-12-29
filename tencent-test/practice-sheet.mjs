@@ -73,13 +73,32 @@ export function practice(api,students,name){
 function init(frame,api,students,name,close){
  const doc=frame.contentDocument,$=id=>doc.getElementById(id)
 function tabs(id,list,active,fn){$(id).innerHTML=list.map((x,i)=>'<button class="'+(i===active?'on':'')+'">'+x+'</button>').join('');[...$(id).children].forEach((b,i)=>b.onclick=()=>fn(i))}
- let words=[],scope=0,mode=2,dir=0,answer=0,count=10,qs=[],edition=0,passage='',source='',busy=true,serial=0,who=''
+ let words=[],scope=0,mode=2,dir=0,answer=0,count=50,mainCount=0,qs=[],edition=0,passage='',source='',busy=true,serial=0,who=''
  function generate(){
   if(busy)return
+  const input=$('qty')
+  const n=input.valueAsNumber
+  const invalid=!Number.isSafeInteger(n)||n<50
+  $('printBtn').disabled=true
+  $('fill').hidden=true
+  qs=[];mainCount=0
+  if(invalid){
+   $('version').replaceChildren()
+   $('sheet').textContent='请输入至少 50 的整数。'
+   $('hint').textContent='题量最少 50 题。'
+   return
+  }
+  count=n
   const pool=[...new Map(words.filter(w=>w[['week','month','term'][scope]]).map(w=>[key(w),w])).values()]
   $('pool').textContent=pool.length+' 个生词'
   qs=[];passage='';source='';edition++
-  if(mode===0)qs=mix(pool).map(w=>({w}))
+  if(pool.length<count){
+   $('version').replaceChildren()
+   $('hint').textContent='还差 '+(count-pool.length)+' 个不同生词。'
+   $('sheet').textContent='当前范围有 '+pool.length+' 个不同生词，无法生成 '+count+' 题。请扩大选词范围或调整题量（最低 50 题）。'
+   return
+  }
+  if(mode===0)qs=mix(pool).slice(0,count).map(w=>({w}))
   if(mode===1||mode===2)for(const w of mix(pool)){
    const pair=pairs.get(key(w))
    let en=w.example,zh=w.translation
@@ -110,39 +129,58 @@ function tabs(id,list,active,fn){$(id).innerHTML=list.map((x,i)=>'<button class=
    }
    if(qs.length<2)qs=[]
   }
+  mainCount=qs.length
+  if(mainCount<count&&mainCount){
+   const fill=$('fill')
+   fill.hidden=false
+   fill.textContent='用英译中默写补足 '+(count-mainCount)+' 题'
+   fill.onclick=()=>{
+    if(busy||fill.hidden)return
+    const used=new Set(qs.map(q=>key(q.w)))
+    qs.push(...mix(pool.filter(w=>!used.has(key(w)))).slice(0,count-mainCount).map(w=>({w})))
+    fill.hidden=true;render()
+   }
+  }
   render()
  }
 function settings(){
  tabs('scope',ranges,scope,i=>{scope=i;settings()})
- tabs('modes',labels.map((x,i)=>'<i>'+['Aa','译','A–D','文'][i]+'</i><span><strong>'+x+'</strong><small>'+['全部生词打乱顺序','结合语境翻译整句','英文语境选英文词','一篇短文，语境选词'][i]+'</small></span>'),mode,i=>{mode=i;count=10;dir=0;settings()})
+ tabs('modes',labels.map((x,i)=>'<i>'+['Aa','译','A–D','文'][i]+'</i><span><strong>'+x+'</strong><small>'+['随机抽词，打乱顺序','结合语境翻译整句','英文语境选英文词','一篇短文，语境选词'][i]+'</small></span>'),mode,i=>{mode=i;dir=0;settings()})
  for(const b of $('modes').children)b.classList.add('type')
- $('params').innerHTML=(mode<2?'<h3>练习方向</h3><nav id="dir"></nav>':'')+([1,2].includes(mode)?'<select id="qty" aria-label="题量">'+(mode===1?[5,10]:[5,10,20,30]).map(i=>'<option '+(count===i?'selected':'')+' value="'+i+'">'+i+' 题</option>').join('')+'</select>':'')
+ $('params').innerHTML=(mode<2?'<h3>练习方向</h3><nav id="dir"></nav>':'')+'<h3>练习题量</h3><div class="line"><input id="qty" type="number" min="50" step="1" inputmode="numeric" aria-label="题量" value="'+count+'" style="width:100px;border:1px solid #bdd4ed;border-radius:9px;padding:9px;font-size:16px;color:inherit">题 <small>至少 50 题</small></div><nav id="sizes" style="margin-top:8px"></nav><button id="fill" hidden style="width:100%;margin-top:10px;color:#145fc1"></button>'
+ const quick=()=>tabs('sizes',[50,100,150,200], [50,100,150,200].indexOf($('qty').valueAsNumber),i=>{$('qty').value=[50,100,150,200][i];quick();generate()})
+ quick()
  if(mode<2)tabs('dir',['英译中','中译英'],dir,i=>{dir=i;settings()})
- if($('qty'))$('qty').onchange=()=>{count=+$('qty').value;generate()}
+ $('qty').oninput=()=>{quick();generate()}
  $('hint').textContent=['每次打乱全部词序。学生卷留空，答案卷与题号一一对应。','只选有双语例句的生词。','根据英文例句选择最合适的英文单词。四个选项来自同一范围，学生卷不显示中文。','按年级匹配期中真题改编短文，仅使用所选范围内的英文词作为选项。'][mode]
  answer=0;generate()
 }
  function render(){
+  if(busy)return
   tabs('version',['学生卷','参考答案'],answer,i=>{answer=i;render()})
-  $('printBtn').disabled=!qs.length
+  $('printBtn').disabled=qs.length!==count
+  $('hint').textContent=qs.length<count?'当前匹配 '+qs.length+' / '+count+' 题。请扩大范围或选择其他题型。':mainCount<count?labels[mode]+' '+mainCount+' 题，英译中默写 '+(count-mainCount)+' 题。':'已生成 '+count+' 题，词汇不重复。'
   $('printBtn').textContent=answer?'打印答案':'打印学生卷'
   if(!qs.length){$('sheet').textContent='当前范围内没有足够的匹配词汇或例句。请扩大选词范围，或改用随机默写。';return}
   let html='<div class="line"><span class="brand">S　/　SHANE ENGLISH</span><small class="push">'+esc(who)+'　·　第 '+edition+' 套　·　'+(answer?'参考答案':'学生卷')+'</small></div><h1>'+ranges[scope]+'生词 · '+labels[mode]+'</h1><div class="sub">'+(source||(mode===2?'英文语境选词':['英译中','中译英'][dir]))+'　 /　 '+qs.length+' 题</div>'
   if(mode===3){
    let story=passage
-   for(let i=qs.length-1;i>=0;i--)story=story.slice(0,qs[i].a)+' ('+(i+1)+') ____ '+story.slice(qs[i].b)
+   for(let i=mainCount-1;i>=0;i--)story=story.slice(0,qs[i].a)+' ('+(i+1)+') ____ '+story.slice(qs[i].b)
    html+='<div class="story">'+esc(story)+'</div>'
   }
   if(!mode)html+='<div class="two">'
   qs.forEach(({w,en,zh,opts},i)=>{
    const no='<span class="num">'+String(i+1).padStart(2,'0')+'</span> '
-   if(mode<2){
+   if(i>=mainCount){
+    if(i===mainCount)html+='<h3>补充默写 · 英译中</h3><div class="two">'
+    html+='<div class="row">'+no+esc(w.en)+'<div class="blank ans">'+(answer?esc(w.zh):'')+'</div></div>'
+   }else if(mode<2){
     const pair=mode?[en,zh]:[w.en,w.zh]
     html+='<div class="'+(mode?'q':'row')+'">'+no+esc(pair[dir])+'<div class="blank ans">'+(answer?esc(pair[1-dir]):'')+'</div></div>'
    }else html+='<div class="q">'+no+esc(en||'')+(answer?'<span class="ans">　✓ '+ 'ABCD'[opts.indexOf(w)]+' · '+esc(w.en)+'</span>':'')+'<div class="opts">'+opts.map((o,j)=>'<span class="'+(answer&&w===o?'right':'')+'">'+'ABCD'[j]+'. '+esc(o.en)+'</span>').join('')+'</div></div>'
   })
-  $('sheet').innerHTML=html+(!mode?'</div>':'')
-  if(mode===1||mode===2)$('hint').textContent='已匹配 '+qs.length+' / '+count+' 题。仅用范围内有合适例句的词。'
+  $('sheet').innerHTML=html+(!mode||qs.length>mainCount?'</div>':'')
+  // The answer key uses the same question order.
  }
  async function load(){
   const n=++serial

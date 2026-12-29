@@ -6,7 +6,7 @@ export async function weeklyPrint(api,name){
  document.body.append(d);d.onclose=()=>d.remove();d.showModal();
  const [exit,less,more,save]=d.querySelectorAll('button'),[month,number]=d.querySelectorAll('input'),status=d.querySelector('p');
  const lab=document.createElement('button');lab.textContent='生词记忆练习　›';lab.className='primary';lab.style.cssText='width:100%;margin-top:12px'
- status.before(lab);lab.onclick=async()=>{try{const {practice}=await import('./practice-sheet.mjs?v=lab01');d.close();practice(api,null,name)}catch{status.textContent='加载失败，请重试'}}
+ status.before(lab);lab.onclick=async()=>{try{const {practice}=await import('./practice-sheet.mjs?v=labqty50');d.close();practice(api,null,name)}catch{status.textContent='加载失败，请重试'}}
  exit.onclick=()=>d.close();
  try{
   const rows=await api('/rest/v1/rpc/rw_learning_profile','POST',{p_view:'weekly_sheet'});

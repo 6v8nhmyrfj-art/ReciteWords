@@ -1,7 +1,7 @@
 import {studentPortal} from './test-students.mjs?v=media-volume-1213';
 import {shortBookTitle,bookDescription,shortInstructions} from './book-label.mjs?v=exam-pack-1213';
 import {pinnedTeacher} from './pinned-tasks.mjs?v=month50';
-import {teacherWeekly} from './teacher-weekly.mjs?v=lab01';
+import {teacherWeekly} from './teacher-weekly.mjs?v=labqty50';
 import {classProgress} from './class-progress.mjs?v=class-modes-20261129';
 import {teacherLibrary} from './teacher-library.mjs?v=pick1223';
 
@@ -66,9 +66,9 @@ export async function teacher(api,logout,enroll,accountId,liveApi=api){
    },'to-print'),
    btn('学生端',()=>studentPortal(api),'to-portal'),
    btn('＋ 布置任务',()=>publish(),'to-task'),
-   btn('每周任务',async()=>{const {weeklyTeacher}=await import('./weekly.mjs?v=lab01');await weeklyTeacher(api)},'to-task'),
+   btn('每周任务',async()=>{const {weeklyTeacher}=await import('./weekly.mjs?v=labqty50');await weeklyTeacher(api)},'to-task'),
    btn('置顶任务',()=>pinnedTeacher(api),'to-task'),
-   btn('单词测试',async()=>{const {publishWordTest}=await import('./weekly.mjs?v=lab01');await publishWordTest(api)},'to-task')
+   btn('单词测试',async()=>{const {publishWordTest}=await import('./weekly.mjs?v=labqty50');await publishWordTest(api)},'to-task')
   );
   v.append(heading,tools,weeklyHost);
   overviewLife=new AbortController();
@@ -86,10 +86,10 @@ export async function teacher(api,logout,enroll,accountId,liveApi=api){
  }
  const life=overviewLife=new AbortController();
  const tools={
-  test:async()=>{const {publishWordTest}=await import('./weekly.mjs?v=lab01');await publishWordTest(api)},
+  test:async()=>{const {publishWordTest}=await import('./weekly.mjs?v=labqty50');await publishWordTest(api)},
   forms:async()=>{const {teacherForms}=await import('./word-form-cards.mjs?v=screen-audio-1213');await teacherForms(api,groups,()=>{if(!life.signal.aborted)open(3)})},
   classroom:async()=>{const {classroom}=await import('./classroom.mjs?v=exam-pack-1213');await classroom(api)},
-  weekly:async()=>{const {weeklyTeacher}=await import('./weekly.mjs?v=lab01');await weeklyTeacher(api)},
+  weekly:async()=>{const {weeklyTeacher}=await import('./weekly.mjs?v=labqty50');await weeklyTeacher(api)},
   speech:async()=>{const {speechTrial}=await import('./speech-trial.mjs?v=media-volume-1213');await speechTrial(api)},
   pin:()=>pinnedTeacher(api),oldPublish:()=>publish()
  };
