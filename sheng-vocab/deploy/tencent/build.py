@@ -13,7 +13,7 @@ assert not out.exists(),'Choose a new output directory'
 out.mkdir(parents=True);site=out/'site';site.mkdir()
 for f in root.iterdir():
  if f.name=='index.html':shutil.copy2(root/'app.html' if (root/'app.html').exists() else f,site/'index.html')
- elif f.suffix in ('.mjs','.css'):shutil.copy2(f,site/f.name)
+ elif f.name=="grammar-page.html" or f.suffix in ('.mjs','.css'):shutil.copy2(f,site/f.name)
 exam=site/'assets'/'exam';exam.mkdir(parents=True)
 for name in ('pdf.min.mjs','pdf.worker.min.mjs','jszip.min.js','LICENSE','LICENSE.markdown'):
  shutil.copy2(root/'assets'/'exam'/name,exam/name)

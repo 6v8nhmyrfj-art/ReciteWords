@@ -32,7 +32,7 @@ const palette=[['1557A0','E5F0FC'],['096B60','E4F4F0'],['65429B','F0EBFA'],['915
 const levels=['基础突破','进阶提升','高分冲刺'];
 const gradeName=t=>t.replace(/([七八九])年级/g,(_,g)=>'G'+('七八九'.indexOf(g)+7));
 const bookLabel=t=>gradeName(t).replace('词汇手册','').replace(/^20\d\d年秋季｜/,'').replaceAll('｜',' ').trim();
-function prepareSheet(words,defaultBook=''){
+function prepareSheet(words,defaultBook='',preserve=false){
  const index=new Map(),used=new Set();
  for(const v of words){
   const title=String(defaultBook||v.book||'来源未记录').trim();
@@ -57,7 +57,7 @@ function prepareSheet(words,defaultBook=''){
    change:wordChanges(v)||v.source_forms||'',phonetic:screeningPhonetic(v)};
  });
  // Keep books contiguous, even when the weekly queue mixes several sources.
- entries.sort((a,b)=>books.indexOf(a.source)-books.indexOf(b.source)||Number(a.original)-Number(b.original));
+ if(!preserve)entries.sort((a,b)=>books.indexOf(a.source)-books.indexOf(b.source)||Number(a.original)-Number(b.original));
  return {books,entries};
 }
 const lineCount=(text,limit)=>String(text||'').split(/\r?\n/).reduce((n,line)=>n+Math.max(1,Math.ceil([...line].reduce((v,c)=>v+(/[^\x00-\xff]/.test(c)?1:/[WMA-Z]/.test(c)?.76:.55),0)/limit)),0);
@@ -93,7 +93,7 @@ export function classPrintPages(words){
  return n+n%2;
 }
 export function wordSheet(student,title,words,logo,groups=null,batch=false,exam=null){
- const fixed=exam||title==='本周生词表'||(batch&&title==='本周');
+ const fixed=exam||batch||['本周生词表','本月生词表','全部生词表'].includes(title);
  const rel='http://schemas.openxmlformats.org/package/2006/relationships',o='http://schemas.openxmlformats.org/officeDocument/2006/relationships',w='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
  const blue='194A7F',slate='455F77',widths=[794,2211,2380,794,2211,2380];
  const run=(s,size,color,bold=false)=>'<w:r><w:rPr>'+(bold?'<w:b/>':'')+'<w:color w:val="'+color+'"/><w:sz w:val="'+size+'"/></w:rPr><w:t xml:space="preserve">'+escape(s)+'</w:t></w:r>';
@@ -130,13 +130,13 @@ export function wordSheet(student,title,words,logo,groups=null,batch=false,exam=
   }
   return table(rows,Array(n).fill(width));
  }
- const named=['本周生词表','全部生词表','个人错词表'].includes(title);
+ const named=['本周生词表','本月生词表','全部生词表','个人错词表'].includes(title);
  const mainTitle=named?title:title+'生词表';
  const packets=batch?groups:[{name:student,words:groups?groups.flatMap(g=>g.words.map(v=>({...v,book:g.title,sourceNo:v.sourceNo??v.n}))):words}];
  const sections=[];
  for(const packet of packets){
   const single=!batch&&!groups&&!named;
-  const sheet=prepareSheet(packet.words,single?title:'');
+  const sheet=prepareSheet(packet.words,single?title:'',fixed&&!exam);
   const pages=fixed?Array.from({length:Math.ceil(packet.words.length/50)},(_,i)=>sheet.entries.slice(i*50,i*50+50)):layoutSheet(sheet),caption=exam?exam.caption:[packet.subtitle,sheet.books.length+' 本词书',packet.words.length+' 个生词'].filter(Boolean).join('    /    ');
   let body='';
   for(const [k,slice] of pages.entries()){
@@ -215,7 +215,7 @@ export function sheetFilename({cohort,students,wholeClass},separate=false){
 export async function classWordFiles(selection,separate,logo){
  const {cohort,scope,week,end,students}=selection;
  if(!students.length||students.some(s=>!s.words?.length))throw Error('请选择有生词的学生');
- const title=scope==='week'?'本周':'全部';
+ const title=scope==='week'?'本周':scope==='month'?'本月':'全部';
  const period=scope==='week'?week.replaceAll('-','.')+' — '+end.slice(5).replace('-','.'):'';
  const subtitle=[cohort,period].filter(Boolean).join('    /    ');
  const name=sheetFilename(selection,separate);
