@@ -59,7 +59,7 @@ export async function teacher(api,logout,enroll,accountId,liveApi=api){
     const d=document.createElement('dialog');
     d.style.cssText='margin:0;border:0;padding:0;width:100vw;height:100dvh;max-width:none;max-height:none';
     d.innerHTML='<iframe title="专项语法出题器" style="border:0;width:100%;height:100%;display:block"></iframe>';
-    d.firstChild.src=new URL('./grammar-page.html?v=scopes3',import.meta.url);
+    d.firstChild.src=new URL('./grammar-page.html?v=grammar5',import.meta.url);
     d.onclose=()=>d.remove();document.body.append(d);d.showModal()
    }),
    btn('生词口答',async()=>{const {teacherRecall}=await import('./teacher-recall.mjs?v=meaning-1219-v2');await teacherRecall(api,data.members,groups)},'to-recall'),

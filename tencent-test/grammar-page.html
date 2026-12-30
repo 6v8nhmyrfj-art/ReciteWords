@@ -5,6 +5,8 @@ article{background:white;position:relative;width:794px;height:1122px;transform-o
 @media(max-width:850px){main{padding:12px}header{margin-bottom:10px}header b{font-size:17px}section{display:block}aside{width:100%;position:static;padding:12px;margin-bottom:12px;display:grid;grid-template-columns:1fr 1fr;gap:5px 9px}aside h3,.info,.full{grid-column:1/-1;margin:3px 0}aside>button{font-size:13px;padding:7px}aside .primary{margin:4px 0}.info{padding:8px}.info small{display:inline}#stage{margin:auto}.bar button{font-size:12px;padding:7px}.row button{padding:6px}header small{font-size:10px}}
 @page{size:A4;margin:0}@media print{html,body,main,section,#stage,#viewport{margin:0;padding:0;display:block;width:210mm!important;height:296mm!important;overflow:visible;box-shadow:none}header,.bar,aside{display:none}article{transform:scale(.996)!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}}
  .copy h1{color:#b52631;margin:14px 0 8px}.copy .sentence{height:81px;font:17px/24px Georgia,serif}.copy .rule{margin:6px 0;height:43px;border-block:1px solid #7b91ac;padding-top:13px}.copy .rule:before{content:"";display:block;border-top:1px dashed #649bda;height:13px;border-bottom:1px solid #8fa3bb}.copy .solution{font:19px/36px Georgia,serif;border-bottom:1px solid #b4c2d2}.copy strong{color:#165db9}.copy p{margin:12px 0}
+.special td,.special td:nth-child(even){height:54px;font-size:15px;text-align:center}.special th{text-align:center}.special .shortQ{font-size:17px;line-height:42px}
+@media screen and (min-width:851px){aside{max-height:calc(100dvh - 28px);overflow:auto}}
 </style>
 <main><header><i>S</i><b>专项语法出题器</b><button class="push" onclick="if(frameElement)frameElement.closest('dialog').close();else location.href='./'">返回概览</button></header>
 <section><aside>
@@ -13,6 +15,8 @@ article{background:white;position:relative;width:794px;height:1122px;transform-o
 <button id="a">01　形容词变形速练<small>20 个常见形容词 · 5 分钟</small></button>
 <button id="b">02　比较级与最高级综合<small>5 单选 + 5 填空 · 10 分钟</small></button>
 <button class="full" id="c">03　大小写训练<small>10 句规范抄写 · 7 分钟</small></button>
+<button id="d">04　数词专项<small>基数词、序数词与大数单位</small></button>
+<button id="e">05　代词专项<small>五种形式与用法辨析</small></button>
 <h3>题库月份</h3><select class="full" id="month" aria-label="题库月份"></select>
 <h3>选择套卷　<small>每类 50 套</small></h3><div class="row"><button id="prev" aria-label="上一套">‹</button><select id="num" aria-label="选择套卷"></select><button id="next" aria-label="下一套">›</button></div>
 <button class="primary" id="rand">↻　随机换一套</button>
@@ -53,15 +57,93 @@ function initMonth(){
  $('month').value=key
 }
 initMonth();for(let i=1;i<=50;i++)$('num').add(new Option('第 '+pad(i)+' 套',i))
+const cardinal='zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' ')
+const ordinal='zero first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth thirteenth fourteenth fifteenth sixteenth seventeenth eighteenth nineteenth'.split(' ')
+const tens='zero ten twenty thirty forty fifty sixty seventy eighty ninety'.split(' ')
+function numberName(n,ord){
+ const list=ord?ordinal:cardinal
+ if(n<20)return list[n]
+ const t=tens[Math.floor(n/10)]
+ return n%10?t+'-'+list[n%10]:ord?t.slice(0,-1)+'ieth':t
+}
+const people=[
+ ['我','I','me','my','mine','myself'],
+ ['我们','we','us','our','ours','ourselves'],
+ ['你','you','you','your','yours','yourself'],
+ ['你们','you','you','your','yours','yourselves'],
+ ['他','he','him','his','his','himself'],
+ ['她','she','her','her','hers','herself'],
+ ['它','it','it','its','—','itself'],
+ ['他们','they','them','their','theirs','themselves']]
+const uses=[
+ [['# (he) plays tennis after school.','He'],['# (she) often helps me.','She'],['# (they) live next door.','They'],['# (we) walk to school.','We']],
+ [['Please help # (I).','me'],['I know # (he) well.','him'],['She often visits # (we).','us'],['We saw # (they) yesterday.','them']],
+ [['This is # (she) bag.','her'],['Where is # (you) pencil?','your'],['The cat is washing # (it) face.','its'],['They love # (they) school.','their']],
+ [['This book is # (I).','mine'],['These bags are # (we).','ours'],['Is this pen # (you)?','yours'],['That bike is # (she).','hers']],
+ [['I made the cake by # (I).','myself'],['Tom, please help # (you) to some fruit.','yourself'],['We enjoyed # (we) at the party.','ourselves'],['Children, take care of # (you).','yourselves'],['She taught # (she) French.','herself']]]
+function extraPaper(pron,meta){
+ const gap=a=>teacher?red(a):'<span class="line"></span>'
+ const row=(q,a,i)=>'<div class="shortQ">'+pad(i)+'.　'+q.replace('#',teacher?red(a):'______________________')+'</div>'
+ let s='<h1>'+(pron?'代词':'数词')+'专项训练</h1>'+meta
+ if(!pron){
+  const take=(a,n)=>mix(a).slice(0,n)
+  const special=take([1,2,3,5,8,9,12],3),round=take([20,30,40,50,60,70,80,90],1)
+  const saved=seed
+  seed=Math.imul(+$('month').value,73561)>>>0
+  const pool=mix(Array.from({length:99},(_,i)=>i+1))
+  seed=saved
+  const offset=(+$('num').value-1)*4
+  const rest=Array.from({length:8},(_,i)=>pool[(offset+i)%99]).filter(x=>!special.includes(x)&&!round.includes(x))
+  const items=mix([...special,...round,...rest.slice(0,4)])
+  s+='<div class="band">一　用英文写出下列数词（16 分）</div><table><tr><th>数字</th><th>基数词</th><th>序数词</th></tr>'
+  for(let i=0;i<8;i++){
+   const a=items[i]
+   s+='<tr><td>'+pad(i+1)+'.　'+a+'</td><td>'+gap(numberName(a,false))+'</td><td>'+gap(numberName(a,true))+'</td></tr>'
+  }
+  s+='</table><div class="band">二　根据提示用英文填空（4 分）</div>'
+  const units=mix(['hundred','thousand','million','billion'])
+  const k=2+Math.floor(rand()*8)
+  const qs=units.map((u,j)=>{
+   const i=['hundred','thousand','million','billion'].indexOf(u)
+   if(j===2)return ['具体数量　'+(k*[100,1000,1000000,1000000000][i]).toLocaleString('en-US')+'　→　'+k+' #',u]
+   if(j===3)return [['数百','数千','数百万','数十亿'][i]+'名游客　→　# visitors',u+'s of']
+   return [['100','1,000','1,000,000','1,000,000,000'][i]+'　→　one #',u]
+  })
+  mix(qs).forEach(([q,a],i)=>s+=row(q,a,i+17))
+ }else{
+  s+='<div class="band">一　补全代词表（15 分）</div><table><tr><th>人称</th><th>主格</th><th>宾格</th><th>形容词性<br>物主代词</th><th>名词性<br>物主代词</th><th>反身代词</th></tr>'
+  const omit=Math.floor(rand()*8)
+  let slots
+  do{
+   slots=mix([1,2,3,4,5,1,2,3,4,5,1,2,3,4,5])
+  }while(people.some((r,i)=>{
+   const start=i*2-Number(i>omit),cols=slots.slice(start,start+(i===omit?1:2))
+   return new Set(cols).size!==cols.length||cols.some(j=>r[j]==='—')
+  }))
+  let start=0
+  people.forEach((r,i)=>{
+   const cols=slots.slice(start,start+(i===omit?1:2));start+=cols.length
+   s+='<tr>'+r.map((a,j)=>'<td>'+(cols.includes(j)?gap(a):a)+'</td>').join('')+'</tr>'
+  })
+  s+='</table><div class="band">二　用括号内代词的适当形式填空（5 分）</div>'
+  mix(uses).forEach((g,i)=>{const [q,a]=mix(g)[0];s+=row(q,a,i+16)})
+ }
+ return s
+}
+
 function draw(){
- const n=+$('num').value,m=+$('month').value,code=Math.floor(m/12)+'.'+pad(m%12+1)+'  /  '+'ABC'[mode]+pad(n)
+ const n=+$('num').value,m=+$('month').value,code=Math.floor(m/12)+'.'+pad(m%12+1)+'  /  '+'ABCDE'[mode]+pad(n)
  seed=(Math.imul(m,91771)+Math.imul(n,2654435761)+mode)>>>0
- for(let [id,on] of [['a',!mode],['b',mode===1],['c',mode===2],['stu',!teacher],['tea',teacher]]){$(id).classList.toggle('on',!!on);$(id).setAttribute('aria-pressed',!!on)}
+ for(let [id,on] of [['a',!mode],['b',mode===1],['c',mode===2],['d',mode===3],['e',mode===4],['stu',!teacher],['tea',teacher]]){$(id).classList.toggle('on',!!on);$(id).setAttribute('aria-pressed',!!on)}
  $('prev').disabled=n===1;$('next').disabled=n===50
  const role=teacher?'教师版':'学生版'
  let html='<div class="brand"><b>S</b> 盛经天 Shane　|　SHANE ENGLISH <span>GRAMMAR LAB　·　'+role+'</span><span class="push">'+code+'</span></div>'
- const meta='<div class="meta"><b>满分 '+(mode?10:20)+'</b> 姓名：____________　 班级：________　 得分：______　 建议用时 '+(mode?10:5)+' 分钟</div>'
- if(mode===2){
+ const meta='<div class="meta"><b>满分 '+(mode===1?10:20)+'</b> 姓名：____________　 班级：________　 得分：______　 建议用时 '+(mode?10:5)+' 分钟</div>'
+ if(mode>=3){
+  $('desc').textContent=mode===3?'8 组基数词与序数词 · 4 道单位题':'15 空代词表 · 5 道语境填空'
+  $('detail').textContent=mode===3?'从 1–99 随机抽取，包含特殊变化和整十数。':'主格、宾格、两类物主代词与反身代词，每种各 4 空。'
+  html+=extraPaper(mode===4,meta)
+ }else if(mode===2){
  const bank=[
  ['I started my new school life this September.','The summer holiday starts in July.','Our class trip is in October.'],
  ['My friend Li Hua lives in Shenzhen.','My cousin Lucy lives in London.','I met Tom at the station in Beijing.'],
@@ -106,11 +188,11 @@ function draw(){
  }}
  html+='<div class="band">Part A　单项选择（5 分）'+(teacher?'<span class="red">'+keys.join('　')+'</span>':'')+'</div>'+a+'<div class="band">Part B　语法填空（5 分）</div><div class="notes">用括号内形容词的适当形式填空，必要时可填多个词。</div>'+b+(teacher?'<div class="notes">'+red(fills.join('　'))+'</div>':'')+'<div class="band">技巧回顾　|　课后 3 问（不计分）</div><div class="review">'+[['怎样判断比较级与最高级？','看比较对象的数量和范围。'],['哪些词要双写尾字母？','如 big → bigger，hot → hottest。'],['“越……越……”怎么表达？','the + 比较级，the + 比较级。']].map(([q,v],i)=>'<b>'+(i+1)+'. '+q+'</b>　'+(teacher?red(v):'________________________________')).join('<br>')+'</div>'
  }
- $('page').className=mode===2?'copy':mode?'combo':'';$('page').innerHTML=html+'<footer><span>'+code+'</span><span>初中英语提分，找 盛经天 Shane　 |　 '+role+'　 |　 1</span></footer>'
- document.title=(mode===2?'大小写训练-':'形容词专项训练-')+code.replace('  /  ','-')+'-'+role;fit()
+ $('page').className=mode>=3?"special":mode===2?'copy':mode?'combo':'';$('page').innerHTML=html+'<footer><span>'+code+'</span><span>初中英语提分，找 盛经天 Shane　 |　 '+role+'　 |　 1</span></footer>'
+ document.title=(mode===3?'数词专项-':mode===4?'代词专项-':mode===2?'大小写训练-':'形容词专项训练-')+code.replace('  /  ','-')+'-'+role;fit()
 }
 function fit(){let z=$('stage').clientWidth/794;$('page').style.transform='scale('+z+')';$('viewport').style.height=1122*z+'px'}
-$('c').onclick=()=>{mode=2;draw()};$('a').onclick=()=>{mode=0;draw()};$('b').onclick=()=>{mode=1;draw()};$('stu').onclick=()=>{teacher=false;draw()};$('tea').onclick=()=>{teacher=true;draw()}
+$('d').onclick=()=>{mode=3;draw()};$('e').onclick=()=>{mode=4;draw()};$('c').onclick=()=>{mode=2;draw()};$('a').onclick=()=>{mode=0;draw()};$('b').onclick=()=>{mode=1;draw()};$('stu').onclick=()=>{teacher=false;draw()};$('tea').onclick=()=>{teacher=true;draw()}
 $('prev').onclick=()=>{$('num').selectedIndex--;draw()};$('next').onclick=()=>{$('num').selectedIndex++;draw()}
 $('rand').onclick=()=>{$('num').selectedIndex=($('num').selectedIndex+1+Math.floor(Math.random()*49))%50;draw()}
 $('month').onchange=$('num').onchange=draw;$('print').onclick=()=>window.print();window.onresize=fit;draw()
