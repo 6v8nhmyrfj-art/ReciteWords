@@ -14,6 +14,8 @@ out.mkdir(parents=True);site=out/'site';site.mkdir()
 for f in root.iterdir():
  if f.name=='index.html':shutil.copy2(root/'app.html' if (root/'app.html').exists() else f,site/'index.html')
  elif f.name=="grammar-page.html" or f.suffix in ('.mjs','.css'):shutil.copy2(f,site/f.name)
+notes=site/'assets'/'notes';notes.mkdir(parents=True)
+for i in range(4):shutil.copy2(root/'assets'/'notes'/f'{i}.pdf',notes/f'{i}.pdf')
 exam=site/'assets'/'exam';exam.mkdir(parents=True)
 for name in ('pdf.min.mjs','pdf.worker.min.mjs','jszip.min.js','LICENSE','LICENSE.markdown'):
  shutil.copy2(root/'assets'/'exam'/name,exam/name)

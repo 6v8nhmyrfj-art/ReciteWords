@@ -117,7 +117,7 @@ export async function profile({exam,app,E,button,api,member,due,logout,active,re
   const {body,d}=panel('下载学习资料'),status=E('p');status.setAttribute('role','status');
   for(const [key,label] of [['weekly','本周生词表'],['unknown','全部生词表'],['wrong','个人错词表']]){
    body.append(button(label+' · Word',async()=>{
-    if(key==='weekly'){const {weeklyPrint}=await import('./weekly-print.mjs?v=scopes3');return weeklyPrint(api,member.display_name)}
+    if(key==='weekly'){const {weeklyPrint}=await import('./weekly-print.mjs?v=notes6');return weeklyPrint(api,member.display_name)}
     status.textContent='正在准备…';
     try{
      const [words,{saveSheet}]=await Promise.all([readProfile(api,key),import('./screening-word.mjs?v=month50')]);

@@ -55,8 +55,8 @@ const key=w=>w.en.trim().toLowerCase()
 function locate(text,w){
  const k=key(w)
  if(!/^[a-z][a-z' -]*$/.test(k))return
- const m=new RegExp("(?<![a-z'-])"+k+"(?![a-z'-])",'i').exec(text)
- if(m&&text.length>k.length+6)return [m.index,m.index+k.length]
+ const m=new RegExp("(^|[^a-z'-])"+k+"(?![a-z'-])",'i').exec(text)
+ if(m&&text.length>k.length+6)return [m.index+m[1].length,m.index+m[0].length]
 }
 function options(w,pool,context){
  const pos=partOfSpeech(w),same=x=>partOfSpeech(x)===pos
@@ -73,7 +73,7 @@ export function practice(api,students,name){
 function init(frame,api,students,name,close){
  const doc=frame.contentDocument,$=id=>doc.getElementById(id)
 function tabs(id,list,active,fn){$(id).innerHTML=list.map((x,i)=>'<button class="'+(i===active?'on':'')+'">'+x+'</button>').join('');[...$(id).children].forEach((b,i)=>b.onclick=()=>fn(i))}
- let words=[],scope=0,mode=2,dir=0,answer=0,count=50,mainCount=0,qs=[],edition=0,passage='',source='',busy=true,serial=0,who=''
+ let requested=50,words=[],scope=0,mode=2,dir=0,answer=0,count=50,mainCount=0,qs=[],edition=0,passage='',source='',busy=true,serial=0,who=''
  function generate(){
   if(busy)return
   const input=$('qty')
@@ -88,16 +88,17 @@ function tabs(id,list,active,fn){$(id).innerHTML=list.map((x,i)=>'<button class=
    $('hint').textContent='题量最少 50 题。'
    return
   }
-  count=n
+  requested=n;count=n
   const pool=[...new Map(words.filter(w=>w[['week','month','term'][scope]]).map(w=>[key(w),w])).values()]
   $('pool').textContent=pool.length+' 个生词'
   qs=[];passage='';source='';edition++
-  if(pool.length<count){
+  if(!pool.length){
    $('version').replaceChildren()
-   $('hint').textContent='还差 '+(count-pool.length)+' 个不同生词。'
-   $('sheet').textContent='当前范围有 '+pool.length+' 个不同生词，无法生成 '+count+' 题。请扩大选词范围或调整题量（最低 50 题）。'
+   $('hint').textContent='请选择有生词的范围。'
+   $('sheet').textContent='当前范围暂无生词，请切换至本月或本学期。'
    return
   }
+  count=Math.min(pool.length,requested)
   if(mode===0)qs=mix(pool).slice(0,count).map(w=>({w}))
   if(mode===1||mode===2)for(const w of mix(pool)){
    const pair=pairs.get(key(w))
@@ -130,7 +131,7 @@ function tabs(id,list,active,fn){$(id).innerHTML=list.map((x,i)=>'<button class=
    if(qs.length<2)qs=[]
   }
   mainCount=qs.length
-  if(mainCount<count&&mainCount){
+  if(mainCount<count){
    const fill=$('fill')
    fill.hidden=false
    fill.textContent='用英译中默写补足 '+(count-mainCount)+' 题'
@@ -147,7 +148,7 @@ function settings(){
  tabs('scope',ranges,scope,i=>{scope=i;settings()})
  tabs('modes',labels.map((x,i)=>'<i>'+['Aa','译','A–D','文'][i]+'</i><span><strong>'+x+'</strong><small>'+['随机抽词，打乱顺序','结合语境翻译整句','英文语境选英文词','一篇短文，语境选词'][i]+'</small></span>'),mode,i=>{mode=i;dir=0;settings()})
  for(const b of $('modes').children)b.classList.add('type')
- $('params').innerHTML=(mode<2?'<h3>练习方向</h3><nav id="dir"></nav>':'')+'<h3>练习题量</h3><div class="line"><input id="qty" type="number" min="50" step="1" inputmode="numeric" aria-label="题量" value="'+count+'" style="width:100px;border:1px solid #bdd4ed;border-radius:9px;padding:9px;font-size:16px;color:inherit">题 <small>至少 50 题</small></div><nav id="sizes" style="margin-top:8px"></nav><button id="fill" hidden style="width:100%;margin-top:10px;color:#145fc1"></button>'
+ $('params').innerHTML=(mode<2?'<h3>练习方向</h3><nav id="dir"></nav>':'')+'<h3>练习题量</h3><div class="line"><input id="qty" type="number" min="50" step="1" inputmode="numeric" aria-label="题量" value="'+requested+'" style="width:100px;border:1px solid #bdd4ed;border-radius:9px;padding:9px;font-size:16px;color:inherit">题 <small>至少 50 题</small></div><nav id="sizes" style="margin-top:8px"></nav><button id="fill" hidden style="width:100%;margin-top:10px;color:#145fc1"></button>'
  const quick=()=>tabs('sizes',[50,100,150,200], [50,100,150,200].indexOf($('qty').valueAsNumber),i=>{$('qty').value=[50,100,150,200][i];quick();generate()})
  quick()
  if(mode<2)tabs('dir',['英译中','中译英'],dir,i=>{dir=i;settings()})
@@ -158,21 +159,22 @@ function settings(){
  function render(){
   if(busy)return
   tabs('version',['学生卷','参考答案'],answer,i=>{answer=i;render()})
-  $('printBtn').disabled=qs.length!==count
-  $('hint').textContent=qs.length<count?'当前匹配 '+qs.length+' / '+count+' 题。请扩大范围或选择其他题型。':mainCount<count?labels[mode]+' '+mainCount+' 题，英译中默写 '+(count-mainCount)+' 题。':'已生成 '+count+' 题，词汇不重复。'
-  $('printBtn').textContent=answer?'打印答案':'打印学生卷'
-  if(!qs.length){$('sheet').textContent='当前范围内没有足够的匹配词汇或例句。请扩大选词范围，或改用随机默写。';return}
+  $('printBtn').disabled=!qs.length
+  $('hint').textContent=qs.length<requested?'已生成 '+qs.length+' / '+requested+' 题，可按实际数量打印。'+(mainCount< count?'可用默写补足。':'当前范围词数不足，可扩大范围。'):mainCount<count?labels[mode]+' '+mainCount+' 题，英译中默写 '+(count-mainCount)+' 题。':'已生成 '+count+' 题，词汇不重复。'
+  $('printBtn').textContent=(answer?'打印答案':'打印学生卷')+(qs.length<requested?' · '+qs.length+' 题':'')
+  if(!qs.length){$('hint').textContent='该题型暂无匹配内容。可点击上方按钮改为英译中默写。';$('sheet').textContent='当前范围内没有足够的匹配词汇或例句。请扩大选词范围，或改用随机默写。';return}
   let html='<div class="line"><span class="brand">S　/　SHANE ENGLISH</span><small class="push">'+esc(who)+'　·　第 '+edition+' 套　·　'+(answer?'参考答案':'学生卷')+'</small></div><h1>'+ranges[scope]+'生词 · '+labels[mode]+'</h1><div class="sub">'+(source||(mode===2?'英文语境选词':['英译中','中译英'][dir]))+'　 /　 '+qs.length+' 题</div>'
-  if(mode===3){
+  if(mode===3&&mainCount){
    let story=passage
    for(let i=mainCount-1;i>=0;i--)story=story.slice(0,qs[i].a)+' ('+(i+1)+') ____ '+story.slice(qs[i].b)
    html+='<div class="story">'+esc(story)+'</div>'
   }
+  if(!mainCount)html=html.replace('生词 · '+labels[mode],'生词 · 随机默写').replace('英文语境选词','英译中');
   if(!mode)html+='<div class="two">'
   qs.forEach(({w,en,zh,opts},i)=>{
    const no='<span class="num">'+String(i+1).padStart(2,'0')+'</span> '
    if(i>=mainCount){
-    if(i===mainCount)html+='<h3>补充默写 · 英译中</h3><div class="two">'
+    if(i===mainCount)html+=(mainCount?'<h3>补充默写 · 英译中</h3>':'')+'<div class="two">'
     html+='<div class="row">'+no+esc(w.en)+'<div class="blank ans">'+(answer?esc(w.zh):'')+'</div></div>'
    }else if(mode<2){
     const pair=mode?[en,zh]:[w.en,w.zh]
@@ -200,6 +202,19 @@ function settings(){
  for(const s of students||[])$('who').add(new Option(s.name,s.id))
  $('role').textContent=students?name:'我的生词'
  $('who').onchange=load;$('grade').onchange=generate;$('close').onclick=close
- $('shuffle').onclick=generate;$('printBtn').onclick=()=>frame.contentWindow.print()
+ $('shuffle').onclick=generate;$('printBtn').onclick=()=>{
+  if(busy||!qs.length)return
+  const target=window.open('','_blank')
+  if(!target){frame.contentWindow.focus();frame.contentWindow.print();return}
+  target.opener=null
+  const out=target.document
+  out.open()
+  out.write('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+doc.querySelector('style').outerHTML+'<style>@page{size:A4;margin:14mm}body{max-width:210mm;margin:auto;background:white}article{border:0;box-shadow:none;overflow-wrap:anywhere}.toolbar{position:sticky;top:0;padding:10px;background:white}@media print{.toolbar{display:none!important}article{padding:0}.opts{grid-template-columns:repeat(4,minmax(0,1fr))}}</style><div class="toolbar"><button class="primary">打印 / 保存 PDF</button>　<button>返回练习</button></div>'+ $('sheet').outerHTML)
+  out.close()
+  out.title=who+' · '+labels[mode]+(answer?'答案':'学生卷')
+  out.querySelector('button').onclick=()=>target.print()
+  out.querySelector('button:last-child').onclick=()=>target.close()
+  target.focus();target.print()
+ }
  load()
 }

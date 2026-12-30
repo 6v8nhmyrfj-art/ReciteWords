@@ -1,7 +1,7 @@
 import {studentPortal} from './test-students.mjs?v=media-volume-1213';
 import {shortBookTitle,bookDescription,shortInstructions} from './book-label.mjs?v=exam-pack-1213';
 import {pinnedTeacher} from './pinned-tasks.mjs?v=month50';
-import {teacherWeekly} from './teacher-weekly.mjs?v=scopes3';
+import {teacherWeekly} from './teacher-weekly.mjs?v=notes6';
 import {classProgress} from './class-progress.mjs?v=class-modes-20261129';
 import {teacherLibrary} from './teacher-library.mjs?v=pick1223';
 
@@ -59,7 +59,7 @@ export async function teacher(api,logout,enroll,accountId,liveApi=api){
     const d=document.createElement('dialog');
     d.style.cssText='margin:0;border:0;padding:0;width:100vw;height:100dvh;max-width:none;max-height:none';
     d.innerHTML='<iframe title="专项语法出题器" style="border:0;width:100%;height:100%;display:block"></iframe>';
-    d.firstChild.src=new URL('./grammar-page.html?v=grammar5',import.meta.url);
+    d.firstChild.src=new URL('./grammar-page.html?v=notes6',import.meta.url);
     d.onclose=()=>d.remove();document.body.append(d);d.showModal()
    }),
    btn('生词口答',async()=>{const {teacherRecall}=await import('./teacher-recall.mjs?v=meaning-1219-v2');await teacherRecall(api,data.members,groups)},'to-recall'),
@@ -73,9 +73,9 @@ export async function teacher(api,logout,enroll,accountId,liveApi=api){
    },'to-print'),
    btn('学生端',()=>studentPortal(api),'to-portal'),
    btn('＋ 布置任务',()=>publish(),'to-task'),
-   btn('每周任务',async()=>{const {weeklyTeacher}=await import('./weekly.mjs?v=scopes3');await weeklyTeacher(api)},'to-task'),
+   btn('每周任务',async()=>{const {weeklyTeacher}=await import('./weekly.mjs?v=notes6');await weeklyTeacher(api)},'to-task'),
    btn('置顶任务',()=>pinnedTeacher(api),'to-task'),
-   btn('单词测试',async()=>{const {publishWordTest}=await import('./weekly.mjs?v=scopes3');await publishWordTest(api)},'to-task')
+   btn('单词测试',async()=>{const {publishWordTest}=await import('./weekly.mjs?v=notes6');await publishWordTest(api)},'to-task')
   );
   v.append(heading,tools,weeklyHost);
   overviewLife=new AbortController();
@@ -93,10 +93,10 @@ export async function teacher(api,logout,enroll,accountId,liveApi=api){
  }
  const life=overviewLife=new AbortController();
  const tools={
-  test:async()=>{const {publishWordTest}=await import('./weekly.mjs?v=scopes3');await publishWordTest(api)},
+  test:async()=>{const {publishWordTest}=await import('./weekly.mjs?v=notes6');await publishWordTest(api)},
   forms:async()=>{const {teacherForms}=await import('./word-form-cards.mjs?v=screen-audio-1213');await teacherForms(api,groups,()=>{if(!life.signal.aborted)open(3)})},
   classroom:async()=>{const {classroom}=await import('./classroom.mjs?v=exam-pack-1213');await classroom(api)},
-  weekly:async()=>{const {weeklyTeacher}=await import('./weekly.mjs?v=scopes3');await weeklyTeacher(api)},
+  weekly:async()=>{const {weeklyTeacher}=await import('./weekly.mjs?v=notes6');await weeklyTeacher(api)},
   speech:async()=>{const {speechTrial}=await import('./speech-trial.mjs?v=media-volume-1213');await speechTrial(api)},
   pin:()=>pinnedTeacher(api),oldPublish:()=>publish()
  };

@@ -83,7 +83,7 @@ export async function teacherWeekly(api,host,{signal,onCheckin}={}){
    });
    sheets.className='to-sheets';sheets.setAttribute('aria-label',group+' 下载生词单');
    sheets.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>生词单';
-   const lab=button('记忆练习',async()=>{try{const {practice}=await import('./practice-sheet.mjs?v=labqty50');practice(api,ms,group)}catch{alert('加载失败，请刷新后重试')}})
+   const lab=button('记忆练习',async()=>{try{const {practice}=await import('./practice-sheet.mjs?v=notes6');practice(api,ms,group)}catch{alert('加载失败，请刷新后重试')}})
    lab.className='to-sheets';lab.style.color='#155fc3';lab.setAttribute('aria-label',group+' 生词记忆练习')
    title.style.flexWrap='wrap';title.append(sheets,lab)
   }
