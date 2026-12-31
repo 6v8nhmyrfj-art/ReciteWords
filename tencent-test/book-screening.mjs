@@ -95,7 +95,7 @@ export async function bookScreening({api,book,onLearn,onClose,indices,finishLabe
  const card=E('section',null,'bs-card');d.append(card);
  if(grouped&&data.week_full&&queue.length&&!api.readOnly){
   pause.disabled=prior.disabled=true;
-  card.append(E('h2','本周已满 50 词'),E('p','筛选进度已保留，下周继续。'),button('返回班级任务',()=>close(),'bs-learn'));return
+  card.append(E('h2','月度生词储备已达标'),E('p','已保存当前位置，按每周 50 词的计划学习。'),button('返回班级任务',()=>close(),'bs-learn'));return
  }
  if(grouped&&cursor>=queue.length)d.append(counts);
  if(grouped&&cursor<queue.length&&(paused||position()>=stop)){
@@ -205,7 +205,7 @@ export async function bookScreening({api,book,onLearn,onClose,indices,finishLabe
    if(closed)return;
    const changed=decisions.has(index)&&decisions.get(index)!==known;
    decisions.set(index,known);
-   if(saved?.week_full&&!assessment){data.week_full=true;quiet();message.textContent='本周已筛满 50 个生词，已保存筛选位置。';updateProgress();actions.replaceChildren(button('返回班级任务',()=>close(),'bs-learn'));return}
+   if(saved?.week_full&&!assessment){data.week_full=true;quiet();message.textContent='已备齐月度 150 个生词，筛选位置已保存。';updateProgress();actions.replaceChildren(button('返回班级任务',()=>close(),'bs-learn'));return}
    if(writing&&!known){
     const next=button('下一个',()=>{quiet();cursor++;revealed=null;render()},'bs-next');
     savedPreview=true;prior.textContent='↶ 重选本词';prior.disabled=false;

@@ -8,7 +8,7 @@ begin
   delete from public.rw_book_screening where student=pupil and library in (select library from rw_private.series_catalog);
   select library into strict l1 from rw_private.series_catalog where grade=grade_no and tier=1;
   select library into strict l2 from rw_private.series_catalog where grade=grade_no and tier=2;
-  for tier_no in 1..5 loop
+  for tier_no in 1..8 loop
    select * into strict item from rw_private.series_catalog where grade=grade_no and tier=tier_no;
    select max(level) into report from rw_private.handbook_screen_path(pupil);
    if report is distinct from tier_no then raise exception 'Expected tier %, got %',tier_no,report;end if;
@@ -16,7 +16,7 @@ begin
    insert into public.rw_book_screening(student,library,signature,word_index,familiar,decided)
    select pupil,l.id,rw_private.screen_signature(w),n-1,case when tier_no=1 then n>48 when tier_no=2 then n>1 else true end,true
    from public.rw_libraries l cross join lateral jsonb_array_elements(l.words) with ordinality e(w,n)
-   where l.id=item.library and n<jsonb_array_length(l.words);
+   where l.id=item.library and n<jsonb_array_length(l.words) and rw_private.screen_signature(w)<>rw_private.screen_signature(l.words->-1) on conflict do nothing;
    if (select max(level) from rw_private.handbook_screen_path(pupil)) is distinct from tier_no then raise exception 'Incomplete book skipped';end if;
    insert into public.rw_book_screening(student,library,signature,word_index,familiar,decided)
     select pupil,l.id,rw_private.screen_signature(l.words->-1),jsonb_array_length(words)-1,true,true from public.rw_libraries l where l.id=item.library;
@@ -33,7 +33,7 @@ begin
    end if;
   end loop;
   select count(*),sum(jsonb_array_length(remaining)) into report,actual from rw_private.handbook_screen_path(pupil);
-  if report<>5 or actual<>0 then raise exception 'Exhaustion failed';end if;
+  if report<>8 or actual<>0 then raise exception 'Exhaustion failed';end if;
  end loop;
  if exists(select from rw_private.handbook_screen_path((select user_id from public.rw_members where cohort='MySelf' limit 1))) then raise exception 'Personal account assigned';end if;
  raise notice 'G7-G9, 49/50/51, partial, cumulative and exhausted paths passed';

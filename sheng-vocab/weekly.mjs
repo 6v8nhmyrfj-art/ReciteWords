@@ -120,7 +120,7 @@ export async function weeklyStudent({studentName,api,app,button,active,refresh,s
       const {taskRecall}=await import('./teacher-recall.mjs?v=meaning-1219-v2');
       if(active())await taskRecall(adapter,i,active,done)
      }else if(i.desk===0){
-      const {bookScreening}=await import('./book-screening.mjs?v=month50');
+      const {bookScreening}=await import('./book-screening.mjs?v=batch8');
       const state=await practice('list',{}),book=await api.loadBook('library',{id:state.library});
       if(active())await bookScreening({api,book,indices:state.indices,onLearn:done,onClose:done,
        screenCall:practice,taskKey:i.id,finishLabel:'返回班级任务'})
@@ -169,7 +169,7 @@ export async function weeklyStudent({studentName,api,app,button,active,refresh,s
  }
  const todayGroups=groupHandbooks(data.items.filter(i=>i.date===data.today&&!pinTargets.has(i.target))),panel=E('section',null,'wk-today'),todayHead=E('div',null,'wk-between wk-today-heading'),todayCount=E('strong','0'),todayStat=E('div',null,'wk-today-stat');
  todayStat.append(todayCount,E('span',' 项待完成'));todayHead.append(E('h2','今日任务'),todayStat);panel.append(todayHead);root.append(panel);
- const pinnedHost=E('div',null,'wk-pins');panel.append(pinnedHost);const {pinnedStudent}=await import('./pinned-tasks.mjs?v=month50');if(!active())return;await pinnedStudent({api,host:pinnedHost,active,start,drawTask,data:{...pinData,tasks:pins.filter(t=>!t.complete)},onRefresh:refresh});if(!active())return;
+ const pinnedHost=E('div',null,'wk-pins');panel.append(pinnedHost);const {pinnedStudent}=await import('./pinned-tasks.mjs?v=batch8');if(!active())return;await pinnedStudent({api,host:pinnedHost,active,start,drawTask,data:{...pinData,tasks:pins.filter(t=>!t.complete)},onRefresh:refresh});if(!active())return;
  const pendingGroups=todayGroups.map(group=>group.filter(i=>!isDone(i))).filter(group=>group.length);
  if(pendingGroups.length)panel.append(...pendingGroups.map(group=>controls&&group[0].pool?controls.task(group[0]):drawGroup(group)));
  if(controls)root.append(controls.extra,controls.entry);

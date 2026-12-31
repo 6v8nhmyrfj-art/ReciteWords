@@ -266,3 +266,5 @@ export async function classWordFiles(selection,separate,logo){
  }
  return {name,blob:zip(files,'application/zip')};
 }
+
+export {zip,distinctNames,escape};
