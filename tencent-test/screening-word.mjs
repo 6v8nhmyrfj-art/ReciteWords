@@ -88,15 +88,41 @@ function layoutSheet(sheet){
  }
  return plans;
 }
+// Measure in twentieths of a point. Reserve space for headings, key and footer.
+function printHeight(v){
+ if(!v)return 0;
+ const en=222*lineCount(v.en,v.en.length>17?11:9.7);
+ const ipa=v.phonetic?194*lineCount(v.phonetic,v.phonetic.length>21?14:12):0;
+ const forms=v.change?178*lineCount(v.change,13):0;
+ return Math.max(en+ipa+forms,226*lineCount([v.pos,v.zh].filter(Boolean).join(' '),11),510)
+}
+function printPlan(sheet){
+ const pages=[],rank=new Map(sheet.books.map((b,i)=>[b,i]));
+ for(let i=0;i<sheet.entries.length;){
+  let n=Math.min(50,sheet.entries.length-i);
+  for(;;){
+   const part=sheet.entries.slice(i,i+n).sort((a,b)=>rank.get(a.source)-rank.get(b.source)||Number(a.original)-Number(b.original))
+   const key=[...new Set(part.map(w=>w.source))].map(b=>b.label===b.code?b.code:b.code+' · '+b.label).join('     ')
+   const split=Math.ceil(n/2)
+   let height=260*lineCount(key,58)
+   for(let r=0;r<split;r++)height+=Math.max(printHeight(part[r]),printHeight(part[r+split]))
+   if(height<=13600||n===1){pages.push({part,key});i+=n;break}
+   n--
+  }
+ }
+ return pages
+}
+export function sheetFaces(words){return printPlan(prepareSheet(words,'',true)).length}
 export function classPrintPages(words){
- const n=layoutSheet(prepareSheet(words)).length;
+ const n=sheetFaces(words);
  return n+n%2;
 }
 export function wordSheet(student,title,words,logo,groups=null,batch=false,exam=null){
  const fixed=exam||batch||['本周生词表','本月生词表','全部生词表'].includes(title);
+ const compact=fixed&&!exam;
  const rel='http://schemas.openxmlformats.org/package/2006/relationships',o='http://schemas.openxmlformats.org/officeDocument/2006/relationships',w='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
  const blue='194A7F',slate='455F77',widths=[794,2211,2380,794,2211,2380];
- const run=(s,size,color,bold=false)=>'<w:r><w:rPr>'+(bold?'<w:b/>':'')+'<w:color w:val="'+color+'"/><w:sz w:val="'+size+'"/></w:rPr><w:t xml:space="preserve">'+escape(s)+'</w:t></w:r>';
+ const run=(s,size,color,bold=false)=>'<w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:eastAsia="Microsoft YaHei" w:cs="Arial"/>'+(bold?'<w:b/>':'')+'<w:color w:val="'+color+'"/><w:sz w:val="'+size+'"/></w:rPr><w:t xml:space="preserve">'+escape(s)+'</w:t></w:r>';
  const para=(s,{size=18,bold=false,color='172A3B',line=240,after=0,breakBefore=false,center=false,extra='',sect=''}={})=>
   '<w:p><w:pPr>'+(breakBefore?'<w:pageBreakBefore/>':'')+'<w:widowControl w:val="0"/><w:snapToGrid w:val="0"/>'+
   '<w:spacing w:before="0" w:after="'+after+'" w:line="'+line+'" w:lineRule="exact"/>'+(center?'<w:jc w:val="center"/>':'')+sect+'</w:pPr>'+
@@ -104,9 +130,17 @@ export function wordSheet(student,title,words,logo,groups=null,batch=false,exam=
  const illustration=logo?'<w:p><w:pPr><w:spacing w:after="20"/></w:pPr><w:r><w:drawing><wp:inline><wp:extent cx="216000" cy="216000"/><wp:docPr id="1" name="盛老师 S 标志"/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="0" name="brandmark"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rLogo"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="216000" cy="216000"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>':'';
  const cell=(body,width,fill='')=>'<w:tc><w:tcPr><w:tcW w:w="'+width+'" w:type="dxa"/>'+(fill?'<w:shd w:val="clear" w:fill="'+fill+'"/>':'')+'<w:vAlign w:val="center"/></w:tcPr>'+body+'</w:tc>';
  const table=(rows,widths)=>'<w:tbl><w:tblPr><w:tblW w:w="10770" w:type="dxa"/><w:jc w:val="center"/><w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="58" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="58" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>'+widths.map(n=>'<w:gridCol w:w="'+n+'"/>').join('')+'</w:tblGrid>'+rows.join('')+'</w:tbl>';
- const row=(cells,h,header=false)=>'<w:tr><w:trPr><w:cantSplit/><w:trHeight w:val="'+h+'" w:hRule="'+(fixed?'exact':'atLeast')+'"/>'+(header?'<w:tblHeader/>':'')+'</w:trPr>'+cells.join('')+'</w:tr>';
+ const row=(cells,h,header=false)=>'<w:tr><w:trPr><w:cantSplit/><w:trHeight w:val="'+h+'" w:hRule="'+(exam?'exact':'atLeast')+'"/>'+(header?'<w:tblHeader/>':'')+'</w:trPr>'+cells.join('')+'</w:tr>';
  function cells(v,fill){
   if(!v)return widths.slice(0,3).map(width=>cell(para(''),width,fill));
+  if(compact){
+   const en=para(v.en,{bold:true,size:v.en.length>17?16:19,line:222})
+   const ipa=v.phonetic?para(v.phonetic,{size:v.phonetic.length>21?14:16,color:slate,line:194}):''
+   const forms=v.change?para(v.change,{size:14,color:slate,line:178}):''
+   const mark={size:15,line:194,center:true}
+   return [cell(para(v.source.code,{...mark,color:blue,bold:true})+para(v.original,{...mark,color:slate}),widths[0],fill),
+    cell(en+ipa+forms,widths[1],fill),cell(para(v.pos?v.pos+'  ':'',{size:16,line:226,color:slate,extra:run(v.zh,17,'172A3B')}),widths[2],fill)]
+  }
   const mark={size:16,bold:true,line:210,color:v.source.color,center:true};
   const word=fixed?para(v.en,{bold:true,size:v.en.length>17?15:19,line:192})+
    (v.phonetic?para(v.phonetic,{size:v.phonetic.length>21?13:16,color:slate,line:170}):'')+
@@ -116,7 +150,8 @@ export function wordSheet(student,title,words,logo,groups=null,batch=false,exam=
   return [cell(para(exam?(v.added?'★':'')+'P'+v.passage:v.source.code,mark)+para(v.original,mark),widths[0],fill),cell(word,widths[1],fill),
    cell(para(v.pos?v.pos+'  ':'',{size:17,line:244,color:slate,extra:run(fixed&&v.zh.length>19?v.zh.slice(0,18)+'…':v.zh,fixed?16:18,'172A3B')}),widths[2],fill)];
  }
- const headings=row(widths.map((width,i)=>cell(para(['来源','单词 / IPA','词性与释义'][i%3],{size:18,bold:true,color:'FFFFFF',line:260,center:i%3===0}),width,blue)),380,true);
+ const middle=xml=>compact?xml.replace('<w:vAlign','<w:tcBorders><w:left w:val="single" w:sz="16" w:color="FFFFFF"/></w:tcBorders><w:vAlign'):xml;
+ const heads=widths.map((width,i)=>cell(para(['来源','单词 / IPA','词性与释义'][i%3],{size:18,bold:true,color:'FFFFFF',line:260,center:i%3===0}),width,blue));heads[3]=middle(heads[3]);const headings=row(heads,380,true);
  function legend(books){
   const n=Math.min(3,books.length),width=10770/n,rows=[];
   for(let i=0;i<books.length;i+=n){
@@ -137,18 +172,20 @@ export function wordSheet(student,title,words,logo,groups=null,batch=false,exam=
  for(const packet of packets){
   const single=!batch&&!groups&&!named;
   const sheet=prepareSheet(packet.words,single?title:'',fixed&&!exam);
-  const pages=fixed?Array.from({length:Math.ceil(packet.words.length/50)},(_,i)=>sheet.entries.slice(i*50,i*50+50)):layoutSheet(sheet),caption=exam?exam.caption:[packet.subtitle,sheet.books.length+' 本词书',packet.words.length+' 个生词'].filter(Boolean).join('    /    ');
+  const plan=compact?printPlan(sheet):null
+  const pages=compact?plan.map(p=>p.part):fixed?Array.from({length:Math.ceil(packet.words.length/50)},(_,i)=>sheet.entries.slice(i*50,i*50+50)):layoutSheet(sheet),caption=exam?exam.caption:[packet.subtitle,sheet.books.length+' 本词书',packet.words.length+' 个生词'].filter(Boolean).join('    /    ');
   let body='';
   for(const [k,slice] of pages.entries()){
-   const split=fixed?25:Math.ceil(slice.length/2);
-   const shown=pageBooks(sheet.books,slice);
+   const split=exam?25:Math.ceil(slice.length/2);
+   const shown=fixed?[]:pageBooks(sheet.books,slice);
    const heading=exam?exam.heading:packet.name+'的'+bookLabel(mainTitle);
    body+=para(heading,{size:heading.length>23?28:40,bold:true,color:blue,line:520,center:true,breakBefore:k>0})+
     para(caption,{color:slate,line:355,after:78,center:true})+(fixed?'':legend(shown))+para('',{line:100,size:2})+
     table([headings,...Array.from({length:split},(_,i)=>{
      const fill=i%2?'FFFFFF':'F0F5FA';
-     return row([...cells(slice[i],fill),...cells(slice[i+split],fill)],fixed?548:445);
-    })],widths)+para(exam?'P 为篇目编号，★ 为补充词。按左列、右列顺序阅读。':fixed?shown.map(b=>b.code+' · '+b.label).join('   '):'来源栏的数字为原词书序号。',{size:16,line:238,color:slate});
+     const fields=[...cells(slice[i],fill),...cells(slice[i+split],compact&&!slice[i+split]?'FFFFFF':fill)]
+     fields[3]=middle(fields[3]);return row(fields,compact?510:fixed?548:445);
+    })],widths)+para(exam?'P 为篇目编号，★ 为补充词。按左列、右列顺序阅读。':compact?plan[k].key:'来源栏的数字为原词书序号。',{size:16,line:238,color:slate});
   }
   if(!pages.length)continue;
   sections.push({body});

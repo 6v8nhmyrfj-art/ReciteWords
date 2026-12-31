@@ -54,3 +54,17 @@ test('filenames use the selected roster and keep ZIP entries distinct',async()=>
  assert.equal(sheetFilename({students:[{name:'A/B'},{name:'A:B'}]}),'A_B、A_B（2）的生词单.docx');
  assert.ok(Buffer.byteLength(sheetFilename({students:roster.slice(0,5).map(s=>({name:s.name.repeat(60)}))}))<=255);
 });
+
+test('weekly prints keep full meanings, balanced partial pages and original positions',async()=>{
+ const zh='理解；懂得；明白某人的想法；领会某句话的意思；了解情况';
+ const words=entries(51);words[0].zh=zh;
+ const xml=await body(wordSheet('示例','本周生词表',words));
+ assert.ok(xml.includes(zh));
+ assert.equal((xml.match(/<w:tr>/g)||[]).length,28);
+ assert.equal((xml.match(/<w:trHeight[^>]+atLeast/g)||[]).length,28);
+ assert.ok(xml.includes('>073<'));
+ const long=entries(50).map(w=>({...w,zh}));
+ const doc=await body(wordSheet('示例','本月生词表',long));
+ assert.equal(doc.split(zh).length-1,50);
+ assert.equal((doc.match(/<w:tbl>/g)||[]).length,2);
+});

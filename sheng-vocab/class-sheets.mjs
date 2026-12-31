@@ -1,5 +1,5 @@
 import {keys,pick} from './sheet-selection.mjs?v=scopes3';
-import {classWordFiles,sheetFilename} from './screening-word.mjs?v=scopes3';
+import {classWordFiles,sheetFilename,classPrintPages} from './screening-word.mjs?v=sheet7';
 const markup=`<dialog id="picker" aria-labelledby="title"><header class="row"><div class="inline hero"><div class="logo" data-icon="doc"></div><div><h2 id="title" autofocus tabindex="-1" style="outline:none">下载生词单</h2><label class="classpick"><select id="grade" aria-label="切换班级"></select><span data-icon="down"></span></label></div></div><button class="close" data-icon="close" aria-label="关闭" id="exit"></button></header>
 <div class="scroll" id="scroll"><div class="row"><h4>生词范围</h4><small id="date"></small></div><div class="tabs" id="period"><button>本周背诵</button><button>本月累计</button><button>全部生词</button></div><div id="capbox" class="help"><button class="link" id="less">− 10</button>　<span id="cap"></span>　<button class="link" id="more">＋ 10</button></div><div class="help" id="range"></div>
 <div class="row head"><h4>选择学生<strong id="selected"></strong></h4><div class="inline tools"><button class="link" id="all">全选</button><i></i><button class="link" id="none">清空</button></div></div>
@@ -43,7 +43,7 @@ root.querySelectorAll('[data-icon]').forEach(e=>e.innerHTML=icon(e.dataset.icon)
   snapshot.scope=keys[period];
   for(const s of snapshot.students){
    s.words=pick(s.source,period,extra);
-   s.printPages=2*Math.ceil(s.words.length/100)
+   s.printPages=classPrintPages(s.words)
   }
   $('cap').textContent=extra?'每人最多加 '+extra+' 词':'按计划打印';
   $('less').disabled=!extra;
@@ -55,7 +55,7 @@ root.querySelectorAll('[data-icon]').forEach(e=>e.innerHTML=icon(e.dataset.icon)
  function options(){
   $('capbox').hidden=period===2;
   tabs('period',period);tabs('format',format);
-  $('range').textContent=period===2?'汇总各词书中仍不熟悉的词，同词同义只留一次。':'本周优先，每面 50 词。加量只影响打印。';
+  $('range').textContent=period===2?'汇总各词书中仍不熟悉的词，同词同义只留一次。':'本周优先，每面最多 50 词。加量只影响打印。';
   $('desc').textContent=format?'每人一份 Word，统一压缩为 ZIP，方便单独分发。':'双面打印时，每人从新纸正面开始，奇数页自动补空白。'
  }
  function sync(){

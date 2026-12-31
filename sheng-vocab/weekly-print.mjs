@@ -1,5 +1,5 @@
 import {pick,ranges} from './sheet-selection.mjs?v=scopes3';
-import {saveSheet} from './screening-word.mjs?v=scopes3';
+import {saveSheet,sheetFaces} from './screening-word.mjs?v=sheet7';
 export async function weeklyPrint(api,name){
  const d=document.createElement('dialog');
  d.style.cssText='border:0;border-radius:18px;width:min(92vw,380px);padding:18px;color:#16375a;background:white';
@@ -27,7 +27,7 @@ export async function weeklyPrint(api,name){
    d.querySelector('#adjust').hidden=i===2;
    less.disabled=!extra;more.disabled=pick(rows,i,extra+10).length===selected.length;
    d.querySelector('#adjust span').textContent=extra?'已加 '+(selected.length-pick(rows,i).length)+' 词':'仅打印加量';
-   panel.querySelector('p').textContent=selected.length?selected.length+' 词 · '+Math.ceil(selected.length/50)+' 面':'该范围暂无生词';
+   panel.querySelector('p').textContent=selected.length?selected.length+' 词 · '+sheetFaces(selected)+' 面':'该范围暂无生词';
    save.disabled=!selected.length
   }
   less.onclick=()=>{extra=Math.max(0,extra-10);render()};
