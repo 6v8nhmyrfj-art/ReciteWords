@@ -1,7 +1,7 @@
 import {studentPortal} from './test-students.mjs?v=media-volume-1213';
 import {shortBookTitle,bookDescription,shortInstructions} from './book-label.mjs?v=exam-pack-1213';
 import {pinnedTeacher} from './pinned-tasks.mjs?v=batch8';
-import {teacherWeekly} from './teacher-weekly.mjs?v=set9';
+import {teacherWeekly} from './teacher-weekly.mjs?v=ten1';
 import {classProgress} from './class-progress.mjs?v=class-modes-20261129';
 import {teacherLibrary} from './teacher-library.mjs?v=pick1223';
 
@@ -59,7 +59,7 @@ export async function teacher(api,logout,enroll,accountId,liveApi=api){
     const d=document.createElement('dialog');
     d.style.cssText='margin:0;border:0;padding:0;width:100vw;height:100dvh;max-width:none;max-height:none';
     d.innerHTML='<iframe title="专项语法出题器" style="border:0;width:100%;height:100%;display:block"></iframe>';
-    d.firstChild.src=new URL('./grammar-page.html?v=notes6',import.meta.url);
+    d.firstChild.src=new URL('./grammar-page.html?v=ten1',import.meta.url);
     d.onclose=()=>d.remove();document.body.append(d);d.showModal()
    }),
    btn('生词口答',async()=>{const {teacherRecall}=await import('./teacher-recall.mjs?v=meaning-1219-v2');await teacherRecall(api,data.members,groups)},'to-recall'),

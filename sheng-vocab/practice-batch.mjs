@@ -4,7 +4,7 @@ function build(list,cfg,answer){
  const p=(t,size=23,color='183657',bold=false,next=false)=>'<w:p><w:pPr>'+(next?'<w:keepNext/>':'')+'<w:keepLines/><w:spacing w:after="120" w:line="290" w:lineRule="auto"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Arial" w:eastAsia="Microsoft YaHei" w:hAnsi="Arial"/>'+(bold?'<w:b/>':'')+'<w:color w:val="'+color+'"/><w:sz w:val="'+size+'"/></w:rPr><w:t xml:space="preserve">'+escape(t)+'</w:t></w:r></w:p>'
  const sec='<w:sectPr><w:type w:val="nextPage"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="840" w:bottom="880" w:left="920" w:right="920"/></w:sectPr>'
  const body=list.map(({name,sets},index)=>{
-  const header=n=>p('S   /   SHANE ENGLISH                                      '+name+'   ·   第 '+n+' 页   ·   '+(answer?'参考答案':'学生卷'),21,'175CAB',true,true)
+  const header=n=>p('S   /   SHANE ENGLISH      '+name+'   ·   '+cfg.stamp+'   ·   第 '+n+' 页   ·   '+(answer?'参考答案':'学生卷'),21,'175CAB',true,true)
   const br='<w:p><w:pPr><w:spacing w:line="20" w:lineRule="exact"/></w:pPr><w:r><w:br w:type="page"/></w:r></w:p>'
   let pages=0,s='',cost=0
   for(const {qs,passage,source,title,detail} of sets){
@@ -43,7 +43,7 @@ function build(list,cfg,answer){
 }
 export async function batchPractice(roster,initial,answer,get,cfg){
  const host=document.createElement('div'),root=host.attachShadow({mode:'open'})
- root.innerHTML='<dialog id="picker"><header class="row"><div><h2>多人下载练习卷</h2><select id="grade" aria-label="班级"></select></div><button class="close" id="exit" aria-label="关闭">×</button></header><div class="scroll"><h4 id="params"></h4><div class="tabs" id="version"><button>学生卷</button><button>参考答案</button></div><div class="row head"><h4>选择学生 <strong id="n"></strong></h4><div class="inline tools"><button class="link" id="all">全选</button><button class="link" id="none">清空</button></div></div><div class="grid" id="students"></div><div class="help">每人独立分套，末套按实际词数。缺少语境时附补充题，零题跳过。</div><div class="format"><h4>下载方式</h4><div class="tabs" id="format"><button>合并为 Word</button><button>分开打包 ZIP</button></div><div class="help" id="desc"></div></div></div><footer><div id="filename"></div><div id="notice" role="status"></div><div class="row"><div class="sum" id="summary"></div><button class="primary" id="download">下载练习卷</button></div></footer></dialog>'
+ root.innerHTML='<dialog id="picker"><header class="row"><div><h2>多人下载练习卷</h2><select id="grade" aria-label="班级"></select></div><button class="close" id="exit" aria-label="关闭">×</button></header><div class="scroll"><h4 id="params"></h4><div class="tabs" id="version"><button>学生卷</button><button>参考答案</button></div><div class="row head"><h4>选择学生 <strong id="n"></strong></h4><div class="inline tools"><button class="link" id="all">全选</button><button class="link" id="none">清空</button></div></div><div class="grid" id="students"></div><div class="help">每人独立分组，末组按实际词数。缺少语境时附补充题，零题跳过。</div><div class="format"><h4>下载方式</h4><div class="tabs" id="format"><button>合并为 Word</button><button>分开打包 ZIP</button></div><div class="help" id="desc"></div></div></div><footer><div id="filename"></div><div id="notice" role="status"></div><div class="row"><div class="sum" id="summary"></div><button class="primary" id="download">下载练习卷</button></div></footer></dialog>'
  const css=document.createElement('link');css.rel='stylesheet';css.href=new URL('./class-sheets.css?v=names-1218',import.meta.url)
  const ready=new Promise((ok,no)=>{css.onload=ok;css.onerror=no});root.prepend(css);document.body.append(host)
  try{await ready}catch(e){host.remove();throw e}
@@ -51,11 +51,11 @@ export async function batchPractice(roster,initial,answer,get,cfg){
  let rows=[],selected=new Set(),format=0,token=0,busy=false
  for(const g of new Set(roster.map(s=>s.cohort||initial)))$('grade').add(new Option(g,g))
  $('grade').value=initial
- $('params').textContent=cfg.scope+' · '+cfg.label+(cfg.auto?' · 全部生词':' · 每人最多 '+cfg.requested+' 题')+' · 50 词一套'
+ $('params').textContent=cfg.stamp+' · '+cfg.scope+' · '+cfg.label+(cfg.auto?' · 全部生词':' · 每人最多 '+cfg.requested+' 题')+' · 50 词一组'
  const picked=()=>rows.filter(s=>selected.has(s.id))
  function fileName(){
   const students=picked()
-  return sheetFilename({students,cohort:$('grade').value,wholeClass:students.length===rows.length},format).replace(/的生词单\./,'的'+cfg.scope+cfg.label+(answer?'答案':'练习卷')+'.')
+  return sheetFilename({students,cohort:$('grade').value,wholeClass:students.length===rows.length},format).replace(/的生词单\./,'的'+cfg.stamp+' '+cfg.scope+cfg.label+(answer?'答案':'练习卷')+'.')
  }
  function sync(){
   const a=picked()
@@ -83,7 +83,7 @@ export async function batchPractice(roster,initial,answer,get,cfg){
    const b=document.createElement('button');b.className='person';b.dataset.id=s.id;b.disabled=!s.qs.length
    if(!b.disabled)selected.add(s.id)
    b.innerHTML='<b></b><small></small><span class="tick">✓</span>'
-   b.firstChild.textContent=s.name;b.children[1].textContent=s.failed?'加载失败':s.qs.length?s.sets.length+' 套 · '+s.qs.length+' 题':'暂无生词'
+   b.firstChild.textContent=s.name;b.children[1].textContent=s.failed?'加载失败':s.qs.length?s.sets.length+' 组 · '+s.qs.length+' 题':'暂无生词'
    b.onclick=()=>{if(selected.has(s.id))selected.delete(s.id);else selected.add(s.id);sync()}
    $('students').append(b)
   }
@@ -107,7 +107,7 @@ export async function batchPractice(roster,initial,answer,get,cfg){
    if(!format)blob=build(list,cfg,answer)
    else{
     const files=Object.create(null)
-    for(const s of list)files[s.name+'的'+cfg.label+(answer?'答案':'练习卷')+'.docx']=new Uint8Array(await build([s],cfg,answer).arrayBuffer())
+    for(const s of list)files[s.name+'的'+cfg.stamp+' '+cfg.label+(answer?'答案':'练习卷')+'.docx']=new Uint8Array(await build([s],cfg,answer).arrayBuffer())
     blob=zip(files,'application/zip')
    }
    if(!d.open)return

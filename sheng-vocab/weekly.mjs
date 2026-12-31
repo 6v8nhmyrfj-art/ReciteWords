@@ -82,7 +82,7 @@ export async function weeklyStudent({studentName,api,app,button,active,refresh,s
  const controls=pool?.required?poolControls({api,summary:pool,forms:required,openRecall,active,refresh,week:data.week,today:data.today,done:required.filter(isDone).length,total:required.length,otherGoals:ol}):null;
  const goalBar=E('div');goalBar.style.cssText='position:relative;margin-bottom:12px';
  const goalMain=controls?.top||hero;
- const print=button('打印生词单',async()=>{const {weeklyPrint}=await import('./weekly-print.mjs?v=set9');await weeklyPrint(api,studentName)},'');
+ const print=button('打印生词单',async()=>{const {weeklyPrint}=await import('./weekly-print.mjs?v=ten1');await weeklyPrint(api,studentName)},'');
  print.style.cssText='position:absolute;right:12px;bottom:10px;font:600 13px system-ui;padding:9px 13px;color:#1253a5;background:#fff;border:1px solid #c8dfff;border-radius:10px;min-height:36px;width:auto';
  goalMain.style.paddingBottom='56px';goalMain.style.marginBottom='0';
  goalBar.append(goalMain,print);root.append(goalBar);

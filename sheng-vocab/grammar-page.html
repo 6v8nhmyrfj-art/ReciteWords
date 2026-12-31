@@ -17,12 +17,13 @@ article{background:white;position:relative;width:794px;height:1122px;transform-o
 <button class="full" id="c">03　大小写训练<small>10 句规范抄写 · 7 分钟</small></button>
 <button id="d">04　数词专项<small>基数词、序数词与大数单位</small></button>
 <button id="e">05　代词专项<small>五种形式与用法辨析</small></button>
-<h3>题库月份</h3><select class="full" id="month" aria-label="题库月份"></select>
-<h3>选择套卷　<small>每类 50 套</small></h3><div class="row"><button id="prev" aria-label="上一套">‹</button><select id="num" aria-label="选择套卷"></select><button id="next" aria-label="下一套">›</button></div>
+<h3>题库日期</h3><select class="full" id="day" aria-label="题库日期"></select>
+<h3>选择套卷　<small>每类 10 套</small></h3><div class="row"><button id="prev" aria-label="上一套">‹</button><select id="num" aria-label="选择套卷"></select><button id="next" aria-label="下一套">›</button></div>
 <button class="primary" id="rand">↻　随机换一套</button>
-<div class="info"><b id="desc"></b><small id="detail"></small></div><div class="full"><small>每月 1 日换新题组 · 可预览下月及回看往期。同一套师生卷题序一致。</small></div>
+<div class="info"><b id="desc"></b><small id="detail"></small></div><div class="full"><small>每天北京时间 02:00 换题，可回看近 30 天。师生卷题序一致。</small></div>
 </aside><div id="stage"><div class="bar"><button id="stu">学生卷</button><button id="tea">教师答案卷</button><button id="print" class="primary push">打印 / 保存 PDF</button></div><div id="viewport"><article id="page"></article></div></div></section></main>
-<script>
+<script type="module">
+import {dailyPicker,dateLabel,versions} from './daily-papers.mjs?v=ten1'
 const $=id=>document.getElementById(id)
 const words=[
 'tall:tɔːl short:ʃɔːt long:lɒŋ old:əʊld young:jʌŋ small:smɔːl fast:fɑːst slow:sləʊ high:haɪ low:ləʊ cold:kəʊld warm:wɔːm strong:strɒŋ weak:wiːk clean:kliːn cheap:tʃiːp deep:diːp rich:rɪtʃ dark:dɑːk light:laɪt',
@@ -49,14 +50,8 @@ let mode=0,teacher=false,seed
 function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
 function mix(a){a=a.slice();for(let i=a.length-1;i;i--){let j=Math.floor(rand()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 const pad=i=>String(i).padStart(2,'0'),red=s=>'<span class="red">'+s+'</span>'
-function initMonth(){
- const d=new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Shanghai'})),key=d.getFullYear()*12+d.getMonth()
- if(+$('month').dataset.current===key)return
- $('month').dataset.current=key;$('month').replaceChildren()
- for(let i=1;i>=-11;i--){let m=key+i;$('month').add(new Option(Math.floor(m/12)+' 年 '+(m%12+1)+' 月'+(i===1?' · 下月预览':i===0?' · 本月':''),m))}
- $('month').value=key
-}
-initMonth();for(let i=1;i<=50;i++)$('num').add(new Option('第 '+pad(i)+' 套',i))
+dailyPicker($('day'),()=>draw())
+for(let i=1;i<=versions;i++)$('num').add(new Option('第 '+pad(i)+' 套',i))
 const cardinal='zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' ')
 const ordinal='zero first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth thirteenth fourteenth fifteenth sixteenth seventeenth eighteenth nineteenth'.split(' ')
 const tens='zero ten twenty thirty forty fifty sixty seventy eighty ninety'.split(' ')
@@ -89,7 +84,7 @@ function extraPaper(pron,meta){
   const take=(a,n)=>mix(a).slice(0,n)
   const special=take([1,2,3,5,8,9,12],3),round=take([20,30,40,50,60,70,80,90],1)
   const saved=seed
-  seed=Math.imul(+$('month').value,73561)>>>0
+  seed=Math.imul(+$('day').value,73561)>>>0
   const pool=mix(Array.from({length:99},(_,i)=>i+1))
   seed=saved
   const offset=(+$('num').value-1)*4
@@ -191,10 +186,10 @@ function draw(){
  for(const e of ['stu','tea'])$(e).classList.toggle('on',(e==='tea')===teacher)
  if(notes)return notePage(id)
 
- const n=+$('num').value,m=+$('month').value,code=Math.floor(m/12)+'.'+pad(m%12+1)+'  /  '+'ABCDE'[mode]+pad(n)
+ const n=+$('num').value,m=+$('day').value,code=dateLabel(m)+'  /  '+'ABCDE'[mode]+pad(n)
  seed=(Math.imul(m,91771)+Math.imul(n,2654435761)+mode)>>>0
  for(let [id,on] of [['a',!mode],['b',mode===1],['c',mode===2],['d',mode===3],['e',mode===4],['stu',!teacher],['tea',teacher]]){$(id).classList.toggle('on',!!on);$(id).setAttribute('aria-pressed',!!on)}
- $('prev').disabled=n===1;$('next').disabled=n===50
+ $('prev').disabled=n===1;$('next').disabled=n===versions
  const role=teacher?'教师版':'学生版'
  let html='<div class="brand"><b>S</b> 盛经天 Shane　|　SHANE ENGLISH <span>GRAMMAR LAB　·　'+role+'</span><span class="push">'+code+'</span></div>'
  const meta='<div class="meta"><b>满分 '+(mode===1?10:20)+'</b> 姓名：____________　 班级：________　 得分：______　 建议用时 '+(mode?10:5)+' 分钟</div>'
@@ -253,6 +248,6 @@ function draw(){
 function fit(){let z=$('stage').clientWidth/794;$('page').style.transform='scale('+z+')';$('viewport').style.height=1122*z+'px'}
 $('d').onclick=()=>{mode=3;draw()};$('e').onclick=()=>{mode=4;draw()};$('c').onclick=()=>{mode=2;draw()};$('a').onclick=()=>{mode=0;draw()};$('b').onclick=()=>{mode=1;draw()};$('stu').onclick=()=>{teacher=false;draw()};$('tea').onclick=()=>{teacher=true;draw()}
 $('prev').onclick=()=>{$('num').selectedIndex--;draw()};$('next').onclick=()=>{$('num').selectedIndex++;draw()}
-$('rand').onclick=()=>{$('num').selectedIndex=($('num').selectedIndex+1+Math.floor(Math.random()*49))%50;draw()}
-$('month').onchange=$('num').onchange=draw;$('print').onclick=()=>window.print();window.onresize=fit;draw()
+$('rand').onclick=()=>{$('num').selectedIndex=($('num').selectedIndex+1+Math.floor(Math.random()*(versions-1)))%versions;draw()}
+$('num').onchange=draw;$('print').onclick=()=>window.print();window.onresize=fit;draw()
 </script></html>
