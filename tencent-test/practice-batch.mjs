@@ -3,32 +3,37 @@ function build(list,cfg,answer){
  const rel='http://schemas.openxmlformats.org/package/2006/relationships',o='http://schemas.openxmlformats.org/officeDocument/2006/relationships'
  const p=(t,size=23,color='183657',bold=false,next=false)=>'<w:p><w:pPr>'+(next?'<w:keepNext/>':'')+'<w:keepLines/><w:spacing w:after="120" w:line="290" w:lineRule="auto"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Arial" w:eastAsia="Microsoft YaHei" w:hAnsi="Arial"/>'+(bold?'<w:b/>':'')+'<w:color w:val="'+color+'"/><w:sz w:val="'+size+'"/></w:rPr><w:t xml:space="preserve">'+escape(t)+'</w:t></w:r></w:p>'
  const sec='<w:sectPr><w:type w:val="nextPage"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="840" w:bottom="880" w:left="920" w:right="920"/></w:sectPr>'
- const body=list.map(({name,qs,passage,source},index)=>{
+ const body=list.map(({name,sets},index)=>{
   const header=n=>p('S   /   SHANE ENGLISH                                      '+name+'   ·   第 '+n+' 页   ·   '+(answer?'参考答案':'学生卷'),21,'175CAB',true,true)
   const br='<w:p><w:pPr><w:spacing w:line="20" w:lineRule="exact"/></w:pPr><w:r><w:br w:type="page"/></w:r></w:p>'
-  let pages=1,s=header(1),cost=0
+  let pages=0,s='',cost=0
+  for(const {qs,passage,source,title,detail} of sets){
+  s+=(pages?br:'')+header(++pages)
+  cost=detail?2:0
   const lines=t=>Math.ceil([...String(t||'')].reduce((n,ch)=>n+(ch.charCodeAt(0)>255?2:1),0)/64)
-  s+=p(cfg.scope+'生词 · '+cfg.label+'　'+qs.length+' 题',32,'174D89',true,true)
+  s+=p(cfg.scope+'生词 · '+cfg.label+'　'+title,26,'174D89',true,true)
+  if(detail)s+=p(detail,19,'537390',false,true)
   if(cfg.mode<2)s+=p(['英译中','中译英'][cfg.dir],20,'537390',false,true)
-  if(cfg.mode===3){
-   let story=passage
-   for(let i=qs.length-1;i>=0;i--)story=story.slice(0,qs[i].a)+' ('+(i+1)+') ____ '+story.slice(qs[i].b)
-   cost+=lines(story)*1.25+2; s+=p(source,19,'537390',false,true)+p(story)
+  if(passage){
+   cost+=lines(passage)*1.25+2; s+=p(source,19,'537390',false,true)+p(passage)
   }
-  qs.forEach(({w,en,zh,opts},i)=>{
+  qs.forEach(({w,en,zh,opts,heading,ref},i)=>{
+   if(heading)cost+=2
    const height=opts?Math.max(0,lines(en))+lines(opts.map(o=>o.en).join('       '))+1.6+(answer?1.5:0):Math.max(lines(en||w.en),lines(zh||w.zh))+2.3
    if(cost&&cost+height>32){s+=br+header(++pages);cost=0}
    cost+=height
+   if(heading)s+=p(heading,22,'175CAB',true,true)
    const no=String(i+1).padStart(2,'0')+'.  '
    if(opts){
     if(en)s+=p(no+en,23,'183657',false,true)
     s+=p((en?'      ':no)+opts.map((x,j)=>'ABCD'[j]+'. '+x.en).join('       '),22,'25476B',false,answer)
-    if(answer)s+=p('答案　'+'ABCD'[opts.indexOf(w)]+'   '+w.en,22,'AD262E',true)
+    if(answer)s+=p('答案　'+'ABCD'[opts.indexOf(w)]+'   '+w.en+ref,22,'AD262E',true)
    }else{
     const pair=en?[en,zh]:[w.en,w.zh]
-    s+=p(no+pair[cfg.dir],23,'183657',false,true)+p(answer?pair[1-cfg.dir]:'_______________________________________________________',21,answer?'AD262E':'98AAC0')
+    s+=p(no+pair[cfg.dir],23,'183657',false,true)+p(answer?pair[1-cfg.dir]+ref:'_______________________________________________________',21,answer?'AD262E':'98AAC0')
    }
   })
+  }
   if(pages%2&&index<list.length-1)s+='<w:p><w:pPr>'+sec+'</w:pPr></w:p><w:p/>'
   return s+(index===list.length-1?sec:'<w:p><w:pPr>'+sec+'</w:pPr></w:p>')
  }).join('')
@@ -38,7 +43,7 @@ function build(list,cfg,answer){
 }
 export async function batchPractice(roster,initial,answer,get,cfg){
  const host=document.createElement('div'),root=host.attachShadow({mode:'open'})
- root.innerHTML='<dialog id="picker"><header class="row"><div><h2>多人下载练习卷</h2><select id="grade" aria-label="班级"></select></div><button class="close" id="exit" aria-label="关闭">×</button></header><div class="scroll"><h4 id="params"></h4><div class="tabs" id="version"><button>学生卷</button><button>参考答案</button></div><div class="row head"><h4>选择学生 <strong id="n"></strong></h4><div class="inline tools"><button class="link" id="all">全选</button><button class="link" id="none">清空</button></div></div><div class="grid" id="students"></div><div class="help">每人按自己的生词出题，题量不足按实际数量，零题自动跳过。</div><div class="format"><h4>下载方式</h4><div class="tabs" id="format"><button>合并为 Word</button><button>分开打包 ZIP</button></div><div class="help" id="desc"></div></div></div><footer><div id="filename"></div><div id="notice" role="status"></div><div class="row"><div class="sum" id="summary"></div><button class="primary" id="download">下载练习卷</button></div></footer></dialog>'
+ root.innerHTML='<dialog id="picker"><header class="row"><div><h2>多人下载练习卷</h2><select id="grade" aria-label="班级"></select></div><button class="close" id="exit" aria-label="关闭">×</button></header><div class="scroll"><h4 id="params"></h4><div class="tabs" id="version"><button>学生卷</button><button>参考答案</button></div><div class="row head"><h4>选择学生 <strong id="n"></strong></h4><div class="inline tools"><button class="link" id="all">全选</button><button class="link" id="none">清空</button></div></div><div class="grid" id="students"></div><div class="help">每人独立分套，末套按实际词数。缺少语境时附补充题，零题跳过。</div><div class="format"><h4>下载方式</h4><div class="tabs" id="format"><button>合并为 Word</button><button>分开打包 ZIP</button></div><div class="help" id="desc"></div></div></div><footer><div id="filename"></div><div id="notice" role="status"></div><div class="row"><div class="sum" id="summary"></div><button class="primary" id="download">下载练习卷</button></div></footer></dialog>'
  const css=document.createElement('link');css.rel='stylesheet';css.href=new URL('./class-sheets.css?v=names-1218',import.meta.url)
  const ready=new Promise((ok,no)=>{css.onload=ok;css.onerror=no});root.prepend(css);document.body.append(host)
  try{await ready}catch(e){host.remove();throw e}
@@ -46,7 +51,7 @@ export async function batchPractice(roster,initial,answer,get,cfg){
  let rows=[],selected=new Set(),format=0,token=0,busy=false
  for(const g of new Set(roster.map(s=>s.cohort||initial)))$('grade').add(new Option(g,g))
  $('grade').value=initial
- $('params').textContent=cfg.scope+' · '+cfg.label+' · 每人 '+cfg.requested+' 题'
+ $('params').textContent=cfg.scope+' · '+cfg.label+(cfg.auto?' · 全部生词':' · 每人最多 '+cfg.requested+' 题')+' · 50 词一套'
  const picked=()=>rows.filter(s=>selected.has(s.id))
  function fileName(){
   const students=picked()
@@ -78,7 +83,7 @@ export async function batchPractice(roster,initial,answer,get,cfg){
    const b=document.createElement('button');b.className='person';b.dataset.id=s.id;b.disabled=!s.qs.length
    if(!b.disabled)selected.add(s.id)
    b.innerHTML='<b></b><small></small><span class="tick">✓</span>'
-   b.firstChild.textContent=s.name;b.children[1].textContent=s.failed?'加载失败':s.qs.length?s.qs.length+' 题':'暂无匹配题'
+   b.firstChild.textContent=s.name;b.children[1].textContent=s.failed?'加载失败':s.qs.length?s.sets.length+' 套 · '+s.qs.length+' 题':'暂无生词'
    b.onclick=()=>{if(selected.has(s.id))selected.delete(s.id);else selected.add(s.id);sync()}
    $('students').append(b)
   }

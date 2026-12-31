@@ -112,6 +112,9 @@ function printPlan(sheet){
  }
  return pages
 }
+export function sheetReferences(words){
+ return prepareSheet(words,'',true).entries.map(v=>v.original==='—'?'':' 〔'+v.source.code+' '+v.original+'〕')
+}
 export function sheetFaces(words){return printPlan(prepareSheet(words,'',true)).length}
 export function classPrintPages(words){
  const n=sheetFaces(words);
