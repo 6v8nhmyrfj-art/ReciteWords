@@ -7,7 +7,17 @@ article{background:white;position:relative;width:794px;height:1122px;transform-o
  .copy h1{color:#b52631;margin:14px 0 8px}.copy .sentence{height:81px;font:17px/24px Georgia,serif}.copy .rule{margin:6px 0;height:43px;border-block:1px solid #7b91ac;padding-top:13px}.copy .rule:before{content:"";display:block;border-top:1px dashed #649bda;height:13px;border-bottom:1px solid #8fa3bb}.copy .solution{font:19px/36px Georgia,serif;border-bottom:1px solid #b4c2d2}.copy strong{color:#165db9}.copy p{margin:12px 0}
 .special td,.special td:nth-child(even){height:54px;font-size:15px;text-align:center}.special th{text-align:center}.special .shortQ{font-size:17px;line-height:42px}
 @media screen and (min-width:851px){aside{max-height:calc(100dvh - 28px);overflow:auto}}
-[hidden]{display:none!important}.kind{display:flex;align-items:center;gap:4px;margin-bottom:10px}.kind b{margin-right:auto}.kind button{padding:5px 8px;font-size:13px}#noteList button{width:100%;text-align:left;margin:5px 0}.notePage h1{text-align:center;font-size:24px}.notePage td,.notePage td:nth-child(even){height:32px;font-size:14px;font-weight:400}.notePage u{display:inline-block;border-bottom:1px solid #718599}.notePage .band{margin:14px 0 8px;padding:5px 8px}.markers{line-height:32px}.notePage p{font-size:13px}</style>
+[hidden]{display:none!important}.kind{display:flex;align-items:center;gap:4px;margin-bottom:10px}.kind b{margin-right:auto}.kind button{padding:5px 8px;font-size:13px}#noteList button{width:100%;text-align:left;margin:5px 0}.notePage h1{text-align:center;font-size:24px}.notePage td,.notePage td:nth-child(even){height:32px;font-size:14px;font-weight:400}.notePage u{display:inline-block;border-bottom:1px solid #718599}.notePage .band{margin:14px 0 8px;padding:5px 8px}.markers{line-height:32px}.notePage p{font-size:13px}#original{color:#175cb9;font-weight:600;white-space:nowrap}
+.bar{flex-wrap:wrap}
+article.stack{height:auto}
+.stack canvas{display:block;width:100%;height:1122px;background:white}
+.stack canvas+canvas{margin-top:14px}
+@media print{
+ html:has(.stack),body:has(.stack),main:has(.stack),section:has(.stack),#stage:has(.stack),#viewport:has(.stack),article.stack{height:auto!important;overflow:visible!important;transform:none!important}
+ .stack canvas{width:210mm;height:296mm;break-inside:avoid}
+ .stack canvas+canvas{margin:0;break-before:page}
+}
+</style>
 <main><header><i>S</i><b>专项语法出题器</b><button class="push" onclick="if(frameElement)frameElement.closest('dialog').close();else location.href='./'">返回概览</button></header>
 <section><aside>
 
@@ -21,7 +31,7 @@ article{background:white;position:relative;width:794px;height:1122px;transform-o
 <h3>选择套卷　<small>每类 10 套</small></h3><div class="row"><button id="prev" aria-label="上一套">‹</button><select id="num" aria-label="选择套卷"></select><button id="next" aria-label="下一套">›</button></div>
 <button class="primary" id="rand">↻　随机换一套</button>
 <div class="info"><b id="desc"></b><small id="detail"></small></div><div class="full"><small>每天北京时间 02:00 换题，可回看近 30 天。师生卷题序一致。</small></div>
-</aside><div id="stage"><div class="bar"><button id="stu">学生卷</button><button id="tea">教师答案卷</button><button id="print" class="primary push">打印 / 保存 PDF</button></div><div id="viewport"><article id="page"></article></div></div></section></main>
+</aside><div id="stage"><div class="bar"><button id="stu">学生卷</button><button id="tea">教师答案卷</button><a hidden id="original">下载原卷</a><button id="print" class="primary push">打印 / 保存 PDF</button></div><div id="viewport"><article id="page"></article></div></div></section></main>
 <script type="module">
 import {dailyPicker,dateLabel,versions} from './daily-papers.mjs?v=ten1'
 const $=id=>document.getElementById(id)
@@ -126,7 +136,7 @@ function extraPaper(pron,meta){
  return s
 }
 
-const noteNames=['比较级与最高级知识默写','代词五类形式挖空默写','数词知识点默写']
+const noteNames=['比较级与最高级知识默写','代词五类形式挖空默写','数词知识点默写','不规则动词 97 词挖空默写']
 let notes=false,topic=0,ticket=0
 function switchType(on){
  notes=on
@@ -148,19 +158,33 @@ async function notePage(id){
  $('print').disabled=true
  if(topic){
   const path='./assets/notes/'+((topic-1)*2+Number(teacher))+'.pdf'
+  const link=$('original')
+  link.href=path;link.download=document.title+'.pdf';link.hidden=false
   page.textContent='正在载入原卷…';fit()
   try{
    const pdf=await import('./assets/exam/pdf.min.mjs')
    pdf.GlobalWorkerOptions.workerSrc='./assets/exam/pdf.worker.min.mjs'
    const doc=await pdf.getDocument(path).promise
    try{
-    const p=await doc.getPage(1),viewport=p.getViewport({scale:3.6}),c=document.createElement('canvas')
-    c.width=viewport.width;c.height=viewport.height;c.style.cssText='width:100%;height:100%;display:block'
-    await p.render({canvasContext:c.getContext('2d'),viewport}).promise
     if(id!==ticket)return
-    page.style.padding='0';page.replaceChildren(c)
+    page.style.padding='0';page.replaceChildren()
+    page.classList.add('stack')
+    for(let i=1;i<=doc.numPages;i++){
+     const p=await doc.getPage(i),viewport=p.getViewport({scale:doc.numPages>1?2.6:3.6})
+     if(id!==ticket)return
+     const c=document.createElement('canvas')
+     c.width=viewport.width;c.height=viewport.height
+     c.setAttribute('aria-label',name+' '+role+' 第 '+i+' 页')
+     await p.render({canvasContext:c.getContext('2d'),viewport}).promise
+     if(id!==ticket)return
+     page.append(c);fit()
+    }
    }finally{doc.destroy()}
-  }catch{if(id===ticket)page.innerHTML='<a href="'+path+'" target="_blank" rel="noopener">打开原版 PDF 打印</a>';return}
+  }catch{
+   if(id===ticket){page.classList.remove('stack');page.textContent='预览加载失败，请下载原卷打印。';fit()}
+   return
+  }
+  if(id!==ticket)return
  }else{
   const gap=(s,n=110)=>teacher?red(s):'<u style="width:'+n+'px"></u>'
   const band=s=>'<div class="band">'+s+'</div>'
@@ -181,6 +205,7 @@ async function notePage(id){
 
 function draw(){
  const id=++ticket
+ $('original').hidden=true
  $('page').style.padding=''
  $('print').disabled=false
  for(const e of ['stu','tea'])$(e).classList.toggle('on',(e==='tea')===teacher)
@@ -245,7 +270,7 @@ function draw(){
  $('page').className=mode>=3?"special":mode===2?'copy':mode?'combo':'';$('page').innerHTML=html+'<footer><span>'+code+'</span><span>初中英语提分，找 盛经天 Shane　 |　 '+role+'　 |　 1</span></footer>'
  document.title=(mode===3?'数词专项-':mode===4?'代词专项-':mode===2?'大小写训练-':'形容词专项训练-')+code.replace('  /  ','-')+'-'+role;fit()
 }
-function fit(){let z=$('stage').clientWidth/794;$('page').style.transform='scale('+z+')';$('viewport').style.height=1122*z+'px'}
+function fit(){let z=$('stage').clientWidth/794;$('page').style.transform='scale('+z+')';$('viewport').style.height=($('page').classList.contains('stack')?$('page').offsetHeight:1122)*z+'px'}
 $('d').onclick=()=>{mode=3;draw()};$('e').onclick=()=>{mode=4;draw()};$('c').onclick=()=>{mode=2;draw()};$('a').onclick=()=>{mode=0;draw()};$('b').onclick=()=>{mode=1;draw()};$('stu').onclick=()=>{teacher=false;draw()};$('tea').onclick=()=>{teacher=true;draw()}
 $('prev').onclick=()=>{$('num').selectedIndex--;draw()};$('next').onclick=()=>{$('num').selectedIndex++;draw()}
 $('rand').onclick=()=>{$('num').selectedIndex=($('num').selectedIndex+1+Math.floor(Math.random()*(versions-1)))%versions;draw()}
