@@ -50,7 +50,7 @@ async function home(i){
    if(active())examSheet({api,accountId:me.id,preferredGrade:member.cohort,history})
   },api,app,E,button,row,active,preferredGrade:member.cohort?.match(/[七八九]年级/)?.[0]};
   async function shelfPage(pickTest){
-   const {shelf}=await import('./student-shelf.mjs?v=screen50-1222b');if(!active())return;
+   const {shelf}=await import('./student-shelf.mjs?v=fold1');if(!active())return;
    const checks=known.filter(x=>x.state!=='relearn'&&Date.parse(x.due_at)<=Date.now()).length;
    return shelf({...common,start,basic,due,review,checks,check:()=>start({title:'熟词抽查',words:[]},'check'),pickTest,backToQuiz:()=>home(2),backToShelf:()=>home(1)})
   }
@@ -59,7 +59,7 @@ async function home(i){
   })}
   if(i===1)await shelfPage(false);
   if(i===2){
-   const {masteryBooks}=await import('./mastery.mjs?v=exam95a');if(!active())return;
+   const {masteryBooks}=await import('./mastery.mjs?v=fold1');if(!active())return;
    await masteryBooks({...common,start:t=>start({...t,words:[]},'quiz'),classRecords,selfTest:()=>shelfPage(true),
     classroom:async()=>{const {classroom}=await import('./classroom.mjs?v=exam-pack-1213');if(active())await classroom(api)}});
   }

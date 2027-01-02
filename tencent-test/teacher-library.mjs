@@ -1,3 +1,4 @@
+import {seriesRows,seriesPanel} from './book-series.mjs?v=fold1';
 import {printBookButton} from './book-print.mjs?v=book-print-1216';
 import {backendConfig} from './backend-config.mjs?v=media-volume-1213';
 import {screeningPhonetic} from './screening-phonetics.mjs';
@@ -57,7 +58,7 @@ export function teacherLibrary({api,host,accountId,state,groups,members=()=>[],i
  }
  function jump(g=''){grade=g;purpose='';search.value='';draw()}
  function line(l,r){const row=el('div',null,'sl-line');row.append(l,el('small',r));main.append(row)}
- function list(items,hits=new Map()){
+ function list(items,hits=new Map(),parent=main){
   const box=el('div',null,'sl-books');
   for(const book of items){
    const hit=hits.get(book.id),b=btn('',()=>openBook(book,hit),'sl-book'+(book.purpose==='写作'?' sl-write':'')),mark=el('span',null,'sl-icon'),copy=el('span'),end=el('span',null,'sl-next');
@@ -65,7 +66,7 @@ export function teacherLibrary({api,host,accountId,state,groups,members=()=>[],i
    copy.append(el('strong',book.name),el('small',hit?hit.en+' · '+hit.zh:book.grade+' · '+book.purpose));
    b.append(mark,copy,el('span',book.word_count+' 词条','sl-count'),end);box.append(b);
   }
-  main.append(box)
+  parent.append(box)
  }
  function draw(){
   clearTimeout(timer);const stamp=++generation;
@@ -102,11 +103,14 @@ export function teacherLibrary({api,host,accountId,state,groups,members=()=>[],i
    if(failed)main.append(btn('单词搜索失败，点击重试',draw,'sl-link'));
    if(!results.length&&!pending&&!failed)main.append(el('p',key?'未找到匹配词书':'暂无词书','sl-empty'));
    else if(key&&results.length)list(results,hits);
-   else for(const sub of new Set(results.map(b=>b.sub))){
-    if(sub)main.append(el('h3',sub,'sl-sub'));
-    const entries=results.filter(b=>b.sub===sub);
-    if(sub==='完形填空 · 核心系列')entries.sort((a,b)=>b.word_count-a.word_count);
-    list(entries)
+   else for(const {name,items} of seriesRows(results)){
+    if(name&&items.length>=3){
+     const body=seriesPanel(main,name,items.length,state,JSON.stringify([grade,purpose,name]));
+     list(items,hits,body)
+    }else{
+     if(name)main.append(el('h3',name,'sl-sub'));
+     list(items,hits)
+    }
    }
   }
   render([],!!key);

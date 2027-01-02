@@ -1,10 +1,11 @@
+import {seriesPanel,studentSeries} from './book-series.mjs?v=fold1';
 import {bookSection,screen,banner,line,menu,wordList,readProfile} from './student-mobile.mjs?v=profile-1217';
 import {printBookButton} from './book-print.mjs?v=book-print-1216';
 import {shortBookTitle,bookDescription,shortInstructions} from './book-label.mjs?v=exam-pack-1213';
 import {bookScreening} from './book-screening.mjs?v=screen50-1222b';
 import {selfVocab,bookName,percentage,testCount,dateLabel,startSelfVocab,attachVocabStyles} from './self-vocab.mjs?v=recall-range-1216';
 import {vocabularyList} from './vocab-detail.mjs?v=screen-audio-1213';
-import {bookFilter} from './book-filter.mjs?v=exam-pack-1213';
+import {bookFilter} from './book-filter.mjs?v=fold1';
 export async function shelf({api,app,E,button,row,active,start,basic,due,review,preferredGrade,checks,check,pickTest,backToQuiz,backToShelf}){
  const [catalog,saved,initial]=await Promise.all([
   api('/rest/v1/rpc/rw_library_catalog','POST',{}),
@@ -60,14 +61,16 @@ export async function shelf({api,app,E,button,row,active,start,basic,due,review,
   },'primary vd-test-start');
   const draw=()=>{
    list.replaceChildren();
-   for(const b of books()){
+   studentSeries(list,books(),filters,(entries,box)=>{
+   for(const b of entries){
     const card=button('',()=>{selected=b.id;draw()},'vd-choose');
     card.append(E('strong',bookName(b)),E('small',b.pending?'尚有 '+b.pending+' 词待筛选':b.unknown+' 个生词 · '+(b.history[0]?'上次 '+percentage(b.history[0].correct,b.history[0].total):'尚未测试')));
-    card.setAttribute('aria-pressed',String(b.id===selected));list.append(card);
+    card.setAttribute('aria-pressed',String(b.id===selected));box.append(card);
    }
+   });
    const b=lookup(selected);go.disabled=!b||(!b.in_progress&&!b.pending&&!testCount(b))||api.readOnly;
    go.textContent=b?.in_progress?'继续上次测试':b?.pending?'先完成筛词':'开始测试';
-   hint.textContent=b?(b.in_progress?'本次测试尚未完成，将继续原题目':b.pending?'先完成筛词后即可测试':'全部生词 '+b.unknown+' 词 + 熟词随机抽查 '+Math.ceil(b.known*.2)+' 词，共 '+testCount(b)+' 词'):'请选择词书';
+   hint.textContent=b?bookName(b)+' · '+(b.in_progress?'本次测试尚未完成，将继续原题目':b.pending?'先完成筛词后即可测试':'全部生词 '+b.unknown+' 词 + 熟词随机抽查 '+Math.ceil(b.known*.2)+' 词，共 '+testCount(b)+' 词'):'请选择词书';
   };
   selected=selected||books().find(b=>b.in_progress||(!b.pending&&testCount(b)))?.id;
   app.append(list,hint,go);if(!books().length)list.append(E('p','暂无可选词书'));draw();
@@ -119,6 +122,13 @@ export async function shelf({api,app,E,button,row,active,start,basic,due,review,
     }
     pending.forEach(b=>chosen.add(b.id));await refreshHome()
    },'primary');add.disabled=!pending.length;
+   if(units.length>=3){
+    const panel=seriesPanel(list,title,units.length,filters,'add:'+title)
+    panel.style.padding='0 14px 14px'
+    const ordered=units.slice().sort((a,b)=>a.title.localeCompare(b.title,'zh-CN',{numeric:true}))
+    for(const unit of ordered)panel.append(E('p',unit.title))
+    panel.append(add);continue
+   }
    const details=E('details');details.append(E('summary',shortBookTitle({...units[0],title,word_count:units.reduce((n,b)=>n+b.word_count,0)})),E('p',units.map(bookDescription).join(' · ')),E('p',units.reduce((n,b)=>n+b.word_count,0)+' 个条目'),add);box.append(details);list.append(box)
   }}});
  }

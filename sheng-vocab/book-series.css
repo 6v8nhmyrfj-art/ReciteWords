@@ -1,0 +1,17 @@
+details.rw-series{
+ display:block;box-sizing:border-box;margin:9px 0;padding:0;min-width:0;width:100%;overflow:hidden;
+ border:1px solid #d2e2f5;border-radius:13px;background:white;grid-column:1/-1
+}
+details.rw-series>summary{
+ display:flex;align-items:center;gap:12px;min-height:54px;padding:10px 16px;box-sizing:border-box;
+ background:#f2f7ff;color:#163c69;text-align:left;cursor:pointer;list-style:none
+}
+details.rw-series>summary::-webkit-details-marker{display:none}
+details.rw-series>summary:focus-visible{outline:2px solid #246dd8;outline-offset:-3px}
+details.rw-series>summary:hover{background:#e9f2ff}
+details.rw-series>summary>strong{font-size:15px;line-height:1.45;overflow-wrap:anywhere}
+details.rw-series>summary>span{margin-left:auto;font-size:13px;color:#3367a1;white-space:nowrap;font-weight:600}
+details.rw-series>summary:after{content:'';width:7px;height:7px;border:solid #3266a2;border-width:0 2px 2px 0;transform:rotate(45deg);margin:-4px 2px 0 0;flex:none}
+details.rw-series[open]>summary:after{transform:rotate(225deg);margin-top:4px}
+details.rw-series[open]>summary{border-bottom:1px solid #dae8f7}
+#shane-library .rw-series .sl-books,.rw-series>div.sh-books{border:0;border-radius:0;margin:0;box-shadow:none}

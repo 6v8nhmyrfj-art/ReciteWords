@@ -3,7 +3,7 @@ import {shortBookTitle,bookDescription,shortInstructions} from './book-label.mjs
 import {pinnedTeacher} from './pinned-tasks.mjs?v=print11';
 import {teacherWeekly} from './teacher-weekly.mjs?v=print11';
 import {classProgress} from './class-progress.mjs?v=class-modes-20261129';
-import {teacherLibrary} from './teacher-library.mjs?v=pick1223';
+import {teacherLibrary} from './teacher-library.mjs?v=fold1';
 
 import {teacherClasses} from './teacher-classes.mjs?v=print11';
 import {taskHistory} from './teacher-task-history.mjs?v=print11';
