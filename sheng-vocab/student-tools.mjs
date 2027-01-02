@@ -117,14 +117,14 @@ export async function profile({exam,app,E,button,api,member,due,logout,active,re
   const {body,d}=panel('下载学习资料'),status=E('p');status.setAttribute('role','status');
   for(const [key,label] of [['weekly','本周生词表'],['unknown','全部生词表'],['wrong','个人错词表']]){
    body.append(button(label+' · Word',async()=>{
-    if(key==='weekly'){const {weeklyPrint}=await import('./weekly-print.mjs?v=ten1');return weeklyPrint(api,member.display_name)}
+    if(key==='weekly'){const {weeklyPrint}=await import('./weekly-print.mjs?v=print11');return weeklyPrint(api,member.display_name)}
     status.textContent='正在准备…';
     try{
-     const [words,{saveSheet}]=await Promise.all([readProfile(api,key),import('./screening-word.mjs?v=sheet7')]);
+     const [words,{saveSheet}]=await Promise.all([readProfile(api,key),import('./screening-word.mjs?v=print11')]);
      if(!d.open)return;
      if(!words.length){status.textContent='暂无可下载的词汇';return}
-     await saveSheet(member.display_name,label,words);
-     status.textContent='已生成 '+words.length+' 词的 Word 文档'
+     const count=await saveSheet(member.display_name,label,words);
+     status.textContent=count?'已生成 '+count+' 词的 Word 文档':'已取消'
     }catch(e){status.textContent=e.message}
    },'sh-full'))
   }

@@ -100,6 +100,8 @@ function printPlan(sheet){
  const pages=[],rank=new Map(sheet.books.map((b,i)=>[b,i]));
  for(let i=0;i<sheet.entries.length;){
   let n=Math.min(50,sheet.entries.length-i);
+  const group=sheet.entries[i].printGroup
+  while(n>1&&sheet.entries[i+n-1].printGroup!==group)n--
   for(;;){
    const part=sheet.entries.slice(i,i+n).sort((a,b)=>rank.get(a.source)-rank.get(b.source)||Number(a.original)-Number(b.original))
    const key=[...new Set(part.map(w=>w.source))].map(b=>b.label===b.code?b.code:b.code+' · '+b.label).join('     ')
@@ -121,7 +123,7 @@ export function classPrintPages(words){
  return n+n%2;
 }
 export function wordSheet(student,title,words,logo,groups=null,batch=false,exam=null){
- const fixed=exam||batch||['本周生词表','本月生词表','全部生词表'].includes(title);
+ const fixed=exam||batch||words[0]?.printGroup||['本周生词表','本月生词表','全部生词表'].includes(title);
  const compact=fixed&&!exam;
  const rel='http://schemas.openxmlformats.org/package/2006/relationships',o='http://schemas.openxmlformats.org/officeDocument/2006/relationships',w='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
  const blue='194A7F',slate='455F77',widths=[794,2211,2380,794,2211,2380];
@@ -183,7 +185,7 @@ export function wordSheet(student,title,words,logo,groups=null,batch=false,exam=
    const shown=fixed?[]:pageBooks(sheet.books,slice);
    const heading=exam?exam.heading:packet.name+'的'+bookLabel(mainTitle);
    body+=para(heading,{size:heading.length>23?28:40,bold:true,color:blue,line:520,center:true,breakBefore:k>0})+
-    para(caption,{color:slate,line:355,after:78,center:true})+(fixed?'':legend(shown))+para('',{line:100,size:2})+
+    para((compact&&slice[0]?.printGroup?'第 '+slice[0].printGroup+' 组（'+(slice[0].printGroup*50-49)+'–'+slice[0].printEnd+'）  /  ':'')+caption,{color:slate,line:355,after:78,center:true})+(fixed?'':legend(shown))+para('',{line:100,size:2})+
     table([headings,...Array.from({length:split},(_,i)=>{
      const fill=i%2?'FFFFFF':'F0F5FA';
      const fields=[...cells(slice[i],fill),...cells(slice[i+split],compact&&!slice[i+split]?'FFFFFF':fill)]
@@ -217,11 +219,18 @@ export function wordSheet(student,title,words,logo,groups=null,batch=false,exam=
  return zip({'[Content_Types].xml':'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'+(logo?'<Override PartName="/word/media/brandmark" ContentType="image/png"/>':'')+'<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/empty.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/><Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>','_rels/.rels':'<Relationships xmlns="'+rel+'"><Relationship Id="r1" Type="'+o+'/officeDocument" Target="word/document.xml"/></Relationships>',...(logo?{'word/media/brandmark':logo,'word/_rels/footer1.xml.rels':'<Relationships xmlns="'+rel+'"><Relationship Id="rLogo" Type="'+o+'/image" Target="media/brandmark"/></Relationships>'}:{}),'word/empty.xml':'<w:ftr xmlns:w="'+w+'"><w:p/></w:ftr>','word/footer1.xml':footer,'word/document.xml':doc,'word/_rels/document.xml.rels':'<Relationships xmlns="'+rel+'"><Relationship Id="r1" Type="'+o+'/styles" Target="styles.xml"/><Relationship Id="rEmpty" Type="'+o+'/footer" Target="empty.xml"/><Relationship Id="rFooter"  Type="'+o+'/footer" Target="footer1.xml"/>'+'</Relationships>','word/styles.xml':'<w:styles xmlns:w="'+w+'"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Arial" w:eastAsia="Hiragino Sans GB" w:hAnsi="Arial"/><w:sz w:val="22"/></w:rPr></w:rPrDefault></w:docDefaults><w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/><w:rPr><w:b/><w:color w:val="000000"/><w:sz w:val="36"/></w:rPr></w:style></w:styles>'});
 }
 export async function saveSheet(student,title,words,groups=null){
+ const combined=!!groups
+ if(groups){words=groups.flatMap(g=>g.words.map(v=>({...v,book:g.title,sourceNo:v.sourceNo??v.n})));groups=null;title='全部生词表'}
+ if(words.length>50&&!words[0]?.printGroup){
+  const {askGroups}=await import('./sheet-selection.mjs?v=print11')
+  words=await askGroups(words)
+  if(!words)return 0
+ }
  const response=await fetch(new URL('./assets/brand/apple-touch-icon.png',import.meta.url));
  if(!response.ok)throw Error('品牌标志加载失败，请重试');
  const logo=new Uint8Array(await response.arrayBuffer());
  const url=URL.createObjectURL(wordSheet(student,title,words,logo,groups)),a=document.createElement('a');
- a.href=url;a.download=(groups?student+'的全部生词表.docx':student+'-'+title+'-生词复习单.docx').replace(/[/\\:*?"<>|]/g,'_');document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+ a.href=url;a.download=(combined?student+'的全部生词表.docx':student+'-'+title+'-生词复习单.docx').replace(/[/\\:*?"<>|]/g,'_');document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);return words.length;
 }
 
 const safePart=s=>String(s??'').normalize('NFC').replace(/[\u0000-\u001f\u007f/\\:*?"<>|]/g,'_').replace(/^\.+|\.+$/g,'').trim()||'未命名';

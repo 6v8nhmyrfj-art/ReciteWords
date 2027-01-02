@@ -3,15 +3,17 @@ export const versions=10
 const dayMs=86400000,offset=6*3600000
 export const dayKey=(now=Date.now())=>Math.floor((now+offset)/dayMs)
 export const dateLabel=day=>new Date(day*dayMs).toISOString().slice(0,10)
-export function dailyPicker(menu,onchange){
+export const mondayKey=(now=Date.now())=>dayKey(now)-(dayKey(now)+3)%7
+export function dailyPicker(menu,onchange,weekly=false){
+ const step=weekly?7:1
  const doc=menu.ownerDocument,win=doc.defaultView
  let last,timer
  function refresh(){
-  const today=dayKey()
+  const today=weekly?mondayKey():dayKey()
   if(last!==today){
    const first=last===undefined,old=+menu.value,follow=first||old===last
    last=today;menu.replaceChildren()
-   for(let i=0;i<=30;i++){
+   for(let i=0;i<=30;i+=step){
     const d=today-i
     menu.add(new win.Option(dateLabel(d)+(i===0?' · 当期':''),d))
    }
@@ -19,7 +21,7 @@ export function dailyPicker(menu,onchange){
    if(!first&&+menu.value!==old)onchange()
   }
   win.clearTimeout(timer)
-  timer=win.setTimeout(refresh,Math.max(1,(today+1)*dayMs-offset-Date.now()))
+  timer=win.setTimeout(refresh,Math.max(1,(today+step)*dayMs-offset-Date.now()))
  }
  refresh()
  menu.onchange=onchange

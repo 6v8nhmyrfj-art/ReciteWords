@@ -1,8 +1,8 @@
-import {keys,pick} from './sheet-selection.mjs?v=scopes3';
-import {classWordFiles,sheetFilename,classPrintPages} from './screening-word.mjs?v=sheet7';
+import {keys,pick,groupPicker,grouped,taskWords} from './sheet-selection.mjs?v=print11';
+import {classWordFiles,sheetFilename,classPrintPages} from './screening-word.mjs?v=print11';
 const markup=`<dialog id="picker" aria-labelledby="title"><header class="row"><div class="inline hero"><div class="logo" data-icon="doc"></div><div><h2 id="title" autofocus tabindex="-1" style="outline:none">下载生词单</h2><label class="classpick"><select id="grade" aria-label="切换班级"></select><span data-icon="down"></span></label></div></div><button class="close" data-icon="close" aria-label="关闭" id="exit"></button></header>
-<div class="scroll" id="scroll"><div class="row"><h4>生词范围</h4><small id="date"></small></div><div class="tabs" id="period"><button>本周背诵</button><button>本月累计</button><button>全部生词</button></div><div id="capbox" class="help"><button class="link" id="less">− 10</button>　<span id="cap"></span>　<button class="link" id="more">＋ 10</button></div><div class="help" id="range"></div>
-<div class="row head"><h4>选择学生<strong id="selected"></strong></h4><div class="inline tools"><button class="link" id="all">全选</button><i></i><button class="link" id="none">清空</button></div></div>
+<div class="scroll" id="scroll"><div class="row"><h4>生词范围</h4><small id="date"></small></div><div class="tabs" id="period"><button>本周任务词汇</button><button>本月累计</button><button>全部生词</button></div><div id="capbox" class="help"><button class="link" id="less">− 10</button>　<span id="cap"></span>　<button class="link" id="more">＋ 10</button></div><div class="help" id="range"></div>
+<div id="partsPrint"></div><div class="row head"><h4>选择学生<strong id="selected"></strong></h4><div class="inline tools"><button class="link" id="all">全选</button><i></i><button class="link" id="none">清空</button></div></div>
 <div class="grid" id="students"></div><div id="empty" class="help" hidden></div>
 <div class="format"><h4>下载方式</h4><div class="tabs" id="format"><button><span data-icon="doc"></span>合并为 Word</button><button><span data-icon="zip"></span>分开打包 ZIP</button></div><div id="desc" class="help"></div></div></div>
 <footer><div id="filename" class="muted" hidden></div><div id="notice" role="status"></div><div class="row"><div class="sum" aria-live="polite" id="summary"></div><button class="primary" id="download"><span data-icon="save"></span><span id="verb"></span></button></div></footer></dialog>
@@ -37,17 +37,20 @@ root.querySelectorAll('[data-icon]').forEach(e=>e.innerHTML=icon(e.dataset.icon)
  function tabs(id,sel){
   [...$(id).children].forEach((b,j)=>{b.classList.toggle('on',j===sel);b.setAttribute('aria-pressed',String(j===sel))})
  }
- let extra=0;
+ let extra=0,ids=null;
  function refresh(){
   if(!snapshot)return;
   snapshot.scope=keys[period];
+  const max=Math.max(0,...snapshot.students.map(s=>pick(s.source,period,extra).length))
+  if(max<=50)ids=null
+  groupPicker($('partsPrint'),max,ids,next=>{ids=next;refresh()})
   for(const s of snapshot.students){
-   s.words=pick(s.source,period,extra);
+   s.base=pick(s.source,period,extra);s.words=grouped(s.base,ids);
    s.printPages=classPrintPages(s.words)
   }
   $('cap').textContent=extra?'每人最多加 '+extra+' 词':'按计划打印';
   $('less').disabled=!extra;
-  $('more').disabled=!snapshot.students.some(s=>pick(s.source,period,extra+10).length>s.words.length);
+  $('more').disabled=!snapshot.students.some(s=>pick(s.source,period,extra+10).length>s.base.length);
   $('notice').textContent='';options();render()
  }
  $('less').onclick=()=>{extra=Math.max(0,extra-10);refresh()};
@@ -55,7 +58,7 @@ root.querySelectorAll('[data-icon]').forEach(e=>e.innerHTML=icon(e.dataset.icon)
  function options(){
   $('capbox').hidden=period===2;
   tabs('period',period);tabs('format',format);
-  $('range').textContent=period===2?'汇总各词书中仍不熟悉的词，同词同义只留一次。':'本周优先，每面最多 50 词。加量只影响打印。';
+  $('range').textContent=period===2?'汇总各词书中仍不熟悉的词，同词同义只留一次。':'每人按自己的词单分组，每组最多 50 词。加量只影响打印。';
   $('desc').textContent=format?'每人一份 Word，统一压缩为 ZIP，方便单独分发。':'双面打印时，每人从新纸正面开始，奇数页自动补空白。'
  }
  function sync(){
@@ -78,7 +81,7 @@ root.querySelectorAll('[data-icon]').forEach(e=>e.innerHTML=icon(e.dataset.icon)
    const b=document.createElement('button');b.className='person';b.disabled=!m.words.length;b.dataset.id=m.id;
    b.innerHTML='<b></b><small></small><span class="tick">'+icon('check')+'</span>';
    b.querySelector('b').textContent=m.name;
-   b.querySelector('small').textContent=m.words.length?m.words.length+' 词':'暂无生词';
+   b.querySelector('small').textContent=m.words.length?m.words.length+' 词':m.base.length?'无所选组':'暂无生词';
    b.onclick=()=>{
     if(allMode){allMode=false;marks=new Set(eligible().map(s=>s.id))}
     if(marks.has(m.id))marks.delete(m.id);else marks.add(m.id);
@@ -87,7 +90,7 @@ root.querySelectorAll('[data-icon]').forEach(e=>e.innerHTML=icon(e.dataset.icon)
    return b
   }));
   const skip=snapshot.students.length-eligible().length;
-  $('empty').hidden=!skip;$('empty').textContent=skip+' 人暂无生词，自动跳过。';
+  $('empty').hidden=!skip;$('empty').textContent=skip+' 人没有可打印的所选词汇，自动跳过。';
   sync()
  }
  async function load(){
@@ -95,7 +98,7 @@ root.querySelectorAll('[data-icon]').forEach(e=>e.innerHTML=icon(e.dataset.icon)
   snapshot=null;$('date').textContent='';$('notice').textContent='正在读取班级生词…';
   $('students').replaceChildren();$('empty').hidden=true;
   $('scroll').scrollTop=0;options();sync();
-  extra=0;
+  extra=0;ids=null;$('partsPrint').replaceChildren();
   try{
    const [result,mark]=await Promise.all([
     api('/rest/v1/rpc/rw_sheet_scopes','POST',{p_cohort:cohort}),
@@ -106,7 +109,7 @@ root.querySelectorAll('[data-icon]').forEach(e=>e.innerHTML=icon(e.dataset.icon)
    if(id!==request||!dialog.open)return;
    if(result.cohort!==cohort||!Array.isArray(result.students)||
       result.students.some(m=>!m.id||!Array.isArray(m.words)||m.words.some(w=>!w.en||!w.zh)))throw Error('snapshot');
-   for(const s of result.students)s.source=s.words;
+   for(const s of result.students)s.source=taskWords(s.words,result.week);
    result.students.sort((a,b)=>a.name.localeCompare(b.name,'zh-CN'));
    logo=mark;snapshot=result;refresh()
   }catch(e){
@@ -118,7 +121,7 @@ root.querySelectorAll('[data-icon]').forEach(e=>e.innerHTML=icon(e.dataset.icon)
  $('all').onclick=()=>{allMode=true;marks.clear();$('notice').textContent='';sync()};
  $('none').onclick=()=>{allMode=false;marks.clear();$('notice').textContent='';sync()};
  $('grade').onchange=e=>{cohort=e.target.value;allMode=true;marks.clear();load()};
- [...$('period').children].forEach((b,i)=>b.onclick=()=>{if(period!==i){period=i;extra=0;options();refresh()}});
+ [...$('period').children].forEach((b,i)=>b.onclick=()=>{if(period!==i){period=i;extra=0;ids=null;options();refresh()}});
  [...$('format').children].forEach((b,i)=>b.onclick=()=>{format=i;options();if(snapshot)$('notice').textContent='';sync()});
  $('download').onclick=async()=>{
   if(busy||!snapshot||!picked().length)return;

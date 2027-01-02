@@ -1,6 +1,6 @@
-import {distinctScreenings,downloadCombinedScreening} from './screening-list.mjs?v=duplex-1218';
+import {distinctScreenings,downloadCombinedScreening} from './screening-list.mjs?v=print11';
 import {screeningStats} from './screening-stats.mjs';
-import {taskHistory} from './teacher-task-history.mjs?v=duplex-1218';
+import {taskHistory} from './teacher-task-history.mjs?v=print11';
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n};
 export function studentWeek(s,today){
  const tasks=[...s.items.map(i=>({...i,label:i.kind==='form'?i.title:({vocabulary:'学习',review:'复习',transform:'词形转换',test:'单词测试'})[i.kind]+' · '+i.title,unit:'条'})),...s.oral.map(i=>({...i,label:'每日口头抽查',unit:'轮'}))];
@@ -76,14 +76,14 @@ export async function teacherWeekly(api,host,{signal,onCheckin}={}){
    const sheets=button('',async()=>{
     sheets.disabled=true;
     try{
-     const {openClassSheets}=await import('./class-sheets.mjs?v=sheet7');
+     const {openClassSheets}=await import('./class-sheets.mjs?v=print11');
      if(title.isConnected&&!signal?.aborted)await openClassSheets(api,group,classes,signal)
     }catch{alert('生词单加载失败，请刷新页面重试。')}
     finally{sheets.disabled=false}
    });
    sheets.className='to-sheets';sheets.setAttribute('aria-label',group+' 下载生词单');
    sheets.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>生词单';
-   const lab=button('记忆练习',async()=>{try{const {practice}=await import('./practice-sheet.mjs?v=ten1');practice(api,ms,group,data.students)}catch{alert('加载失败，请刷新后重试')}})
+   const lab=button('记忆练习',async()=>{try{const {practice}=await import('./practice-sheet.mjs?v=print11');practice(api,ms,group,data.students)}catch{alert('加载失败，请刷新后重试')}})
    lab.className='to-sheets';lab.style.color='#155fc3';lab.setAttribute('aria-label',group+' 生词记忆练习')
    title.style.flexWrap='wrap';title.append(sheets,lab)
   }
@@ -128,7 +128,7 @@ export async function teacherWeekly(api,host,{signal,onCheckin}={}){
   }
   for(const t of tasks){const item=el('div',null,'tw-detail-row');item.append(el('strong',t.title));
    if(t.total!=null)item.append(el('small',t.kind==='screening'?screeningStats(t.done,t.total,t.familiar):'已完成 '+t.done+' / '+t.total));
-   if(t.kind==='screening')item.append(button('查看已筛选、待筛选',async()=>{const {screeningList}=await import('./screening-list.mjs?v=duplex-1218');await screeningList(api,t,s.id)}));
+   if(t.kind==='screening')item.append(button('查看已筛选、待筛选',async()=>{const {screeningList}=await import('./screening-list.mjs?v=print11');await screeningList(api,t,s.id)}));
    d.append(item);
   }
   d.addEventListener('close',()=>d.remove());document.body.append(d);d.showModal();
